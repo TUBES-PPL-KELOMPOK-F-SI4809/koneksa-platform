@@ -305,8 +305,8 @@ function submitProposal() {
                             </span>
                         </div>
 
-                        <div class="mt-4 grid grid-cols-2 gap-3">
-                            <div class="rounded-xl border border-hairline bg-canvas/50 p-4">
+                        <div v-if="business.performance?.is_visible !== false" class="mt-4 grid grid-cols-2 gap-3">
+                            <div v-if="business.performance?.config?.show_active_products !== false" class="rounded-xl border border-hairline bg-canvas/50 p-4">
                                 <p class="text-xs text-ink-muted">Katalog Aktif</p>
                                 <p class="mt-1 text-2xl font-bold text-ink">
                                     {{ business.performance?.active_products_count ?? 0 }}
@@ -314,7 +314,7 @@ function submitProposal() {
                                 <p class="mt-0.5 text-[11px] text-ink-secondary">Produk siap pasok</p>
                             </div>
 
-                            <div class="rounded-xl border border-hairline bg-canvas/50 p-4">
+                            <div v-if="business.performance?.config?.show_active_products !== false" class="rounded-xl border border-hairline bg-canvas/50 p-4">
                                 <p class="text-xs text-ink-muted">Total Varian</p>
                                 <p class="mt-1 text-2xl font-bold text-ink">
                                     {{ business.performance?.total_variants_count ?? 0 }}
@@ -322,7 +322,7 @@ function submitProposal() {
                                 <p class="mt-0.5 text-[11px] text-ink-secondary">Varian produk</p>
                             </div>
 
-                            <div class="rounded-xl border border-hairline bg-canvas/50 p-4">
+                            <div v-if="business.performance?.config?.show_sales_volume !== false" class="rounded-xl border border-hairline bg-canvas/50 p-4">
                                 <p class="text-xs text-ink-muted">Pesanan Sukses</p>
                                 <p class="mt-1 text-2xl font-bold text-ink">
                                     {{ business.performance?.completed_sales_count ?? 0 }}
@@ -338,9 +338,14 @@ function submitProposal() {
                                 <p class="mt-0.5 text-[11px] text-ink-secondary">Mitra KONEKSA</p>
                             </div>
                         </div>
+
+                        <div v-else class="mt-4 rounded-xl border border-hairline bg-neutral-50 p-5 text-center">
+                            <p class="text-xs font-medium text-ink-muted">Indikator performa operasional disetel privat oleh pemilik UMKM.</p>
+                            <p class="mt-1 text-[11px] text-ink-muted">Data transaksi kasir dan statistik penjualan tidak dipublikasikan.</p>
+                        </div>
                     </div>
 
-                    <div class="mt-4 rounded-xl bg-canvas p-3 text-[11px] text-ink-muted">
+                    <div v-if="business.performance?.is_visible !== false" class="mt-4 rounded-xl bg-canvas p-3 text-[11px] text-ink-muted">
                         Data performa di atas diverifikasi melalui aktivitas operasional kasir &amp; pencatatan berkala di platform.
                     </div>
                 </section>

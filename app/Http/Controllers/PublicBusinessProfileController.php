@@ -81,13 +81,37 @@ class PublicBusinessProfileController extends Controller
             default => 'Belum Terverifikasi',
         };
 
-        // FR-11.1: Info performa yang dipublikasikan (agregat aman non-privat)
-        $performanceInfo = [
-            'active_products_count' => $products->count(),
-            'total_variants_count' => $products->sum(fn ($p) => count($p['variants'])),
-            'completed_sales_count' => $business->sales()->where('status', 'recorded')->count(),
-            'joined_since' => $business->created_at?->translatedFormat('F Y') ?? $business->created_at?->format('F Y'),
-        ];
+        // FR-11.1 & FR-22 (KSA-80): Info performa bisnis yang dipublikasikan dengan kontrol izin UMKM
+        $perfConfig = $business->public_performance_config ?? [];
+        $showPerformance = (bool) ($perfConfig['show_performance_stats'] ?? true);
+        $showSales = (bool) ($perfConfig['show_sales_volume'] ?? true);
+        $showProducts = (bool) ($perfConfig['show_active_products'] ?? true);
+
+        if ($showPerformance) {
+            $performanceInfo = [
+                'is_visible' => true,
+                'active_products_count' => $showProducts ? $products->count() : null,
+                'total_variants_count' => $showProducts ? $products->sum(fn ($p) => count($p['variants'])) : null,
+                'completed_sales_count' => $showSales ? $business->sales()->where('status', 'recorded')->count() : null,
+                'joined_since' => $business->created_at?->translatedFormat('F Y') ?? $business->created_at?->format('F Y'),
+                'config' => [
+                    'show_sales_volume' => $showSales,
+                    'show_active_products' => $showProducts,
+                ],
+            ];
+        } else {
+            $performanceInfo = [
+                'is_visible' => false,
+                'active_products_count' => null,
+                'total_variants_count' => null,
+                'completed_sales_count' => null,
+                'joined_since' => $business->created_at?->translatedFormat('F Y') ?? $business->created_at?->format('F Y'),
+                'config' => [
+                    'show_sales_volume' => false,
+                    'show_active_products' => false,
+                ],
+            ];
+        }
 
         // FR-11.1: Kebutuhan kolaborasi / pengembangan usaha
         $needsList = array_values(array_filter(
