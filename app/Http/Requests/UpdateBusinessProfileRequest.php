@@ -24,6 +24,11 @@ class UpdateBusinessProfileRequest extends FormRequest
             'contact_phone' => ['nullable', 'string', 'max:30'],
             'business_needs' => ['nullable', 'string', 'max:10000'],
             'is_published' => ['sometimes', 'required', 'boolean'],
+            'public_performance_config' => ['nullable', 'array'],
+            'public_performance_config.show_performance_stats' => ['nullable', 'boolean'],
+            'public_performance_config.show_sales_volume' => ['nullable', 'boolean'],
+            'public_performance_config.show_active_products' => ['nullable', 'boolean'],
+            'public_performance_config.show_revenue_range' => ['nullable', 'boolean'],
         ];
     }
 

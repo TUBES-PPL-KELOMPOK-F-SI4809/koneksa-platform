@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'contact_phone',
     'logo_path',
     'business_needs',
+    'public_performance_config',
     'published_at',
 ])]
 class Business extends Model
@@ -34,6 +35,7 @@ class Business extends Model
     protected function casts(): array
     {
         return [
+            'public_performance_config' => 'array',
             'published_at' => 'datetime',
         ];
     }
