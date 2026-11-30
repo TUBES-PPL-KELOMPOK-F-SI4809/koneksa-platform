@@ -96,6 +96,8 @@ function getBusinessDetailUrl(businessId) {
                         <Link href="/" class="hover:text-ink transition">Beranda</Link>
                         <span class="text-hairline">/</span>
                         <span class="text-ink font-semibold">Direktori UMKM</span>
+                        <span class="text-hairline">/</span>
+                        <Link :href="route('programs.index')" class="hover:text-ink transition">Program Pemerintah</Link>
                     </nav>
                 </div>
 
