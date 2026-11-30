@@ -39,6 +39,9 @@ const showingNavigationDropdown = ref(false);
                                 >
                                     Dashboard
                                 </NavLink>
+                                <NavLink v-if="$page.props.auth.user.role === 'mitra'" :href="route('businesses.index')" :active="route().current('businesses.*')">
+                                    Cari peluang UMKM
+                                </NavLink>
                                 <NavLink v-if="$page.props.auth.user.role === 'umkm'" :href="route('business-profile.edit')" :active="route().current('business-profile.*')">
                                     Profil Usaha
                                 </NavLink>
@@ -197,6 +200,9 @@ const showingNavigationDropdown = ref(false);
                             :active="route().current('dashboard')"
                         >
                             Dashboard
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink v-if="$page.props.auth.user.role === 'mitra'" :href="route('businesses.index')" :active="route().current('businesses.*')">
+                            Cari peluang UMKM
                         </ResponsiveNavLink>
                         <ResponsiveNavLink v-if="$page.props.auth.user.role === 'umkm'" :href="route('business-profile.edit')" :active="route().current('business-profile.*')">
                             Profil Usaha

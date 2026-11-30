@@ -87,6 +87,12 @@ const navigation = [
         icon: 'M3 21h18M5 21V4h14v17M9 8h1m4 0h1M9 12h1m4 0h1M10 21v-5h4v5',
     },
     {
+        label: 'Cari peluang UMKM',
+        name: 'businesses.index',
+        match: 'businesses.*',
+        icon: 'M21 21l-6-6m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0',
+    },
+    {
         label: 'Profil akun',
         name: 'profile.edit',
         match: 'profile.*',
