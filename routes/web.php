@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\SupervisionController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BusinessProfileController;
+use App\Http\Controllers\CollaborationController;
 use App\Http\Controllers\CollaborationProposalController;
 use App\Http\Controllers\Inventory\RestockController;
 use App\Http\Controllers\Inventory\StockDashboardController;
@@ -126,6 +127,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/proposals', [CollaborationProposalController::class, 'index'])->name('proposals.index');
     Route::post('/proposals', [CollaborationProposalController::class, 'store'])->name('proposals.store');
     Route::post('/proposals/{proposal}/respond', [CollaborationProposalController::class, 'respond'])->name('proposals.respond');
+
+    // Modul Kesepakatan & Target Kemitraan (FR-24 / KSA-96)
+    Route::get('/collaborations', [CollaborationController::class, 'index'])->name('collaborations.index');
+    Route::get('/collaborations/create', [CollaborationController::class, 'create'])->name('collaborations.create');
+    Route::post('/collaborations', [CollaborationController::class, 'store'])->name('collaborations.store');
+    Route::get('/collaborations/{collaboration}', [CollaborationController::class, 'show'])->name('collaborations.show');
+    Route::get('/proposals/{proposal}/collaboration', [CollaborationController::class, 'showByProposal'])->name('proposals.collaboration.show');
+    Route::post('/proposals/{proposal}/collaboration', [CollaborationController::class, 'storeByProposal'])->name('proposals.collaboration.store');
 
     // Pendaftaran Program Pemerintah & Monitoring Status (FR-14.2 / KSA-116)
     Route::post('/programs/{program}/apply', [ProgramApplicationController::class, 'store'])->name('programs.apply');

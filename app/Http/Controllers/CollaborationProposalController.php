@@ -27,7 +27,7 @@ class CollaborationProposalController extends Controller
         $user = $request->user();
 
         $query = CollaborationProposal::query()
-            ->with(['business.category', 'partnerProfile', 'initiator', 'cooperationType'])
+            ->with(['business.category', 'partnerProfile', 'initiator', 'cooperationType', 'collaboration'])
             ->latest();
 
         if ($user->isUmkm()) {
@@ -87,6 +87,8 @@ class CollaborationProposalController extends Controller
                 'name' => $p->initiator?->name,
                 'role' => $p->initiator?->role,
             ],
+            'collaboration_id' => $p->collaboration?->id,
+            'can_record_agreement' => in_array($p->status, [CollaborationProposal::STATUS_ACCEPTED, CollaborationProposal::STATUS_ONGOING]) && $p->isParticipant($user),
             'can_respond' => $p->isPending() && $p->isRecipient($user),
         ];
 
