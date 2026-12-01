@@ -75,6 +75,9 @@ function getBusinessDetailUrl(businessId) {
                         <Link :href="getDirectoryUrl()" class="hover:text-ink transition font-semibold text-primary-600">
                             Direktori UMKM
                         </Link>
+                        <Link :href="route('programs.index')" class="hover:text-ink transition font-semibold text-ink-secondary">
+                            Program Pemerintah
+                        </Link>
                         <a href="#program" class="hover:text-ink transition">Program &amp; Solusi</a>
                     </nav>
                 </div>

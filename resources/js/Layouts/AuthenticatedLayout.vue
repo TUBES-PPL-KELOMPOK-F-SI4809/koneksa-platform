@@ -61,6 +61,34 @@ const showingNavigationDropdown = ref(false);
                                     Proposal Kolaborasi
                                 </NavLink>
                                 <NavLink
+                                    v-if="$page.props.auth.user?.role === 'pemda'"
+                                    :href="route('pemda.programs.index')"
+                                    :active="route().current('pemda.programs.*')"
+                                >
+                                    Program &amp; Event
+                                </NavLink>
+                                <NavLink
+                                    v-if="['umkm', 'mitra'].includes($page.props.auth.user?.role)"
+                                    :href="route('programs.index')"
+                                    :active="route().current('programs.*')"
+                                >
+                                    Program Pemerintah
+                                </NavLink>
+                                <NavLink
+                                    v-if="['umkm', 'mitra'].includes($page.props.auth.user?.role)"
+                                    :href="route('program-applications.index')"
+                                    :active="route().current('program-applications.*')"
+                                >
+                                    Pendaftaran Program
+                                </NavLink>
+                                <NavLink
+                                    v-if="['umkm', 'mitra'].includes($page.props.auth.user?.role)"
+                                    :href="route('program-invitations.index')"
+                                    :active="route().current('program-invitations.*')"
+                                >
+                                    Undangan VIP
+                                </NavLink>
+                                <NavLink
                                     v-if="$page.props.auth.user?.role === 'admin'"
                                     :href="route('admin.supervision.index')"
                                     :active="route().current('admin.supervision.index')"
@@ -221,6 +249,34 @@ const showingNavigationDropdown = ref(false);
                             :active="route().current('proposals.*')"
                         >
                             Proposal Kolaborasi
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="$page.props.auth.user?.role === 'pemda'"
+                            :href="route('pemda.programs.index')"
+                            :active="route().current('pemda.programs.*')"
+                        >
+                            Program &amp; Event
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="['umkm', 'mitra'].includes($page.props.auth.user?.role)"
+                            :href="route('programs.index')"
+                            :active="route().current('programs.*')"
+                        >
+                            Program Pemerintah
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="['umkm', 'mitra'].includes($page.props.auth.user?.role)"
+                            :href="route('program-applications.index')"
+                            :active="route().current('program-applications.*')"
+                        >
+                            Pendaftaran Program
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="['umkm', 'mitra'].includes($page.props.auth.user?.role)"
+                            :href="route('program-invitations.index')"
+                            :active="route().current('program-invitations.*')"
+                        >
+                            Undangan VIP
                         </ResponsiveNavLink>
                     </div>
 
