@@ -16,7 +16,9 @@ class PublicPerformancePrivacyTest extends TestCase
     use RefreshDatabase;
 
     private User $umkmUser;
+
     private Business $business;
+
     private User $mitraUser;
 
     protected function setUp(): void
