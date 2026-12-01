@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import UmkmLayout from '@/Layouts/UmkmLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -20,6 +20,12 @@ const valuesFromBusiness = () => ({
     contact_phone: props.business?.contact_phone ?? '',
     business_needs: props.business?.business_needs ?? '',
     is_published: Boolean(props.business?.published_at),
+    public_performance_config: {
+        show_performance_stats: props.business?.public_performance_config?.show_performance_stats ?? true,
+        show_sales_volume: props.business?.public_performance_config?.show_sales_volume ?? true,
+        show_active_products: props.business?.public_performance_config?.show_active_products ?? true,
+        show_revenue_range: props.business?.public_performance_config?.show_revenue_range ?? false,
+    },
 });
 const form = useForm(valuesFromBusiness());
 const errorSummary = ref(null);
@@ -185,7 +191,7 @@ function save() {
                         <div class="mt-3">
                             <InputLabel for="business-business_needs" value="Kebutuhan pengembangan usaha" />
                             <textarea id="business-business_needs" v-model="form.business_needs" name="business_needs" rows="4" maxlength="10000" placeholder="Contoh: mencari mitra distribusi, pendanaan mesin, atau pendampingan pemasaran." class="mt-2 w-full rounded-lg border-hairline text-sm placeholder:text-ink-muted focus:border-primary-500 focus:ring-primary-500 disabled:opacity-60" :aria-invalid="Boolean(form.errors.business_needs)" aria-describedby="business-needs-help business-business_needs-error"></textarea>
-                            <p id="business-needs-help" class="mt-2 text-xs leading-relaxed text-ink-muted">Jelaskan dukungan yang Anda butuhkan. Kebutuhan ini ikut terlihat saat profil dipublikasikan.</p>
+                            <p id="business-needs-help" class="mt-2 text-xs leading-relaxed text-ink-muted">Sebutkan distribusi, modal / pendanaan, produksi, atau perluasan pasar / pemasaran, lalu jelaskan dukungan yang dibutuhkan. Mitra dapat menemukan kebutuhan ini melalui filter direktori saat profil dipublikasikan.</p>
                             <InputError id="business-business_needs-error" :message="form.errors.business_needs" class="mt-2" />
                         </div>
                         <label for="business-is_published" class="mt-5 flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-hairline bg-canvas p-4">
@@ -196,13 +202,42 @@ function save() {
                         <details class="mt-3 text-sm text-ink-secondary">
                             <summary class="min-h-11 w-fit cursor-pointer rounded py-3 font-medium text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Informasi yang dipublikasikan</summary>
                             <p class="leading-relaxed">Nama, kategori, deskripsi, logo, alamat, kecamatan, kelurahan, telepon usaha, dan kebutuhan pengembangan. Pastikan lokasi dan kontak yang Anda isi memang boleh dibagikan.</p>
-                            <p class="mt-2 leading-relaxed">Data akun, transaksi, keuangan, dan proposal tidak ikut dipublikasikan. Izin indikator performa dikelola terpisah.</p>
+                            <p class="mt-2 leading-relaxed">Data akun, transaksi, keuangan, dan proposal tidak ikut dipublikasikan. Izin indikator performa dikelola terpisah di bawah ini.</p>
                         </details>
+
+                        <!-- FR-22 / KSA-80: Kontrol Privasi & Visibilitas Performa Bisnis -->
+                        <div class="mt-6 rounded-2xl border border-hairline bg-canvas/40 p-5">
+                            <div class="flex items-center justify-between gap-4">
+                                <div>
+                                    <h4 class="text-sm font-semibold text-ink">Izin Publikasi Indikator Performa Bisnis</h4>
+                                    <p class="mt-1 text-xs text-ink-muted">Tentukan metrik operasional yang boleh dilihat oleh calon Mitra Industri di direktori dan profil publik.</p>
+                                </div>
+                                <label class="relative inline-flex cursor-pointer items-center">
+                                    <input v-model="form.public_performance_config.show_performance_stats" type="checkbox" class="peer sr-only" />
+                                    <div class="peer h-6 w-11 rounded-full bg-neutral-300 after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-primary-600 peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary-500"></div>
+                                </label>
+                            </div>
+
+                            <div v-if="form.public_performance_config.show_performance_stats" class="mt-4 space-y-3 border-t border-hairline pt-4">
+                                <label class="flex items-start gap-3 cursor-pointer">
+                                    <input v-model="form.public_performance_config.show_sales_volume" type="checkbox" class="mt-1 rounded border-neutral-300 text-primary-600 focus:ring-primary-500" />
+                                    <span class="text-xs text-ink"><strong class="font-medium">Tampilkan Volume Transaksi Sukses</strong> — memperlihatkan total pesanan tercatat dari kasir agar mitra mengetahui keaktifan operasional usaha.</span>
+                                </label>
+                                <label class="flex items-start gap-3 cursor-pointer">
+                                    <input v-model="form.public_performance_config.show_active_products" type="checkbox" class="mt-1 rounded border-neutral-300 text-primary-600 focus:ring-primary-500" />
+                                    <span class="text-xs text-ink"><strong class="font-medium">Tampilkan Jumlah Katalog Produk Aktif</strong> — memperlihatkan kesiapan variasi barang yang siap dipasok kepada calon mitra.</span>
+                                </label>
+                            </div>
+                            <div v-else class="mt-3 rounded-lg bg-neutral-100 p-3 text-xs text-ink-muted">
+                                Indikator performa dinonaktifkan. Mitra industri hanya akan melihat identitas dasar, katalog umum, dan kontak usaha tanpa data metrik transaksi kasir.
+                            </div>
+                        </div>
                     </fieldset>
 
                     <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-hairline pt-5">
                         <button ref="saveButton" type="submit" :disabled="form.processing || categories.length === 0" class="min-h-11 rounded-xl bg-primary-600 px-5 text-sm font-semibold text-white shadow-xs hover:bg-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">{{ form.processing ? 'Menyimpan…' : business ? 'Simpan perubahan' : 'Simpan profil usaha' }}</button>
                         <SecondaryButton :disabled="form.processing || !form.isDirty" class="min-h-11 rounded-xl" @click="resetChanges">Reset perubahan</SecondaryButton>
+                        <Link v-if="business?.published_at" :href="route('public.businesses.show', business.id)" class="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-primary-700 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Lihat profil publik</Link>
                     </div>
                 </form>
 

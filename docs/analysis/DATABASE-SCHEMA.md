@@ -42,6 +42,14 @@ Untuk tata cara pembuatan migrasi dan model baru, ikuti [panduan pengembangan fi
 - Publikasi profil tidak membuka data akun, transaksi, keuangan, proposal, atau izin performa. Izin indikator performa berada pada FR-22 / KSA-80. Direktori/detail publik guest (FR-10/FR-11) dan filter kebutuhan (FR-23) belum diimplementasikan oleh tiket ini; integrasinya harus mengikuti status publikasi, daftar field aman, serta syarat pemilik aktif dan belum terhapus.
 - Tidak ada migrasi atau dependensi baru. Test lokal memakai SQLite terisolasi; hasilnya tidak membuktikan konkurensi row-lock MySQL.
 
+## Publikasi Kebutuhan dan Filter Peluang (`FR-23.1`, `FR-23.2`, `KSA-84`)
+
+- Publikasi dan perubahan kebutuhan tetap melalui `PUT /business-profile` dengan `business_needs` dan `is_published` sesuai kontrak FR-04.2. Form memberi panduan penyebutan jenis kebutuhan dan tautan ke profil publik tersimpan. Tidak ada tabel `business_needs`, migrasi, atau dependensi baru; judul subtiket KSA-85 memakai istilah rancangan lama.
+- `GET /businesses` (`businesses.index`) dan alias `/direktori` menerima filter `need=distribusi|modal|produksi|pasar`. Filter dicocokkan tanpa membedakan huruf besar/kecil pada teks `businesses.business_needs`: distribusi/distributor, modal/pendanaan, produksi, serta pasar/pemasaran. Ini pencocokan kata dalam teks bebas, bukan klasifikasi atau interpretasi maksud kalimat; UMKM perlu menyebutkan kebutuhan secara jelas.
+- Filter kebutuhan digabung dengan pencarian nama `search` (teks maksimal 150 karakter) dan `category_id` (ID kategori yang tersedia). `page` opsional berupa integer minimal 1. Filter tidak valid menghasilkan 422 untuk JSON atau error validasi Inertia. `need` kosong/tidak dikirim tidak membatasi kebutuhan.
+- Payload menambahkan `filters.need`; respons JSON dan Inertia memakai daftar field publik yang sama. Paginasi tetap 12 profil, mempertahankan query filter, dan diurutkan `published_at DESC, id DESC`. UI menyediakan loading, keadaan kosong, reset seluruh filter, serta sinkronisasi pilihan dengan filter server. Menu dashboard dan profil Mitra menyediakan tautan Cari peluang UMKM ke direktori yang sama.
+- Direktori tetap tersedia bagi publik dan Mitra sesuai FR-10/FR-11. Filter hanya mencakup profil terpublikasi dengan pemilik aktif dan belum dihapus, termasuk saat sinonim cocok. Draft, kebutuhan kosong/tidak cocok, data akun pemilik, transaksi, keuangan privat, serta proposal tidak dibuka oleh filter. Penarikan publikasi/perubahan kebutuhan langsung berlaku pada pembacaan berikutnya.
+
 ## Katalog dan Arsip Produk (`FR-05.1`, `FR-05.2`, `KSA-19`)
 
 - `GET /umkm/products` (`umkm.products.index`) menampilkan produk milik akun UMKM, dengan pencarian nama (`search`, maksimal 150 karakter), filter `status=active|archived|all` (default `active`), dan paginasi 12 produk. Ringkasan jumlah selalu mencakup katalog milik sendiri, terlepas dari filter pencarian.
