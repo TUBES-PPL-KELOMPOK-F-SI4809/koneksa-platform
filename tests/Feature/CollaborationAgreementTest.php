@@ -181,12 +181,16 @@ class CollaborationAgreementTest extends TestCase
         $this->assertEquals($startDate, $collaboration->period_start->format('Y-m-d'));
         $this->assertEquals($endDate, $collaboration->period_end->format('Y-m-d'));
         $this->assertEquals('Volume penjualan minimal 450 pack per bulan dan zero defect kemasan.', $collaboration->target_kpi);
-        $this->assertEquals(Collaboration::STATUS_ONGOING, $collaboration->status);
+        $this->assertEquals(Collaboration::STATUS_ACCEPTED, $collaboration->status);
 
-        // Status proposal berubah menjadi ongoing
+        // Status proposal tetap accepted menunggu konfirmasi bilateral ke ongoing (BR-06),
+        // namun ringkasan kesepakatan tersinkron ke proposal.
         $proposal->refresh();
-        $this->assertEquals(CollaborationProposal::STATUS_ONGOING, $proposal->status);
-        $this->assertNotNull($proposal->started_at);
+        $this->assertEquals(CollaborationProposal::STATUS_ACCEPTED, $proposal->status);
+        $this->assertEquals('UMKM berkomitmen memasok 500 pack kopi tiap bulan ke 5 gerai supermarket mitra dengan termin pembayaran H+14.', $proposal->agreement_summary);
+        $this->assertEquals('Volume penjualan minimal 450 pack per bulan dan zero defect kemasan.', $proposal->target_goals);
+        $this->assertEquals($startDate, $proposal->period_start->format('Y-m-d'));
+        $this->assertEquals($endDate, $proposal->period_end->format('Y-m-d'));
     }
 
     public function test_mitra_participant_can_record_collaboration_agreement_for_accepted_proposal_fr_24_1(): void
@@ -217,7 +221,7 @@ class CollaborationAgreementTest extends TestCase
         $this->assertEquals('Mitra menyediakan slot rak display khusus dan promosi berkala di katalog bulanan gerai ritel.', $collaboration->agreement_summary);
         $this->assertEquals($startDate, $collaboration->period_start->format('Y-m-d'));
         $this->assertEquals($endDate, $collaboration->period_end->format('Y-m-d'));
-        $this->assertEquals(Collaboration::STATUS_ONGOING, $collaboration->status);
+        $this->assertEquals(Collaboration::STATUS_ACCEPTED, $collaboration->status);
     }
 
     public function test_cannot_record_collaboration_agreement_with_invalid_dates_or_short_summary(): void
@@ -334,5 +338,55 @@ class CollaborationAgreementTest extends TestCase
             ->component('Collaborations/Show')
             ->where('collaboration.agreement_summary', 'Pencatatan kesepakatan via rute relasi proposal.')
         );
+    }
+
+    public function test_participant_can_update_agreement_and_bilateral_transition_syncs_collaboration_status(): void
+    {
+        $coopType = $this->createCooperationType();
+        [$umkmUser, $business] = $this->createUmkmWithBusiness();
+        [$mitraUser, $partnerProfile] = $this->createMitraWithProfile();
+        [$thirdPartyUser] = $this->createUmkmWithBusiness('UMKM Luar');
+
+        $proposal = $this->createProposal($business, $partnerProfile, $mitraUser, $coopType, CollaborationProposal::STATUS_ACCEPTED);
+
+        $this->actingAs($umkmUser)->post(route('collaborations.store'), [
+            'collaboration_proposal_id' => $proposal->id,
+            'agreement_summary' => 'Klausul awal kesepakatan pasokan 100 unit per bulan.',
+            'period_start' => '2026-12-01',
+            'period_end' => '2027-06-01',
+            'target_kpi' => '100 unit/bulan',
+        ])->assertRedirect();
+
+        $collaboration = Collaboration::firstOrFail();
+
+        // Pihak ketiga dilarang memperbarui
+        $this->actingAs($thirdPartyUser)->put(route('collaborations.update', $collaboration), [
+            'agreement_summary' => 'Perubahan ilegal oleh pihak luar.',
+            'period_start' => '2026-12-01',
+            'period_end' => '2027-06-01',
+            'target_kpi' => 'Ilegal',
+        ])->assertForbidden();
+
+        // Partisipan memperbarui kesepakatan -> sinkron ke proposal
+        $this->actingAs($mitraUser)->put(route('collaborations.update', $collaboration), [
+            'cooperation_type_id' => $coopType->id,
+            'agreement_summary' => 'Klausul revisi kesepakatan pasokan 250 unit per bulan.',
+            'period_start' => '2026-12-05',
+            'period_end' => '2027-12-05',
+            'target_kpi' => '250 unit/bulan',
+        ])->assertRedirect(route('collaborations.show', $collaboration));
+
+        $this->assertEquals('Klausul revisi kesepakatan pasokan 250 unit per bulan.', $proposal->fresh()->agreement_summary);
+
+        // Transisi bilateral menjadi ongoing -> sinkron status collaborations ke ongoing
+        $this->actingAs($umkmUser)->post(route('partnerships.transition', $proposal), [
+            'target_status' => CollaborationProposal::STATUS_ONGOING,
+        ])->assertRedirect();
+        $this->actingAs($mitraUser)->post(route('partnerships.transition.respond', $proposal), [
+            'decision' => 'approve',
+        ])->assertRedirect();
+
+        $this->assertEquals(CollaborationProposal::STATUS_ONGOING, $proposal->fresh()->status);
+        $this->assertEquals(Collaboration::STATUS_ONGOING, $collaboration->fresh()->status);
     }
 }

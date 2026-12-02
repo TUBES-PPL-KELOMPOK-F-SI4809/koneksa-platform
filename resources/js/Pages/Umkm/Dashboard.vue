@@ -17,6 +17,10 @@ const props = defineProps({
     },
     lowStockVariants: Array,
     hasBusiness: Boolean,
+    pendingVipInvitationsCount: {
+        type: Number,
+        default: 0,
+    },
 });
 
 const selectedTrendIndex = ref(props.salesTrend?.length ? props.salesTrend.length - 1 : 0);
@@ -48,6 +52,29 @@ const guideSteps = [
         </template>
 
         <div class="flex flex-col gap-6">
+            <!-- Banner Undangan Khusus (VIP) Menunggu Konfirmasi (FR-26 / KSA-126) -->
+            <section
+                v-if="pendingVipInvitationsCount > 0"
+                role="status"
+                aria-label="Undangan VIP menunggu konfirmasi"
+                class="flex flex-col gap-3 rounded-2xl border border-primary-200 bg-primary-50/70 p-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+                <div class="text-sm text-primary-950">
+                    <p class="font-semibold">
+                        Anda memiliki {{ pendingVipInvitationsCount }} undangan khusus (VIP) program Pemerintah Daerah.
+                    </p>
+                    <p class="mt-0.5 text-xs text-primary-800">
+                        Segera tinjau dan konfirmasi kehadiran Anda sebelum kuota kegiatan penuh.
+                    </p>
+                </div>
+                <Link
+                    :href="route('program-invitations.index')"
+                    class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-primary-600 px-4 text-xs font-semibold text-white hover:bg-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                >
+                    Lihat Undangan VIP →
+                </Link>
+            </section>
+
             <!-- 4 KPI StatCards (Modern Bento) -->
             <section aria-label="Ringkasan metrik utama" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard label="Total Omzet" :value="formatCurrency(financials.totalRevenue)" badge="Penjualan" delta="Akumulasi seluruh transaksi tercatat." />

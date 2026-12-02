@@ -102,4 +102,95 @@ class ProgramSelectionService
             return $lockedApp->fresh(['business.category', 'business.user', 'partnerProfile.user', 'reviewer']);
         }, attempts: 3);
     }
+
+    /**
+     * Memutuskan seleksi beberapa pendaftar sekaligus secara atomik dengan penguncian kuota (FR-15.2, BR-10, KSA-122).
+     *
+     * @param  array<int, int|string>  $applicationIds
+     */
+    public function decideBulk(
+        User $actor,
+        Program $program,
+        array $applicationIds,
+        string $newStatus,
+        ?string $reviewNote = null
+    ): int {
+        Gate::forUser($actor)->authorize('update', $program);
+
+        if (! in_array($newStatus, [ProgramApplication::STATUS_ACCEPTED, ProgramApplication::STATUS_REJECTED], true)) {
+            throw ValidationException::withMessages([
+                'status' => 'Keputusan seleksi hanya boleh menerima atau menolak pendaftar.',
+            ]);
+        }
+
+        $ids = array_values(array_unique(array_map('intval', $applicationIds)));
+
+        return DB::transaction(function () use ($actor, $program, $ids, $newStatus, $reviewNote): int {
+            /** @var Program $lockedProgram */
+            $lockedProgram = Program::query()
+                ->whereKey($program->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $applications = ProgramApplication::query()
+                ->where('program_id', $lockedProgram->id)
+                ->whereIn('id', $ids)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($applications->count() !== count($ids)) {
+                throw ValidationException::withMessages([
+                    'application_ids' => 'Sebagian pendaftar tidak ditemukan pada program ini.',
+                ]);
+            }
+
+            if ($applications->contains(fn (ProgramApplication $app): bool => $app->status === ProgramApplication::STATUS_CONFIRMED)) {
+                throw ValidationException::withMessages([
+                    'application_ids' => 'Peserta yang sudah terkonfirmasi hadir tidak dapat diubah status seleksinya.',
+                ]);
+            }
+
+            if ($newStatus === ProgramApplication::STATUS_ACCEPTED) {
+                $newSeatsNeeded = $applications->where('status', '!=', ProgramApplication::STATUS_ACCEPTED)->count();
+                $occupied = $lockedProgram->acceptedApplications()->count();
+
+                if ($occupied + $newSeatsNeeded > $lockedProgram->quota) {
+                    $remaining = max(0, $lockedProgram->quota - $occupied);
+
+                    throw ValidationException::withMessages([
+                        'application_ids' => "Pilihan melebihi sisa kuota kegiatan ({$remaining} dari {$lockedProgram->quota} kursi).",
+                    ]);
+                }
+            }
+
+            $now = now();
+            foreach ($applications as $app) {
+                $app->update([
+                    'status' => $newStatus,
+                    'reviewed_by' => $actor->id,
+                    'review_note' => $reviewNote,
+                    'reviewed_at' => $now,
+                ]);
+            }
+
+            $actionLabel = $newStatus === ProgramApplication::STATUS_ACCEPTED ? 'menerima' : 'menolak';
+
+            $this->auditLogService->log(
+                AuditLog::MODULE_PROGRAM,
+                'program_application.bulk_selected',
+                "Pemda {$actionLabel} {$applications->count()} pendaftar sekaligus pada program {$lockedProgram->title}",
+                $lockedProgram,
+                [
+                    'program_id' => $lockedProgram->id,
+                    'application_ids' => $ids,
+                    'new_status' => $newStatus,
+                    'review_note' => $reviewNote,
+                ],
+                $actor
+            );
+
+            return $applications->count();
+        }, attempts: 3);
+    }
 }

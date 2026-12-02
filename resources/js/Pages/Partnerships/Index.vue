@@ -460,6 +460,22 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                         <span class="font-semibold text-ink">Catatan Persetujuan Proposal:</span>
                                         <p class="mt-0.5 text-ink-secondary">{{ item.response_note }}</p>
                                     </div>
+                                    <div v-if="item.collaboration_id || item.can_record_agreement" class="mt-3 flex flex-wrap gap-2 border-t border-hairline pt-2.5">
+                                        <Link
+                                            v-if="item.collaboration_id"
+                                            :href="route('collaborations.show', item.collaboration_id)"
+                                            class="inline-flex min-h-8 items-center rounded-lg border border-primary-200 bg-primary-50 px-3 text-xs font-semibold text-primary-700 hover:bg-primary-100"
+                                        >
+                                            Lihat Detail Kesepakatan
+                                        </Link>
+                                        <Link
+                                            v-else-if="item.can_record_agreement"
+                                            :href="route('collaborations.create', { proposal_id: item.id })"
+                                            class="inline-flex min-h-8 items-center rounded-lg bg-primary-600 px-3 text-xs font-semibold text-white hover:bg-primary-500"
+                                        >
+                                            Catat Kesepakatan &amp; Target
+                                        </Link>
+                                    </div>
                                 </div>
                             </div>
 

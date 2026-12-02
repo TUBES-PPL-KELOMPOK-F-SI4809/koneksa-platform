@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import KoneksaLogo from '@/Components/KoneksaLogo.vue';
+import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
 
 const props = defineProps({
     canLogin: {
@@ -57,6 +58,7 @@ function getBusinessDetailUrl(businessId) {
 <template>
     <div class="min-h-screen bg-canvas font-sans text-ink antialiased">
         <Head title="KONEKSA — Platform Kolaborasi Terpadu UMKM Kota Bandung" />
+        <EvaluatorHeaderBar />
 
         <!-- Header Navigasi Publik (Vercel-style Hairline Navbar) -->
         <header class="sticky top-0 z-40 border-b border-hairline bg-white/95 backdrop-blur-md">
@@ -135,6 +137,9 @@ function getBusinessDetailUrl(businessId) {
                     </a>
                     <Link :href="getDirectoryUrl()" class="rounded-xl px-3 py-2 font-semibold text-primary-600 hover:bg-canvas" @click="mobileNavOpen = false">
                         Direktori UMKM
+                    </Link>
+                    <Link :href="route('programs.index')" class="rounded-xl px-3 py-2 font-semibold text-ink-secondary hover:bg-canvas hover:text-ink" @click="mobileNavOpen = false">
+                        Program Pemerintah
                     </Link>
                     <a href="#program" class="rounded-xl px-3 py-2 font-medium text-ink-secondary hover:bg-canvas hover:text-ink" @click="mobileNavOpen = false">
                         Program &amp; Solusi
@@ -531,7 +536,7 @@ function getBusinessDetailUrl(businessId) {
                 <div class="flex items-center gap-4 text-ink-secondary">
                     <a href="#tentang" class="hover:text-ink">Tentang</a>
                     <Link :href="getDirectoryUrl()" class="hover:text-ink">Direktori UMKM</Link>
-                    <a href="#program" class="hover:text-ink">Program</a>
+                    <Link :href="route('programs.index')" class="hover:text-ink">Program Pemerintah</Link>
                 </div>
             </div>
         </footer>

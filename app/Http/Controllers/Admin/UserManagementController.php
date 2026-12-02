@@ -86,6 +86,8 @@ class UserManagementController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
+        $pemdaUser->markEmailAsVerified();
+
         $this->auditLogService->log(
             AuditLog::MODULE_USER,
             'user.pemda_created',

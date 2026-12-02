@@ -22,6 +22,8 @@ class Collaboration extends Model
 {
     use HasFactory;
 
+    public const STATUS_ACCEPTED = 'accepted';
+
     public const STATUS_ONGOING = 'ongoing';
 
     public const STATUS_COMPLETED = 'completed';

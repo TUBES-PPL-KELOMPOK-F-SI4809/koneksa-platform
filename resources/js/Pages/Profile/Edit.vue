@@ -3,7 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DeleteUserForm from './Partials/DeleteUserForm.vue';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm.vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
 defineProps({
@@ -15,7 +15,8 @@ defineProps({
     },
 });
 
-const activeTab = ref('profile');
+const page = usePage();
+const activeTab = ref(page.props.auth.user?.must_change_password ? 'security' : 'profile');
 </script>
 
 <template>
@@ -30,6 +31,14 @@ const activeTab = ref('profile');
 
         <div class="py-12">
             <div class="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
+                <div
+                    v-if="$page.props.auth.user?.must_change_password || status === 'must-change-password'"
+                    role="alert"
+                    class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-900"
+                >
+                    Akun Anda menggunakan kata sandi sementara. Perbarui kata sandi pada tab <strong>Ganti Kata Sandi</strong> agar seluruh fitur sesuai role dapat digunakan.
+                </div>
+
                 <!-- Navigasi Tab Pengaturan (KSA-36) -->
                 <div class="border-b border-gray-200 bg-white px-4 pt-3 rounded-t-lg shadow-sm">
                     <nav class="-mb-px flex space-x-8" aria-label="Tabs">

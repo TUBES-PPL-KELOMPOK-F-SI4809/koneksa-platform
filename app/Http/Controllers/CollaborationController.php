@@ -3,18 +3,25 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreCollaborationAgreementRequest;
+use App\Models\AuditLog;
 use App\Models\Collaboration;
 use App\Models\CollaborationProposal;
 use App\Models\CooperationType;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class CollaborationController extends Controller
 {
+    public function __construct(
+        private readonly AuditLogService $auditLogService
+    ) {}
+
     /**
      * Tampilkan daftar kemitraan / kesepakatan kerja sama.
      */
@@ -106,7 +113,7 @@ class CollaborationController extends Controller
     }
 
     /**
-     * Simpan kesepakatan kemitraan baru (FR-24.1).
+     * Simpan kesepakatan kemitraan baru (FR-24.1) tanpa melompati persetujuan bilateral status berjalan (BR-06).
      */
     public function store(StoreCollaborationAgreementRequest $request): RedirectResponse|JsonResponse
     {
@@ -120,28 +127,59 @@ class CollaborationController extends Controller
 
         $targetKpi = $validated['target_kpi'] ?? $validated['target_goals'] ?? null;
         $targetGoals = $validated['target_goals'] ?? $validated['target_kpi'] ?? null;
+        $cooperationTypeId = $validated['cooperation_type_id'] ?? $proposal->cooperation_type_id;
 
-        $collaboration = Collaboration::updateOrCreate(
-            ['collaboration_proposal_id' => $proposal->id],
-            [
-                'cooperation_type_id' => $validated['cooperation_type_id'] ?? $proposal->cooperation_type_id,
-                'created_by' => $user->id,
+        $collaboration = DB::transaction(function () use ($user, $proposal, $validated, $targetKpi, $targetGoals, $cooperationTypeId): Collaboration {
+            $lockedProposal = CollaborationProposal::query()
+                ->whereKey($proposal->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $collaborationStatus = match ($lockedProposal->status) {
+                CollaborationProposal::STATUS_ONGOING => Collaboration::STATUS_ONGOING,
+                CollaborationProposal::STATUS_COMPLETED => Collaboration::STATUS_COMPLETED,
+                CollaborationProposal::STATUS_TERMINATED => Collaboration::STATUS_CANCELLED,
+                default => Collaboration::STATUS_ACCEPTED,
+            };
+
+            $collaboration = Collaboration::updateOrCreate(
+                ['collaboration_proposal_id' => $lockedProposal->id],
+                [
+                    'cooperation_type_id' => $cooperationTypeId,
+                    'created_by' => $user->id,
+                    'agreement_summary' => $validated['agreement_summary'],
+                    'period_start' => $validated['period_start'],
+                    'period_end' => $validated['period_end'],
+                    'target_kpi' => $targetKpi,
+                    'target_goals' => $targetGoals,
+                    'status' => $collaborationStatus,
+                ]
+            );
+
+            // Sinkronkan ringkasan kesepakatan ke proposal agar konsisten dengan modul Status Kemitraan (FR-17.1).
+            $lockedProposal->update([
+                'cooperation_type_id' => $cooperationTypeId,
                 'agreement_summary' => $validated['agreement_summary'],
+                'target_goals' => $targetGoals,
                 'period_start' => $validated['period_start'],
                 'period_end' => $validated['period_end'],
-                'target_kpi' => $targetKpi,
-                'target_goals' => $targetGoals,
-                'status' => Collaboration::STATUS_ONGOING,
-            ]
-        );
-
-        // Perbarui status proposal ke ongoing
-        if ($proposal->status === CollaborationProposal::STATUS_ACCEPTED) {
-            $proposal->update([
-                'status' => CollaborationProposal::STATUS_ONGOING,
-                'started_at' => $proposal->started_at ?? now(),
             ]);
-        }
+
+            $this->auditLogService->log(
+                AuditLog::MODULE_COLLABORATION,
+                'collaboration.agreement_recorded',
+                "Kesepakatan kemitraan #{$collaboration->id} untuk proposal #{$lockedProposal->id} dicatat.",
+                $collaboration,
+                [
+                    'collaboration_proposal_id' => $lockedProposal->id,
+                    'period_start' => $validated['period_start'],
+                    'period_end' => $validated['period_end'],
+                ],
+                $user
+            );
+
+            return $collaboration;
+        });
 
         $message = 'Kesepakatan dan target kolaborasi berhasil dicatat.';
 
@@ -150,6 +188,65 @@ class CollaborationController extends Controller
                 'message' => $message,
                 'collaboration' => $this->formatCollaboration($collaboration->fresh(['proposal.business', 'proposal.partnerProfile', 'cooperationType'])),
             ], 201);
+        }
+
+        return redirect()->route('collaborations.show', $collaboration)->with('success', $message);
+    }
+
+    /**
+     * Perbarui rincian klausul, periode, atau target kesepakatan kemitraan (FR-24.1).
+     */
+    public function update(StoreCollaborationAgreementRequest $request, Collaboration $collaboration): RedirectResponse|JsonResponse
+    {
+        Gate::authorize('update', $collaboration);
+
+        $user = $request->user();
+        $validated = $request->validated();
+        $proposal = $collaboration->proposal()->firstOrFail();
+
+        if (! in_array($proposal->status, [CollaborationProposal::STATUS_ACCEPTED, CollaborationProposal::STATUS_ONGOING], true)) {
+            abort(403, 'Kesepakatan hanya dapat diperbarui pada kemitraan aktif.');
+        }
+
+        $targetKpi = $validated['target_kpi'] ?? $validated['target_goals'] ?? null;
+        $targetGoals = $validated['target_goals'] ?? $validated['target_kpi'] ?? null;
+        $cooperationTypeId = $validated['cooperation_type_id'] ?? $collaboration->cooperation_type_id;
+
+        DB::transaction(function () use ($user, $collaboration, $proposal, $validated, $targetKpi, $targetGoals, $cooperationTypeId): void {
+            $collaboration->update([
+                'cooperation_type_id' => $cooperationTypeId,
+                'agreement_summary' => $validated['agreement_summary'],
+                'period_start' => $validated['period_start'],
+                'period_end' => $validated['period_end'],
+                'target_kpi' => $targetKpi,
+                'target_goals' => $targetGoals,
+            ]);
+
+            $proposal->update([
+                'cooperation_type_id' => $cooperationTypeId,
+                'agreement_summary' => $validated['agreement_summary'],
+                'target_goals' => $targetGoals,
+                'period_start' => $validated['period_start'],
+                'period_end' => $validated['period_end'],
+            ]);
+
+            $this->auditLogService->log(
+                AuditLog::MODULE_COLLABORATION,
+                'collaboration.agreement_updated',
+                "Kesepakatan kemitraan #{$collaboration->id} diperbarui.",
+                $collaboration,
+                ['collaboration_proposal_id' => $proposal->id],
+                $user
+            );
+        });
+
+        $message = 'Rincian kesepakatan kemitraan berhasil diperbarui.';
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'message' => $message,
+                'collaboration' => $this->formatCollaboration($collaboration->fresh(['proposal.business.category', 'proposal.partnerProfile', 'proposal.initiator', 'cooperationType'])),
+            ]);
         }
 
         return redirect()->route('collaborations.show', $collaboration)->with('success', $message);
@@ -166,8 +263,10 @@ class CollaborationController extends Controller
 
         $payload = [
             'collaboration' => $this->formatCollaboration($collaboration),
+            'cooperation_types' => CooperationType::orderBy('id')->get(['id', 'name']),
             'user_role' => $request->user()->role,
-            'can_update' => Gate::allows('update', $collaboration),
+            'can_update' => Gate::allows('update', $collaboration)
+                && in_array($collaboration->proposal?->status, [CollaborationProposal::STATUS_ACCEPTED, CollaborationProposal::STATUS_ONGOING], true),
         ];
 
         if ($request->wantsJson()) {
@@ -219,12 +318,14 @@ class CollaborationController extends Controller
             'target_goals' => $c->target_goals ?: $c->target_kpi,
             'status' => $c->status,
             'status_label' => match ($c->status) {
+                'accepted' => 'Siap Dimulai',
                 'ongoing' => 'Sedang Berjalan',
                 'completed' => 'Selesai',
                 'cancelled' => 'Dibatalkan',
                 default => ucfirst($c->status),
             },
             'status_tone' => match ($c->status) {
+                'accepted' => 'info',
                 'ongoing' => 'success',
                 'completed' => 'neutral',
                 'cancelled' => 'danger',

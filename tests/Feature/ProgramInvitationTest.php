@@ -382,4 +382,42 @@ class ProgramInvitationTest extends TestCase
             ])
             ->assertSessionHasErrors('quota');
     }
+
+    public function test_participant_dashboards_expose_pending_vip_invitations_banner_count_ksa_126(): void
+    {
+        $pemda = User::factory()->pemda()->create();
+        $program = $this->createProgram($pemda);
+        [$umkm, $business] = $this->createUmkm();
+        [$mitra, $partner] = $this->createMitra();
+
+        ProgramApplication::create([
+            'program_id' => $program->id,
+            'business_id' => $business->id,
+            'entry_type' => ProgramApplication::ENTRY_VIP_INVITATION,
+            'invited_by' => $pemda->id,
+            'status' => ProgramApplication::STATUS_PENDING,
+        ]);
+
+        ProgramApplication::create([
+            'program_id' => $program->id,
+            'partner_profile_id' => $partner->id,
+            'entry_type' => ProgramApplication::ENTRY_VIP_INVITATION,
+            'invited_by' => $pemda->id,
+            'status' => ProgramApplication::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($umkm)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Umkm/Dashboard')
+                ->where('pendingVipInvitationsCount', 1));
+
+        $this->actingAs($mitra)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Dashboard')
+                ->where('pendingVipInvitationsCount', 1));
+    }
 }

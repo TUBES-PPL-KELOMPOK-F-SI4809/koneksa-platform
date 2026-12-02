@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, useSlots } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import KoneksaLogo from '@/Components/KoneksaLogo.vue';
+import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
 import {
     Sidebar,
     SidebarContent,
@@ -99,6 +100,12 @@ const navigation = [
         icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z',
     },
     {
+        label: 'Kesepakatan kemitraan',
+        name: 'collaborations.index',
+        match: 'collaborations.*',
+        icon: 'M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z',
+    },
+    {
         label: 'Status kemitraan',
         name: 'partnerships.index',
         match: 'partnerships.*',
@@ -182,6 +189,7 @@ async function toggleGuide(setOpenMobile) {
         >
             Lewati ke konten utama
         </a>
+        <EvaluatorHeaderBar />
         <SidebarProvider v-slot="{ state, isMobile, setOpenMobile }">
             <Sidebar collapsible="icon">
                 <SidebarHeader>

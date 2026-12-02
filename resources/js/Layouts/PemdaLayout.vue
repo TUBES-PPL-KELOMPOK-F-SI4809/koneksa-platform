@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, useSlots } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import KoneksaLogo from '@/Components/KoneksaLogo.vue';
+import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
 import {
     Sidebar,
     SidebarContent,
@@ -140,6 +141,7 @@ async function toggleGuide(setOpenMobile) {
         >
             Lewati ke konten utama
         </a>
+        <EvaluatorHeaderBar />
         <SidebarProvider v-slot="{ state, isMobile, setOpenMobile }">
             <Sidebar collapsible="icon">
                 <SidebarHeader>

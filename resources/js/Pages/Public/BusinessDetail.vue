@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import KoneksaLogo from '@/Components/KoneksaLogo.vue';
+import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import StatCard from '@/Components/StatCard.vue';
 import Modal from '@/Components/Modal.vue';
@@ -98,6 +99,7 @@ function submitProposal() {
 <template>
     <div class="min-h-screen bg-canvas font-sans text-ink antialiased">
         <Head :title="`${business.name} — Profil Publik UMKM`" />
+        <EvaluatorHeaderBar />
 
         <!-- Public Navigation Header -->
         <header class="sticky top-0 z-40 border-b border-hairline bg-white/90 backdrop-blur-md">
@@ -346,7 +348,7 @@ function submitProposal() {
                     </div>
 
                     <div v-if="business.performance?.is_visible !== false" class="mt-4 rounded-xl bg-canvas p-3 text-[11px] text-ink-muted">
-                        Data performa di atas diverifikasi melalui aktivitas operasional kasir &amp; pencatatan berkala di platform.
+                        Indikator di atas dirangkum dari pencatatan aktivitas operasional usaha dan bukan merupakan sertifikasi atau verifikasi keuangan resmi (BR-04).
                     </div>
                 </section>
             </div>

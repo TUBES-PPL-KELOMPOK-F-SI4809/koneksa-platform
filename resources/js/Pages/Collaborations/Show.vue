@@ -1,8 +1,11 @@
 <script setup>
-import { computed } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
+import InputError from '@/Components/InputError.vue';
+import InputLabel from '@/Components/InputLabel.vue';
+import Modal from '@/Components/Modal.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 
@@ -10,6 +13,10 @@ const props = defineProps({
     collaboration: {
         type: Object,
         required: true,
+    },
+    cooperation_types: {
+        type: Array,
+        default: () => [],
     },
     user_role: {
         type: String,
@@ -20,6 +27,34 @@ const props = defineProps({
         default: false,
     },
 });
+
+const showEditModal = ref(false);
+const editForm = useForm({
+    cooperation_type_id: props.collaboration.cooperation_type?.id || '',
+    agreement_summary: props.collaboration.agreement_summary || '',
+    period_start: props.collaboration.period_start || '',
+    period_end: props.collaboration.period_end || '',
+    target_kpi: props.collaboration.target_kpi || props.collaboration.target_goals || '',
+});
+
+function openEditModal() {
+    editForm.cooperation_type_id = props.collaboration.cooperation_type?.id || '';
+    editForm.agreement_summary = props.collaboration.agreement_summary || '';
+    editForm.period_start = props.collaboration.period_start || '';
+    editForm.period_end = props.collaboration.period_end || '';
+    editForm.target_kpi = props.collaboration.target_kpi || props.collaboration.target_goals || '';
+    editForm.clearErrors();
+    showEditModal.value = true;
+}
+
+function submitEdit() {
+    editForm.put(route('collaborations.update', props.collaboration.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            showEditModal.value = false;
+        },
+    });
+}
 
 const formattedPeriod = computed(() => {
     if (!props.collaboration.period_start || !props.collaboration.period_end) {
@@ -78,7 +113,25 @@ const durationInMonths = computed(() => {
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2.5">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button
+                        v-if="can_update"
+                        type="button"
+                        class="inline-flex h-9 items-center rounded-lg border border-primary-200 bg-primary-50 px-3 text-xs font-semibold text-primary-700 hover:bg-primary-100 transition"
+                        @click="openEditModal"
+                    >
+                        Edit Kesepakatan
+                    </button>
+                    <Link v-if="collaboration.proposal" :href="route('partnerships.updates.index', collaboration.proposal.id)">
+                        <SecondaryButton class="h-9 text-xs">
+                            Linimasa Progres
+                        </SecondaryButton>
+                    </Link>
+                    <Link :href="route('partnerships.index')">
+                        <SecondaryButton class="h-9 text-xs">
+                            Status Kemitraan
+                        </SecondaryButton>
+                    </Link>
                     <Link :href="route('proposals.index')">
                         <SecondaryButton class="h-9 text-xs">
                             ← Kembali ke Proposal
@@ -271,6 +324,56 @@ const durationInMonths = computed(() => {
 
             </div>
         </div>
+
+        <Modal :show="showEditModal" @close="showEditModal = false">
+            <form @submit.prevent="submitEdit" class="p-6 space-y-4">
+                <h2 class="text-base font-semibold text-ink">Perbarui Kesepakatan &amp; Target (FR-24)</h2>
+
+                <div class="space-y-1.5">
+                    <InputLabel for="edit-cooperation-type" value="Bentuk Kerja Sama" class="text-xs font-semibold" />
+                    <select
+                        id="edit-cooperation-type"
+                        v-model="editForm.cooperation_type_id"
+                        class="w-full rounded-xl border border-hairline bg-canvas px-3 py-2 text-xs text-ink"
+                    >
+                        <option v-for="ct in cooperation_types" :key="ct.id" :value="ct.id">{{ ct.name }}</option>
+                    </select>
+                    <InputError :message="editForm.errors.cooperation_type_id" />
+                </div>
+
+                <div class="space-y-1.5">
+                    <InputLabel for="edit-summary" value="Ringkasan Klausul Kesepakatan *" class="text-xs font-semibold" />
+                    <textarea id="edit-summary" v-model="editForm.agreement_summary" rows="4" required class="w-full rounded-xl border border-hairline bg-canvas p-3 text-xs text-ink"></textarea>
+                    <InputError :message="editForm.errors.agreement_summary" />
+                </div>
+
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div class="space-y-1.5">
+                        <InputLabel for="edit-period-start" value="Tanggal Mulai *" class="text-xs font-semibold" />
+                        <input id="edit-period-start" v-model="editForm.period_start" type="date" required class="w-full rounded-xl border border-hairline bg-canvas px-3 py-2 text-xs text-ink" />
+                        <InputError :message="editForm.errors.period_start" />
+                    </div>
+                    <div class="space-y-1.5">
+                        <InputLabel for="edit-period-end" value="Tanggal Berakhir *" class="text-xs font-semibold" />
+                        <input id="edit-period-end" v-model="editForm.period_end" type="date" :min="editForm.period_start" required class="w-full rounded-xl border border-hairline bg-canvas px-3 py-2 text-xs text-ink" />
+                        <InputError :message="editForm.errors.period_end" />
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <InputLabel for="edit-target" value="Target Kolaborasi & KPI *" class="text-xs font-semibold" />
+                    <textarea id="edit-target" v-model="editForm.target_kpi" rows="3" required class="w-full rounded-xl border border-hairline bg-canvas p-3 text-xs text-ink"></textarea>
+                    <InputError :message="editForm.errors.target_kpi" />
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <SecondaryButton type="button" @click="showEditModal = false">Batal</SecondaryButton>
+                    <PrimaryButton type="submit" :disabled="editForm.processing">
+                        {{ editForm.processing ? 'Menyimpan...' : 'Simpan Perubahan' }}
+                    </PrimaryButton>
+                </div>
+            </form>
+        </Modal>
     </AuthenticatedLayout>
 </template>
 

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AuditLog;
+use App\Models\Collaboration;
 use App\Models\CollaborationProposal;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -104,6 +105,17 @@ class PartnershipStatusService
                 'transition_requested_at' => null,
                 'transition_note' => $cleanNote ?? $locked->transition_note,
             ]);
+
+            if ($locked->collaboration) {
+                $collaborationStatus = match ($targetStatus) {
+                    CollaborationProposal::STATUS_ONGOING => Collaboration::STATUS_ONGOING,
+                    CollaborationProposal::STATUS_COMPLETED => Collaboration::STATUS_COMPLETED,
+                    CollaborationProposal::STATUS_TERMINATED => Collaboration::STATUS_CANCELLED,
+                    default => $locked->collaboration->status,
+                };
+
+                $locked->collaboration->update(['status' => $collaborationStatus]);
+            }
 
             $this->auditLogService->log(
                 AuditLog::MODULE_COLLABORATION,

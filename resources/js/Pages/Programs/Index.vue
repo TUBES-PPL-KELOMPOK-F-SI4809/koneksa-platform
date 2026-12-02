@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import KoneksaLogo from '@/Components/KoneksaLogo.vue';
+import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
@@ -119,6 +120,7 @@ function resetFilters() {
 <template>
     <div class="min-h-screen bg-canvas font-sans text-ink antialiased">
         <Head title="Program &amp; Event Pemerintah — KONEKSA" />
+        <EvaluatorHeaderBar />
 
         <!-- Header Navigasi Publik -->
         <header class="sticky top-0 z-40 border-b border-hairline bg-white/95 backdrop-blur-md">
