@@ -70,4 +70,21 @@ class CollaborationProposalPolicy
 
         return $proposal->isRecipient($user);
     }
+
+    /**
+     * Tentukan apakah user berhak mengelola status kemitraan (FR-17.2 / BR-01 / BR-06).
+     * Hanya pemilik UMKM atau Mitra Industri yang terlibat dalam proposal terkait.
+     */
+    public function managePartnership(User $user, CollaborationProposal $proposal): bool
+    {
+        if (! $user->isEnabled() || $user->trashed() || ! $user->hasVerifiedEmail() || $user->must_change_password) {
+            return false;
+        }
+
+        if (! $user->isUmkm() && ! $user->isMitra()) {
+            return false;
+        }
+
+        return $proposal->isParticipant($user);
+    }
 }
