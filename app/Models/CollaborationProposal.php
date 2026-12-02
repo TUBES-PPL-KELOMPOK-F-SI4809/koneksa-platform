@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'business_id',
@@ -99,6 +100,16 @@ class CollaborationProposal extends Model
     public function transitionRequester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'transition_requested_by');
+    }
+
+    /**
+     * Riwayat pembaruan progres aktivitas kemitraan secara kronologis (FR-25).
+     */
+    public function updates(): HasMany
+    {
+        return $this->hasMany(CollaborationUpdate::class)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
     }
 
     /**

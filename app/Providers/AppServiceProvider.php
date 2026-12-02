@@ -3,9 +3,11 @@
 namespace App\Providers;
 
 use App\Models\Business;
+use App\Models\CollaborationUpdate;
 use App\Models\PartnerProfile;
 use App\Models\User;
 use App\Policies\BusinessPolicy;
+use App\Policies\CollaborationUpdatePolicy;
 use App\Policies\PartnerProfilePolicy;
 use App\Policies\UserPolicy;
 use Illuminate\Support\Facades\Gate;
@@ -35,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
         Vite::prefetch(concurrency: 3);
 
         Gate::policy(Business::class, BusinessPolicy::class);
+        Gate::policy(CollaborationUpdate::class, CollaborationUpdatePolicy::class);
         Gate::policy(PartnerProfile::class, PartnerProfilePolicy::class);
         Gate::policy(User::class, UserPolicy::class);
 
