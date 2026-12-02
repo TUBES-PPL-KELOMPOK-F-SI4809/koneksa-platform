@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import KoneksaLogo from '@/Components/KoneksaLogo.vue';
 
@@ -27,19 +27,34 @@ const props = defineProps({
 
 const searchQuery = ref(props.filters.search || '');
 const selectedCategoryId = ref(props.filters.category_id || null);
+const selectedNeed = ref(props.filters.need || '');
+const filtering = ref(false);
+const filterError = ref('');
 let debounceTimer = null;
 
+watch(() => props.filters, (filters) => {
+    searchQuery.value = filters.search || '';
+    selectedCategoryId.value = filters.category_id || null;
+    selectedNeed.value = filters.need || '';
+});
+onUnmounted(() => clearTimeout(debounceTimer));
+
 function applyFilter() {
+    clearTimeout(debounceTimer);
     router.get(
         route('businesses.index'),
         {
             search: searchQuery.value ? searchQuery.value : undefined,
             category_id: selectedCategoryId.value ? selectedCategoryId.value : undefined,
+            need: selectedNeed.value || undefined,
         },
         {
             preserveState: true,
             preserveScroll: true,
             replace: true,
+            onStart: () => { filtering.value = true; filterError.value = ''; },
+            onFinish: () => { filtering.value = false; },
+            onError: (errors) => { filterError.value = Object.values(errors)[0]; },
         }
     );
 }
@@ -63,11 +78,12 @@ function selectCategory(categoryId) {
 function resetFilters() {
     searchQuery.value = '';
     selectedCategoryId.value = null;
-    router.get(route('businesses.index'), {}, { preserveScroll: true, replace: true });
+    selectedNeed.value = '';
+    applyFilter();
 }
 
 const hasActiveFilters = computed(() => {
-    return Boolean(searchQuery.value || selectedCategoryId.value);
+    return Boolean(searchQuery.value || selectedCategoryId.value || selectedNeed.value);
 });
 
 function getBusinessDetailUrl(businessId) {
@@ -96,6 +112,8 @@ function getBusinessDetailUrl(businessId) {
                         <Link href="/" class="hover:text-ink transition">Beranda</Link>
                         <span class="text-hairline">/</span>
                         <span class="text-ink font-semibold">Direktori UMKM</span>
+                        <span class="text-hairline">/</span>
+                        <Link :href="route('programs.index')" class="hover:text-ink transition">Program Pemerintah</Link>
                     </nav>
                 </div>
 
@@ -146,6 +164,7 @@ function getBusinessDetailUrl(businessId) {
                 <div class="mt-6 space-y-4">
                     <!-- Search Input -->
                     <div class="relative max-w-xl">
+                        <label for="directory-search" class="sr-only">Cari nama UMKM</label>
                         <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-ink-muted">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -153,21 +172,43 @@ function getBusinessDetailUrl(businessId) {
                         </div>
                         <input
                             v-model="searchQuery"
+                            id="directory-search"
                             type="search"
+                            maxlength="150"
                             data-testid="search-input"
-                            placeholder="Cari berdasarkan nama UMKM, produk, atau kecamatan..."
+                            placeholder="Cari berdasarkan nama UMKM…"
                             class="h-11 w-full rounded-xl border border-hairline bg-canvas pl-10 pr-10 text-xs text-ink placeholder-ink-muted focus:border-primary-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-primary-500"
                             @input="handleSearchInput"
                         />
                         <button
                             v-if="searchQuery"
                             type="button"
+                            aria-label="Hapus pencarian nama UMKM"
                             class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-ink-muted hover:text-ink text-xs"
                             @click="searchQuery = ''; applyFilter();"
                         >
                             ✕
                         </button>
                     </div>
+
+                    <div class="max-w-xl">
+                        <label for="directory-need" class="block text-sm font-semibold text-ink">Kebutuhan kolaborasi</label>
+                        <select
+                            id="directory-need"
+                            v-model="selectedNeed"
+                            aria-describedby="directory-need-help"
+                            class="mt-2 min-h-11 w-full rounded-xl border-hairline bg-canvas text-sm focus:border-primary-500 focus:ring-primary-500"
+                            @change="applyFilter"
+                        >
+                            <option value="">Semua kebutuhan</option>
+                            <option value="distribusi">Distribusi</option>
+                            <option value="modal">Modal / Pendanaan</option>
+                            <option value="produksi">Produksi</option>
+                            <option value="pasar">Perluasan pasar / Pemasaran</option>
+                        </select>
+                        <p id="directory-need-help" class="mt-2 text-xs text-ink-muted">Mencocokkan kata pada kebutuhan yang dipublikasikan UMKM. Gabungkan dengan nama dan kategori usaha.</p>
+                    </div>
+                    <p v-if="filterError" role="alert" class="text-sm text-danger-dark">{{ filterError }}</p>
 
                     <!-- Category Pills Filter (FR-10.2) -->
                     <div class="flex flex-wrap items-center gap-2 pt-1">
@@ -217,9 +258,10 @@ function getBusinessDetailUrl(businessId) {
         </section>
 
         <!-- Main Content: Daftar Kartu UMKM (FR-10.1) -->
-        <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <main :aria-busy="filtering" class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+            <p v-if="filtering" role="status" class="mb-4 text-sm text-primary-700">Memperbarui peluang kolaborasi…</p>
             <!-- Counter & Status Bar -->
-            <div class="mb-6 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-secondary border-b border-hairline pb-4">
+            <div role="status" class="mb-6 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-secondary border-b border-hairline pb-4">
                 <div>
                     Menampilkan <strong class="text-ink">{{ businesses.data?.length ?? 0 }}</strong> dari <strong class="text-ink">{{ total_count }}</strong> profil UMKM terpublikasi
                     <span v-if="searchQuery" class="text-ink-muted ml-1">

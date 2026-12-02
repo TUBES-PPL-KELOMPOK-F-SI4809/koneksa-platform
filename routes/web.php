@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\SupervisionController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BusinessProfileController;
+use App\Http\Controllers\CollaborationController;
 use App\Http\Controllers\CollaborationProposalController;
 use App\Http\Controllers\Inventory\RestockController;
 use App\Http\Controllers\Inventory\StockDashboardController;
@@ -12,6 +13,11 @@ use App\Http\Controllers\PartnerProfile\PartnerProfileController;
 use App\Http\Controllers\PartnershipController;
 use App\Http\Controllers\Product\ProductController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Program\ProgramApplicationController;
+use App\Http\Controllers\Program\ProgramController;
+use App\Http\Controllers\Program\ProgramInvitationController;
+use App\Http\Controllers\Program\ProgramSelectionController;
+use App\Http\Controllers\Program\PublicProgramController;
 use App\Http\Controllers\PublicBusinessDirectoryController;
 use App\Http\Controllers\PublicBusinessProfileController;
 use App\Http\Controllers\Sale\SaleController;
@@ -91,6 +97,14 @@ Route::get('/direktori', [PublicBusinessDirectoryController::class, 'index'])->n
 Route::get('/businesses/{business}', [PublicBusinessProfileController::class, 'show'])->name('public.businesses.show');
 Route::get('/direktori/{business}', [PublicBusinessProfileController::class, 'show'])->name('direktori.show');
 
+/*
+|--------------------------------------------------------------------------
+| Katalog Program Pemerintah Publik & Detail (FR-14.1 / KSA-116)
+|--------------------------------------------------------------------------
+*/
+Route::get('/programs', [PublicProgramController::class, 'index'])->name('programs.index');
+Route::get('/programs/{program}', [PublicProgramController::class, 'show'])->name('programs.show');
+
 Route::get('/dashboard', function (Request $request, StockDashboardController $stockDashboard) {
     if ($request->user()->isUmkm()) {
         return $stockDashboard($request);
@@ -119,6 +133,22 @@ Route::middleware('auth')->group(function () {
     Route::get('/partnerships', [PartnershipController::class, 'index'])->name('partnerships.index');
     Route::post('/partnerships/{proposal}/transition', [PartnershipController::class, 'transition'])->name('partnerships.transition');
     Route::post('/partnerships/{proposal}/transition/respond', [PartnershipController::class, 'respondTransition'])->name('partnerships.transition.respond');
+
+    // Modul Kesepakatan & Target Kemitraan (FR-24 / KSA-96)
+    Route::get('/collaborations', [CollaborationController::class, 'index'])->name('collaborations.index');
+    Route::get('/collaborations/create', [CollaborationController::class, 'create'])->name('collaborations.create');
+    Route::post('/collaborations', [CollaborationController::class, 'store'])->name('collaborations.store');
+    Route::get('/collaborations/{collaboration}', [CollaborationController::class, 'show'])->name('collaborations.show');
+    Route::get('/proposals/{proposal}/collaboration', [CollaborationController::class, 'showByProposal'])->name('proposals.collaboration.show');
+    Route::post('/proposals/{proposal}/collaboration', [CollaborationController::class, 'storeByProposal'])->name('proposals.collaboration.store');
+
+    // Pendaftaran Program Pemerintah & Monitoring Status (FR-14.2 / KSA-116)
+    Route::post('/programs/{program}/apply', [ProgramApplicationController::class, 'store'])->name('programs.apply');
+    Route::get('/my-programs', [ProgramApplicationController::class, 'index'])->name('program-applications.index');
+
+    // Undangan Khusus (VIP) & Respon Kehadiran Penerima (FR-26.2 / KSA-124)
+    Route::get('/my-invitations', [ProgramInvitationController::class, 'index'])->name('program-invitations.index');
+    Route::patch('/my-invitations/{application}/respond', [ProgramInvitationController::class, 'respond'])->name('program-invitations.respond');
 });
 
 /*
@@ -188,6 +218,16 @@ Route::middleware(['auth', 'role:pemda'])
         Route::get('/umkm/{business}', fn (Business $business) => response()->json($business))
             ->can('view', 'business')
             ->name('umkm.show');
+
+        // Pengelolaan & Publikasi Program/Event Pemda (FR-13 / KSA-112)
+        Route::get('/programs', [ProgramController::class, 'index'])->name('programs.index');
+        Route::post('/programs', [ProgramController::class, 'store'])->name('programs.store');
+        Route::put('/programs/{program}', [ProgramController::class, 'update'])->name('programs.update');
+        Route::patch('/programs/{program}/status', [ProgramController::class, 'updateStatus'])->name('programs.status');
+        Route::delete('/programs/{program}', [ProgramController::class, 'destroy'])->name('programs.destroy');
+        Route::get('/programs/{program}/applicants', [ProgramSelectionController::class, 'index'])->name('programs.applicants.index');
+        Route::patch('/programs/{program}/applicants/{application}', [ProgramSelectionController::class, 'decide'])->name('programs.applicants.decide');
+        Route::post('/programs/{program}/invitations', [ProgramInvitationController::class, 'store'])->name('programs.invitations.store');
     });
 
 // Modul Superadmin (Hanya Role 'admin')

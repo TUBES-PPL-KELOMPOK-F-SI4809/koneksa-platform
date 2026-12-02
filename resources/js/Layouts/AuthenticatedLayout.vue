@@ -39,6 +39,9 @@ const showingNavigationDropdown = ref(false);
                                 >
                                     Dashboard
                                 </NavLink>
+                                <NavLink v-if="$page.props.auth.user.role === 'mitra'" :href="route('businesses.index')" :active="route().current('businesses.*')">
+                                    Cari peluang UMKM
+                                </NavLink>
                                 <NavLink v-if="$page.props.auth.user.role === 'umkm'" :href="route('business-profile.edit')" :active="route().current('business-profile.*')">
                                     Profil Usaha
                                 </NavLink>
@@ -63,6 +66,34 @@ const showingNavigationDropdown = ref(false);
                                     :active="route().current('partnerships.*')"
                                 >
                                     Status Kemitraan
+                                </NavLink>
+                                <NavLink
+                                    v-if="$page.props.auth.user?.role === 'pemda'"
+                                    :href="route('pemda.programs.index')"
+                                    :active="route().current('pemda.programs.*')"
+                                >
+                                    Program &amp; Event
+                                </NavLink>
+                                <NavLink
+                                    v-if="['umkm', 'mitra'].includes($page.props.auth.user?.role)"
+                                    :href="route('programs.index')"
+                                    :active="route().current('programs.*')"
+                                >
+                                    Program Pemerintah
+                                </NavLink>
+                                <NavLink
+                                    v-if="['umkm', 'mitra'].includes($page.props.auth.user?.role)"
+                                    :href="route('program-applications.index')"
+                                    :active="route().current('program-applications.*')"
+                                >
+                                    Pendaftaran Program
+                                </NavLink>
+                                <NavLink
+                                    v-if="['umkm', 'mitra'].includes($page.props.auth.user?.role)"
+                                    :href="route('program-invitations.index')"
+                                    :active="route().current('program-invitations.*')"
+                                >
+                                    Undangan VIP
                                 </NavLink>
                                 <NavLink
                                     v-if="$page.props.auth.user?.role === 'admin'"
@@ -205,6 +236,9 @@ const showingNavigationDropdown = ref(false);
                         >
                             Dashboard
                         </ResponsiveNavLink>
+                        <ResponsiveNavLink v-if="$page.props.auth.user.role === 'mitra'" :href="route('businesses.index')" :active="route().current('businesses.*')">
+                            Cari peluang UMKM
+                        </ResponsiveNavLink>
                         <ResponsiveNavLink v-if="$page.props.auth.user.role === 'umkm'" :href="route('business-profile.edit')" :active="route().current('business-profile.*')">
                             Profil Usaha
                         </ResponsiveNavLink>
@@ -229,6 +263,34 @@ const showingNavigationDropdown = ref(false);
                             :active="route().current('partnerships.*')"
                         >
                             Status Kemitraan
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="$page.props.auth.user?.role === 'pemda'"
+                            :href="route('pemda.programs.index')"
+                            :active="route().current('pemda.programs.*')"
+                        >
+                            Program &amp; Event
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="['umkm', 'mitra'].includes($page.props.auth.user?.role)"
+                            :href="route('programs.index')"
+                            :active="route().current('programs.*')"
+                        >
+                            Program Pemerintah
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="['umkm', 'mitra'].includes($page.props.auth.user?.role)"
+                            :href="route('program-applications.index')"
+                            :active="route().current('program-applications.*')"
+                        >
+                            Pendaftaran Program
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="['umkm', 'mitra'].includes($page.props.auth.user?.role)"
+                            :href="route('program-invitations.index')"
+                            :active="route().current('program-invitations.*')"
+                        >
+                            Undangan VIP
                         </ResponsiveNavLink>
                     </div>
 
