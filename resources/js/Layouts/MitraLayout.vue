@@ -87,6 +87,18 @@ const navigation = [
         icon: 'M3 21h18M5 21V4h14v17M9 8h1m4 0h1M9 12h1m4 0h1M10 21v-5h4v5',
     },
     {
+        label: 'Proposal kolaborasi',
+        name: 'proposals.index',
+        match: 'proposals.*',
+        icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z',
+    },
+    {
+        label: 'Status kemitraan',
+        name: 'partnerships.index',
+        match: 'partnerships.*',
+        icon: 'M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+    },
+    {
         label: 'Program Pemerintah',
         name: 'programs.index',
         match: 'programs.*',
@@ -103,8 +115,8 @@ const navigation = [
         name: 'program-invitations.index',
         match: 'program-invitations.*',
         icon: 'M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75',
-      
-      
+    },
+    {
         label: 'Cari peluang UMKM',
         name: 'businesses.index',
         match: 'businesses.*',

@@ -10,6 +10,7 @@ use App\Http\Controllers\Inventory\RestockController;
 use App\Http\Controllers\Inventory\StockDashboardController;
 use App\Http\Controllers\Inventory\StockSaleController;
 use App\Http\Controllers\PartnerProfile\PartnerProfileController;
+use App\Http\Controllers\PartnershipController;
 use App\Http\Controllers\Product\ProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Program\ProgramApplicationController;
@@ -127,6 +128,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/proposals', [CollaborationProposalController::class, 'index'])->name('proposals.index');
     Route::post('/proposals', [CollaborationProposalController::class, 'store'])->name('proposals.store');
     Route::post('/proposals/{proposal}/respond', [CollaborationProposalController::class, 'respond'])->name('proposals.respond');
+
+    // Modul Pengelolaan Status Kemitraan Bilateral (FR-17 / KSA-92)
+    Route::get('/partnerships', [PartnershipController::class, 'index'])->name('partnerships.index');
+    Route::post('/partnerships/{proposal}/transition', [PartnershipController::class, 'transition'])->name('partnerships.transition');
+    Route::post('/partnerships/{proposal}/transition/respond', [PartnershipController::class, 'respondTransition'])->name('partnerships.transition.respond');
 
     // Modul Kesepakatan & Target Kemitraan (FR-24 / KSA-96)
     Route::get('/collaborations', [CollaborationController::class, 'index'])->name('collaborations.index');

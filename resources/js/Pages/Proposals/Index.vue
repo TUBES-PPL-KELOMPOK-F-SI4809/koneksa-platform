@@ -167,6 +167,12 @@ function submitCreateProposal() {
                     </div>
 
                     <div class="flex items-center gap-2.5">
+                        <Link
+                            :href="route('partnerships.index')"
+                            class="inline-flex h-10 items-center rounded-xl border border-hairline bg-white px-3.5 text-xs font-semibold text-ink transition hover:bg-canvas"
+                        >
+                            Kelola Status Kemitraan
+                        </Link>
                         <PrimaryButton
                             type="button"
                             class="inline-flex h-10 items-center gap-2 rounded-xl text-xs font-semibold"

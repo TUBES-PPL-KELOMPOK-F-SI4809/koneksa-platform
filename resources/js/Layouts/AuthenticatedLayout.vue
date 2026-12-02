@@ -61,6 +61,13 @@ const showingNavigationDropdown = ref(false);
                                     Proposal Kolaborasi
                                 </NavLink>
                                 <NavLink
+                                    v-if="['umkm', 'mitra', 'admin', 'pemda'].includes($page.props.auth.user?.role)"
+                                    :href="route('partnerships.index')"
+                                    :active="route().current('partnerships.*')"
+                                >
+                                    Status Kemitraan
+                                </NavLink>
+                                <NavLink
                                     v-if="$page.props.auth.user?.role === 'pemda'"
                                     :href="route('pemda.programs.index')"
                                     :active="route().current('pemda.programs.*')"
@@ -249,6 +256,13 @@ const showingNavigationDropdown = ref(false);
                             :active="route().current('proposals.*')"
                         >
                             Proposal Kolaborasi
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="['umkm', 'mitra', 'admin', 'pemda'].includes($page.props.auth.user?.role)"
+                            :href="route('partnerships.index')"
+                            :active="route().current('partnerships.*')"
+                        >
+                            Status Kemitraan
                         </ResponsiveNavLink>
                         <ResponsiveNavLink
                             v-if="$page.props.auth.user?.role === 'pemda'"
