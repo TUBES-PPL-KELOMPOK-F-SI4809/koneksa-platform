@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
@@ -110,6 +111,16 @@ class CollaborationProposal extends Model
     public function collaboration(): HasOne
     {
         return $this->hasOne(Collaboration::class);
+    }
+
+    /**
+     * Riwayat pembaruan progres aktivitas kemitraan secara kronologis (FR-25).
+     */
+    public function updates(): HasMany
+    {
+        return $this->hasMany(CollaborationUpdate::class)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
     }
 
     /**

@@ -12,6 +12,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import StatCard from '@/Components/StatCard.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
+import CollaborationProgressTimeline from '@/Components/CollaborationProgressTimeline.vue';
 
 const props = defineProps({
     partnerships: {
@@ -590,6 +591,21 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                     </div>
                                 </div>
                             </div>
+                        </div>
+
+                        <!-- Linimasa Perkembangan Progres (FR-25) -->
+                        <div
+                            v-if="['accepted', 'ongoing', 'completed', 'terminated'].includes(item.status)"
+                            class="mt-4 border-t border-hairline pt-4"
+                        >
+                            <CollaborationProgressTimeline
+                                :proposal-id="item.id"
+                                :updates="item.updates || []"
+                                :total-updates-count="item.updates_count ?? 0"
+                                :latest-progress="item.latest_progress ?? 0"
+                                :can-add-update="Boolean(item.can_add_update)"
+                                :compact="true"
+                            />
                         </div>
                     </article>
 

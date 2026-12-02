@@ -6,6 +6,7 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BusinessProfileController;
 use App\Http\Controllers\CollaborationController;
 use App\Http\Controllers\CollaborationProposalController;
+use App\Http\Controllers\CollaborationUpdateController;
 use App\Http\Controllers\Inventory\RestockController;
 use App\Http\Controllers\Inventory\StockDashboardController;
 use App\Http\Controllers\Inventory\StockSaleController;
@@ -135,6 +136,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/partnerships', [PartnershipController::class, 'index'])->name('partnerships.index');
     Route::post('/partnerships/{proposal}/transition', [PartnershipController::class, 'transition'])->name('partnerships.transition');
     Route::post('/partnerships/{proposal}/transition/respond', [PartnershipController::class, 'respondTransition'])->name('partnerships.transition.respond');
+
+    // Modul Catatan Perkembangan & Progres Kemitraan (FR-25 / KSA-100)
+    Route::get('/partnerships/{proposal}/updates', [CollaborationUpdateController::class, 'index'])->name('partnerships.updates.index');
+    Route::post('/partnerships/{proposal}/updates', [CollaborationUpdateController::class, 'store'])->name('partnerships.updates.store');
 
     // Modul Kesepakatan & Target Kemitraan (FR-24 / KSA-96)
     Route::get('/collaborations', [CollaborationController::class, 'index'])->name('collaborations.index');

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Partnership\RespondPartnershipTransitionRequest;
 use App\Http\Requests\Partnership\TransitionPartnershipStatusRequest;
 use App\Models\CollaborationProposal;
+use App\Models\CollaborationUpdate;
 use App\Services\PartnershipStatusService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -48,12 +49,20 @@ class PartnershipController extends Controller
                 'initiator:id,name,role',
                 'cooperationType:id,name',
                 'transitionRequester:id,name,role',
+                'updates.author:id,name,role',
             ]);
 
         if ($user->isUmkm()) {
             $scopedQuery->where('business_id', $user->business?->id ?? 0);
         } elseif ($user->isMitra()) {
             $scopedQuery->where('partner_profile_id', $user->partnerProfile?->id ?? 0);
+        } elseif ($user->isPemda()) {
+            $scopedQuery->whereIn('status', [
+                CollaborationProposal::STATUS_ACCEPTED,
+                CollaborationProposal::STATUS_ONGOING,
+                CollaborationProposal::STATUS_COMPLETED,
+                CollaborationProposal::STATUS_TERMINATED,
+            ]);
         }
 
         $allProposals = (clone $scopedQuery)->latest('updated_at')->get();
@@ -158,6 +167,15 @@ class PartnershipController extends Controller
                     'started_at_human' => $p->started_at?->translatedFormat('d M Y') ?? $p->started_at?->format('d M Y'),
                     'completed_at_human' => $p->completed_at?->translatedFormat('d M Y') ?? $p->completed_at?->format('d M Y'),
                     'terminated_at_human' => $p->terminated_at?->translatedFormat('d M Y') ?? $p->terminated_at?->format('d M Y'),
+                    'latest_progress' => (int) ($p->updates->first()?->progress_percentage ?? 0),
+                    'updates_count' => $p->updates->count(),
+                    'can_add_update' => $user->can('create', [CollaborationUpdate::class, $p])
+                        && $p->isPartnershipManageable(),
+                    'updates' => $p->updates
+                        ->take(3)
+                        ->map(fn (CollaborationUpdate $u): array => CollaborationUpdateController::formatUpdate($u))
+                        ->values()
+                        ->all(),
                     'bilateral' => [
                         'can_manage' => $canManage,
                         'allowed_next_statuses' => $allowedActions,
