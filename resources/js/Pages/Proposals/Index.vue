@@ -287,6 +287,12 @@ function submitCreateProposal() {
                                         <span class="rounded-full bg-primary-50 px-2.5 py-0.5 text-[11px] font-medium text-primary-700">
                                             {{ item.cooperation_type?.name || 'Kolaborasi Bisnis' }}
                                         </span>
+                                        <span
+                                            v-if="item.digital_offering"
+                                            class="rounded-full bg-secondary-50 px-2.5 py-0.5 text-[11px] font-medium text-secondary-700"
+                                        >
+                                            Solusi: {{ item.digital_offering.title }}
+                                        </span>
                                     </div>
 
                                     <!-- Partner / Business Info -->

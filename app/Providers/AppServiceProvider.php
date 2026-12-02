@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Business;
 use App\Models\Collaboration;
 use App\Models\CollaborationProposal;
+use App\Models\DigitalOffering;
 use App\Models\PartnerProfile;
 use App\Models\Program;
 use App\Models\ProgramApplication;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Policies\BusinessPolicy;
 use App\Policies\CollaborationPolicy;
 use App\Policies\CollaborationProposalPolicy;
+use App\Policies\DigitalOfferingPolicy;
 use App\Policies\PartnerProfilePolicy;
 use App\Policies\ProgramApplicationPolicy;
 use App\Policies\ProgramPolicy;
@@ -43,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
         Vite::prefetch(concurrency: 3);
 
         Gate::policy(Business::class, BusinessPolicy::class);
+        Gate::policy(DigitalOffering::class, DigitalOfferingPolicy::class);
         Gate::policy(PartnerProfile::class, PartnerProfilePolicy::class);
         Gate::policy(Program::class, ProgramPolicy::class);
         Gate::policy(ProgramApplication::class, ProgramApplicationPolicy::class);
