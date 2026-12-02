@@ -51,6 +51,27 @@ const showingNavigationDropdown = ref(false);
                                 </NavLink>
                                 <NavLink v-if="$page.props.auth.user?.role === 'umkm'" :href="route('umkm.products.index')" :active="route().current('umkm.products.*')">Produk</NavLink>
                                 <NavLink
+                                    v-if="$page.props.auth.user?.role === 'umkm'"
+                                    :href="route('umkm.offerings.index')"
+                                    :active="route().current('umkm.offerings.*')"
+                                >
+                                    Solusi Digital
+                                </NavLink>
+                                <NavLink
+                                    v-if="$page.props.auth.user?.role === 'mitra'"
+                                    :href="route('mitra.profile.edit')"
+                                    :active="route().current('mitra.profile.*')"
+                                >
+                                    Profil Organisasi
+                                </NavLink>
+                                <NavLink
+                                    v-if="$page.props.auth.user?.role === 'mitra'"
+                                    :href="route('mitra.offerings.index')"
+                                    :active="route().current('mitra.offerings.*')"
+                                >
+                                    Solusi Digital
+                                </NavLink>
+                                <NavLink
                                     v-if="['umkm', 'mitra', 'admin'].includes($page.props.auth.user?.role)"
                                     :href="route('proposals.index')"
                                     :active="route().current('proposals.*')"
@@ -209,6 +230,27 @@ const showingNavigationDropdown = ref(false);
                             Persediaan
                         </ResponsiveNavLink>
                         <ResponsiveNavLink v-if="$page.props.auth.user?.role === 'umkm'" :href="route('umkm.products.index')" :active="route().current('umkm.products.*')">Produk</ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="$page.props.auth.user?.role === 'umkm'"
+                            :href="route('umkm.offerings.index')"
+                            :active="route().current('umkm.offerings.*')"
+                        >
+                            Solusi Digital
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="$page.props.auth.user?.role === 'mitra'"
+                            :href="route('mitra.profile.edit')"
+                            :active="route().current('mitra.profile.*')"
+                        >
+                            Profil Organisasi
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="$page.props.auth.user?.role === 'mitra'"
+                            :href="route('mitra.offerings.index')"
+                            :active="route().current('mitra.offerings.*')"
+                        >
+                            Solusi Digital
+                        </ResponsiveNavLink>
                         <ResponsiveNavLink
                             v-if="['umkm', 'mitra', 'admin'].includes($page.props.auth.user?.role)"
                             :href="route('proposals.index')"

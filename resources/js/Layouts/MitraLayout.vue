@@ -87,6 +87,12 @@ const navigation = [
         icon: 'M3 21h18M5 21V4h14v17M9 8h1m4 0h1M9 12h1m4 0h1M10 21v-5h4v5',
     },
     {
+        label: 'Solusi digital',
+        name: 'mitra.offerings.index',
+        match: 'mitra.offerings.*',
+        icon: 'M9.75 17 9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2Z',
+    },
+    {
         label: 'Profil akun',
         name: 'profile.edit',
         match: 'profile.*',

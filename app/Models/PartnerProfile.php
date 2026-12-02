@@ -56,6 +56,14 @@ class PartnerProfile extends Model
     }
 
     /**
+     * Penawaran solusi digital atau pendampingan usaha milik mitra (FR-18).
+     */
+    public function digitalOfferings(): HasMany
+    {
+        return $this->hasMany(DigitalOffering::class);
+    }
+
+    /**
      * Riwayat proposal kolaborasi mitra (FR-12).
      */
     public function collaborationProposals(): HasMany

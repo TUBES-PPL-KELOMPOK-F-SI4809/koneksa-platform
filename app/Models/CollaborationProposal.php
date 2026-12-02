@@ -65,6 +65,11 @@ class CollaborationProposal extends Model
         return $this->belongsTo(CooperationType::class);
     }
 
+    public function digitalOffering(): BelongsTo
+    {
+        return $this->belongsTo(DigitalOffering::class);
+    }
+
     public function isPending(): bool
     {
         return $this->status === self::STATUS_PENDING;
