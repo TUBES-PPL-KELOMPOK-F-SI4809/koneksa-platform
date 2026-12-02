@@ -27,7 +27,7 @@ class CollaborationProposalController extends Controller
         $user = $request->user();
 
         $query = CollaborationProposal::query()
-            ->with(['business.category', 'partnerProfile', 'initiator', 'cooperationType', 'collaboration'])
+            ->with(['business.category', 'partnerProfile', 'initiator', 'cooperationType', 'collaboration', 'digitalOffering:id,title'])
             ->latest();
 
         if ($user->isUmkm()) {
@@ -71,6 +71,10 @@ class CollaborationProposalController extends Controller
             'cooperation_type' => $p->cooperationType ? [
                 'id' => $p->cooperationType->id,
                 'name' => $p->cooperationType->name,
+            ] : null,
+            'digital_offering' => $p->digitalOffering ? [
+                'id' => $p->digitalOffering->id,
+                'title' => $p->digitalOffering->title,
             ] : null,
             'business' => $p->business ? [
                 'id' => $p->business->id,

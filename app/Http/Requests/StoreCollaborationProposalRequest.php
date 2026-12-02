@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Models\Business;
+use App\Models\CollaborationProposal;
+use App\Models\DigitalOffering;
 use App\Models\PartnerProfile;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -101,6 +103,42 @@ class StoreCollaborationProposalRequest extends FormRequest
                 }
             } else {
                 $validator->errors()->add('role', 'Hanya role UMKM atau Mitra Industri yang dapat mengajukan proposal kolaborasi.');
+            }
+
+            $offeringId = $this->input('digital_offering_id');
+            if ($offeringId) {
+                $offering = DigitalOffering::query()->with('partnerProfile.user')->find($offeringId);
+                if (! $offering) {
+                    return;
+                }
+
+                if (! $user->isUmkm()) {
+                    $validator->errors()->add('digital_offering_id', 'Hanya pelaku UMKM yang dapat mengajukan minat pada penawaran solusi digital.');
+
+                    return;
+                }
+
+                $partnerUser = $offering->partnerProfile?->user;
+                if (! $offering->isPublished() || ! $partnerUser || ! $partnerUser->isEnabled() || $partnerUser->trashed()) {
+                    $validator->errors()->add('digital_offering_id', 'Penawaran solusi digital tidak lagi aktif atau belum dipublikasikan.');
+
+                    return;
+                }
+
+                if ((int) $this->input('partner_profile_id') !== (int) $offering->partner_profile_id) {
+                    $validator->errors()->add('digital_offering_id', 'Penawaran solusi digital tidak sesuai dengan Mitra Industri yang dipilih.');
+
+                    return;
+                }
+
+                if ($user->business && CollaborationProposal::query()
+                    ->where('business_id', $user->business->id)
+                    ->where('digital_offering_id', $offering->id)
+                    ->where('status', CollaborationProposal::STATUS_PENDING)
+                    ->exists()
+                ) {
+                    $validator->errors()->add('digital_offering_id', 'Anda sudah memiliki pengajuan minat yang sedang menunggu respon untuk penawaran ini.');
+                }
             }
         });
     }

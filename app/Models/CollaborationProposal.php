@@ -98,6 +98,11 @@ class CollaborationProposal extends Model
         return $this->belongsTo(CooperationType::class);
     }
 
+    public function digitalOffering(): BelongsTo
+    {
+        return $this->belongsTo(DigitalOffering::class);
+    }
+
     public function transitionRequester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'transition_requested_by');

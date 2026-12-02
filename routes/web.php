@@ -10,6 +10,7 @@ use App\Http\Controllers\CollaborationUpdateController;
 use App\Http\Controllers\Inventory\RestockController;
 use App\Http\Controllers\Inventory\StockDashboardController;
 use App\Http\Controllers\Inventory\StockSaleController;
+use App\Http\Controllers\Mitra\DigitalOfferingController as MitraDigitalOfferingController;
 use App\Http\Controllers\PartnerProfile\PartnerProfileController;
 use App\Http\Controllers\PartnershipController;
 use App\Http\Controllers\Product\ProductController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\PublicBusinessDirectoryController;
 use App\Http\Controllers\PublicBusinessProfileController;
 use App\Http\Controllers\Sale\SaleController;
 use App\Http\Controllers\Sale\SalesReportController;
+use App\Http\Controllers\Umkm\DigitalOfferingCatalogController;
 use App\Models\Business;
 use App\Models\BusinessCategory;
 use App\Models\User;
@@ -180,6 +182,7 @@ Route::middleware(['auth', 'role:umkm'])
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');
         Route::put('/products/{product}', [ProductController::class, 'update'])->name('products.update');
         Route::post('/products/{product}/archive', [ProductController::class, 'archive'])->name('products.archive');
+        Route::get('/offerings', [DigitalOfferingCatalogController::class, 'index'])->name('offerings.index');
         Route::post('/inventory/{variant}/restocks', [RestockController::class, 'store'])->name('inventory.restocks.store');
         Route::get('/business/{business}', [BusinessProfileController::class, 'show'])
             ->can('view', 'business')
@@ -211,6 +214,13 @@ Route::middleware(['auth', 'role:mitra'])
         Route::delete('/profile/{partnerProfile}', [PartnerProfileController::class, 'destroy'])
             ->can('delete', 'partnerProfile')
             ->name('profile.destroy');
+
+        // Publikasi Penawaran Solusi Digital Mitra (FR-18.1 / KSA-76)
+        Route::get('/offerings', [MitraDigitalOfferingController::class, 'index'])->name('offerings.index');
+        Route::post('/offerings', [MitraDigitalOfferingController::class, 'store'])->name('offerings.store');
+        Route::put('/offerings/{digitalOffering}', [MitraDigitalOfferingController::class, 'update'])->name('offerings.update');
+        Route::post('/offerings/{digitalOffering}/publish', [MitraDigitalOfferingController::class, 'togglePublish'])->name('offerings.publish');
+        Route::post('/offerings/{digitalOffering}/archive', [MitraDigitalOfferingController::class, 'archive'])->name('offerings.archive');
     });
 
 // Modul Pemerintah Daerah (Hanya Role 'pemda')
