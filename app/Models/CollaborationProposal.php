@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'business_id',
@@ -100,6 +101,11 @@ class CollaborationProposal extends Model
     public function transitionRequester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'transition_requested_by');
+    }
+
+    public function collaboration(): HasOne
+    {
+        return $this->hasOne(Collaboration::class);
     }
 
     /**

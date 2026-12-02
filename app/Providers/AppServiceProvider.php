@@ -3,12 +3,20 @@
 namespace App\Providers;
 
 use App\Models\Business;
+use App\Models\Collaboration;
+use App\Models\CollaborationProposal;
 use App\Models\CollaborationUpdate;
 use App\Models\PartnerProfile;
+use App\Models\Program;
+use App\Models\ProgramApplication;
 use App\Models\User;
 use App\Policies\BusinessPolicy;
+use App\Policies\CollaborationPolicy;
+use App\Policies\CollaborationProposalPolicy;
 use App\Policies\CollaborationUpdatePolicy;
 use App\Policies\PartnerProfilePolicy;
+use App\Policies\ProgramApplicationPolicy;
+use App\Policies\ProgramPolicy;
 use App\Policies\UserPolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Vite;
@@ -39,7 +47,11 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Business::class, BusinessPolicy::class);
         Gate::policy(CollaborationUpdate::class, CollaborationUpdatePolicy::class);
         Gate::policy(PartnerProfile::class, PartnerProfilePolicy::class);
+        Gate::policy(Program::class, ProgramPolicy::class);
+        Gate::policy(ProgramApplication::class, ProgramApplicationPolicy::class);
         Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(CollaborationProposal::class, CollaborationProposalPolicy::class);
+        Gate::policy(Collaboration::class, CollaborationPolicy::class);
 
         // Gate otorisasi peran & akses modul
         Gate::define('access-admin', fn (User $user) => $user->isAdmin() && $user->isEnabled());

@@ -2,28 +2,32 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\BusinessDirectoryRequest;
 use App\Models\Business;
 use App\Models\BusinessCategory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class PublicBusinessDirectoryController extends Controller
 {
     /**
-     * Tampilkan direktori publik UMKM terpublikasi beserta filter nama & kategori (FR-10).
+     * Direktori publik dengan filter nama, kategori, dan kebutuhan kolaborasi (FR-10 / FR-23).
      */
-    public function index(Request $request): Response|JsonResponse
+    public function index(BusinessDirectoryRequest $request): Response|JsonResponse
     {
-        $search = trim((string) $request->input('search', ''));
-        $categoryId = $request->input('category_id');
+        $filters = $request->validated();
+        $search = trim($filters['search'] ?? '');
+        $categoryId = $filters['category_id'] ?? null;
+        $need = $filters['need'] ?? null;
 
         $query = Business::query()
             ->published()
             ->with(['category', 'user'])
             ->with(['verificationRequests' => fn ($q) => $q->where('status', 'approved')->latest('reviewed_at')])
-            ->latest('published_at');
+            ->latest('published_at')
+            ->orderByDesc('id');
 
         if (! empty($search)) {
             $query->search($search);
@@ -31,6 +35,21 @@ class PublicBusinessDirectoryController extends Controller
 
         if (! empty($categoryId)) {
             $query->category($categoryId);
+        }
+
+        if ($need !== null) {
+            $keywords = match ($need) {
+                'distribusi' => ['distribusi', 'distributor'],
+                'modal' => ['modal', 'pendanaan'],
+                'produksi' => ['produksi'],
+                'pasar' => ['pasar', 'pemasaran'],
+            };
+
+            $query->where(function (Builder $query) use ($keywords): void {
+                foreach ($keywords as $keyword) {
+                    $query->orWhereRaw('LOWER(business_needs) LIKE ?', ['%'.$keyword.'%']);
+                }
+            });
         }
 
         $businesses = $query->paginate(12)->withQueryString();
@@ -66,6 +85,7 @@ class PublicBusinessDirectoryController extends Controller
             'filters' => [
                 'search' => $search,
                 'category_id' => $categoryId ? (int) $categoryId : null,
+                'need' => $need,
             ],
             'total_count' => $businesses->total(),
         ];

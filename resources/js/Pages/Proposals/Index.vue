@@ -319,6 +319,24 @@ function submitCreateProposal() {
 
                                 <!-- Actions -->
                                 <div class="flex shrink-0 items-center gap-2 pt-2 sm:pt-0">
+                                    <!-- Aksi Kesepakatan (FR-24) untuk proposal yang diterima / ongoing -->
+                                    <template v-if="item.can_record_agreement">
+                                        <Link
+                                            v-if="item.collaboration_id"
+                                            :href="route('collaborations.show', item.collaboration_id)"
+                                            class="inline-flex h-8 items-center rounded-lg bg-emerald-50 border border-emerald-200 px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition shadow-xs"
+                                        >
+                                            Detail Kesepakatan
+                                        </Link>
+                                        <Link
+                                            v-else
+                                            :href="route('collaborations.create', { proposal_id: item.id })"
+                                            class="inline-flex h-8 items-center rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-500 transition shadow-xs"
+                                        >
+                                            Catat Kesepakatan
+                                        </Link>
+                                    </template>
+
                                     <button
                                         type="button"
                                         class="inline-flex h-8 items-center rounded-lg border border-hairline bg-white px-3 text-xs font-medium text-ink-secondary hover:text-ink hover:bg-neutral-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"

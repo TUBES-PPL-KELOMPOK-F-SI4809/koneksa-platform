@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import UmkmLayout from '@/Layouts/UmkmLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -191,7 +191,7 @@ function save() {
                         <div class="mt-3">
                             <InputLabel for="business-business_needs" value="Kebutuhan pengembangan usaha" />
                             <textarea id="business-business_needs" v-model="form.business_needs" name="business_needs" rows="4" maxlength="10000" placeholder="Contoh: mencari mitra distribusi, pendanaan mesin, atau pendampingan pemasaran." class="mt-2 w-full rounded-lg border-hairline text-sm placeholder:text-ink-muted focus:border-primary-500 focus:ring-primary-500 disabled:opacity-60" :aria-invalid="Boolean(form.errors.business_needs)" aria-describedby="business-needs-help business-business_needs-error"></textarea>
-                            <p id="business-needs-help" class="mt-2 text-xs leading-relaxed text-ink-muted">Jelaskan dukungan yang Anda butuhkan. Kebutuhan ini ikut terlihat saat profil dipublikasikan.</p>
+                            <p id="business-needs-help" class="mt-2 text-xs leading-relaxed text-ink-muted">Sebutkan distribusi, modal / pendanaan, produksi, atau perluasan pasar / pemasaran, lalu jelaskan dukungan yang dibutuhkan. Mitra dapat menemukan kebutuhan ini melalui filter direktori saat profil dipublikasikan.</p>
                             <InputError id="business-business_needs-error" :message="form.errors.business_needs" class="mt-2" />
                         </div>
                         <label for="business-is_published" class="mt-5 flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-hairline bg-canvas p-4">
@@ -237,6 +237,7 @@ function save() {
                     <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-hairline pt-5">
                         <button ref="saveButton" type="submit" :disabled="form.processing || categories.length === 0" class="min-h-11 rounded-xl bg-primary-600 px-5 text-sm font-semibold text-white shadow-xs hover:bg-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">{{ form.processing ? 'Menyimpan…' : business ? 'Simpan perubahan' : 'Simpan profil usaha' }}</button>
                         <SecondaryButton :disabled="form.processing || !form.isDirty" class="min-h-11 rounded-xl" @click="resetChanges">Reset perubahan</SecondaryButton>
+                        <Link v-if="business?.published_at" :href="route('public.businesses.show', business.id)" class="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-primary-700 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Lihat profil publik</Link>
                     </div>
                 </form>
 
