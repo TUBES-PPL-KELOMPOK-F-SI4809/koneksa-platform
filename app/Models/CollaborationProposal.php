@@ -19,8 +19,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'status',
     'response_note',
     'responded_at',
+    'agreement_summary',
+    'target_goals',
+    'period_start',
+    'period_end',
     'started_at',
     'completed_at',
+    'terminated_at',
+    'pending_transition_status',
+    'transition_requested_by',
+    'transition_requested_at',
+    'transition_note',
 ])]
 class CollaborationProposal extends Model
 {
@@ -36,12 +45,34 @@ class CollaborationProposal extends Model
 
     public const STATUS_COMPLETED = 'completed';
 
+    public const STATUS_TERMINATED = 'terminated';
+
+    /**
+     * Peta transisi status kemitraan bilateral yang sah (FR-17.2 / BR-06).
+     *
+     * @var array<string, array<int, string>>
+     */
+    public const PARTNERSHIP_TRANSITIONS = [
+        self::STATUS_ACCEPTED => [
+            self::STATUS_ONGOING,
+            self::STATUS_TERMINATED,
+        ],
+        self::STATUS_ONGOING => [
+            self::STATUS_COMPLETED,
+            self::STATUS_TERMINATED,
+        ],
+    ];
+
     protected function casts(): array
     {
         return [
             'responded_at' => 'datetime',
+            'period_start' => 'date',
+            'period_end' => 'date',
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
+            'terminated_at' => 'datetime',
+            'transition_requested_at' => 'datetime',
         ];
     }
 
@@ -63,6 +94,31 @@ class CollaborationProposal extends Model
     public function cooperationType(): BelongsTo
     {
         return $this->belongsTo(CooperationType::class);
+    }
+
+    public function transitionRequester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'transition_requested_by');
+    }
+
+    /**
+     * Daftar status kemitraan tujuan yang valid dari status saat ini.
+     *
+     * @return array<int, string>
+     */
+    public function allowedNextPartnershipStatuses(): array
+    {
+        return self::PARTNERSHIP_TRANSITIONS[$this->status] ?? [];
+    }
+
+    public function hasPendingTransition(): bool
+    {
+        return $this->pending_transition_status !== null;
+    }
+
+    public function isPartnershipManageable(): bool
+    {
+        return in_array($this->status, [self::STATUS_ACCEPTED, self::STATUS_ONGOING], true);
     }
 
     public function isPending(): bool
