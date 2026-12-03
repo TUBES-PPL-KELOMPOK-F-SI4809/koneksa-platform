@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import MitraLayout from '@/Layouts/MitraLayout.vue';
+import PemdaLayout from '@/Layouts/PemdaLayout.vue';
 import UmkmLayout from '@/Layouts/UmkmLayout.vue';
 import DangerButton from '@/Components/DangerButton.vue';
 import InputError from '@/Components/InputError.vue';
@@ -48,6 +49,9 @@ const activeLayout = computed(() => {
     }
     if (props.user_role === 'mitra') {
         return MitraLayout;
+    }
+    if (props.user_role === 'pemda') {
+        return PemdaLayout;
     }
     return AuthenticatedLayout;
 });
@@ -459,6 +463,22 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                     <div v-if="item.response_note" class="mt-3 border-t border-hairline pt-2.5">
                                         <span class="font-semibold text-ink">Catatan Persetujuan Proposal:</span>
                                         <p class="mt-0.5 text-ink-secondary">{{ item.response_note }}</p>
+                                    </div>
+                                    <div v-if="item.collaboration_id || item.can_record_agreement" class="mt-3 flex flex-wrap gap-2 border-t border-hairline pt-2.5">
+                                        <Link
+                                            v-if="item.collaboration_id"
+                                            :href="route('collaborations.show', item.collaboration_id)"
+                                            class="inline-flex min-h-8 items-center rounded-lg border border-primary-200 bg-primary-50 px-3 text-xs font-semibold text-primary-700 hover:bg-primary-100"
+                                        >
+                                            Lihat Detail Kesepakatan
+                                        </Link>
+                                        <Link
+                                            v-else-if="item.can_record_agreement"
+                                            :href="route('collaborations.create', { proposal_id: item.id })"
+                                            class="inline-flex min-h-8 items-center rounded-lg bg-primary-600 px-3 text-xs font-semibold text-white hover:bg-primary-500"
+                                        >
+                                            Catat Kesepakatan &amp; Target
+                                        </Link>
                                     </div>
                                 </div>
                             </div>

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\Business;
 use App\Models\BusinessCategory;
+use App\Models\Collaboration;
 use App\Models\CollaborationProposal;
 use App\Models\CollaborationUpdate;
 use App\Models\CooperationType;
@@ -286,5 +287,31 @@ class CollaborationUpdateTest extends TestCase
         $this->actingAs($pemdaMustChange)
             ->get(route('partnerships.updates.index', $activeProposal))
             ->assertForbidden();
+    }
+
+    public function test_updates_page_falls_back_to_collaboration_agreement_details(): void
+    {
+        [$umkmUser, $business] = $this->createUmkm();
+        [, $partner] = $this->createMitra();
+
+        $proposal = $this->createProposal($business, $partner, $umkmUser, CollaborationProposal::STATUS_ONGOING);
+        Collaboration::create([
+            'collaboration_proposal_id' => $proposal->id,
+            'cooperation_type_id' => $proposal->cooperation_type_id,
+            'created_by' => $umkmUser->id,
+            'agreement_summary' => 'Ringkasan fallback dari tabel collaborations.',
+            'target_kpi' => 'Target KPI 100 unit',
+            'period_start' => '2026-12-01',
+            'period_end' => '2026-12-31',
+            'status' => Collaboration::STATUS_ONGOING,
+        ]);
+
+        $this->actingAs($umkmUser)
+            ->get(route('partnerships.updates.index', $proposal))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Partnerships/Updates')
+                ->where('partnership.agreement_summary', 'Ringkasan fallback dari tabel collaborations.')
+                ->where('partnership.target_goals', 'Target KPI 100 unit'));
     }
 }

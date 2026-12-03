@@ -7,6 +7,7 @@ use App\Http\Controllers\BusinessProfileController;
 use App\Http\Controllers\CollaborationController;
 use App\Http\Controllers\CollaborationProposalController;
 use App\Http\Controllers\CollaborationUpdateController;
+use App\Http\Controllers\Dev\EvaluatorController;
 use App\Http\Controllers\Inventory\RestockController;
 use App\Http\Controllers\Inventory\StockDashboardController;
 use App\Http\Controllers\Inventory\StockSaleController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Sale\SalesReportController;
 use App\Http\Controllers\Umkm\DigitalOfferingCatalogController;
 use App\Models\Business;
 use App\Models\BusinessCategory;
+use App\Models\ProgramApplication;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -109,12 +111,22 @@ Route::get('/programs', [PublicProgramController::class, 'index'])->name('progra
 Route::get('/programs/{program}', [PublicProgramController::class, 'show'])->name('programs.show');
 
 Route::get('/dashboard', function (Request $request, StockDashboardController $stockDashboard) {
-    if ($request->user()->isUmkm()) {
+    $user = $request->user();
+    if ($user->isUmkm()) {
         return $stockDashboard($request);
     }
 
+    $pendingVipInvitationsCount = ($user->isMitra() && $user->partnerProfile)
+        ? ProgramApplication::query()
+            ->where('partner_profile_id', $user->partnerProfile->id)
+            ->where('entry_type', ProgramApplication::ENTRY_VIP_INVITATION)
+            ->where('status', ProgramApplication::STATUS_PENDING)
+            ->count()
+        : 0;
+
     return Inertia::render('Dashboard', [
-        'role' => $request->user()->role,
+        'role' => $user->role,
+        'pendingVipInvitationsCount' => $pendingVipInvitationsCount,
     ]);
 })->middleware(['auth', 'verified'])->name('dashboard');
 
@@ -146,6 +158,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/collaborations/create', [CollaborationController::class, 'create'])->name('collaborations.create');
     Route::post('/collaborations', [CollaborationController::class, 'store'])->name('collaborations.store');
     Route::get('/collaborations/{collaboration}', [CollaborationController::class, 'show'])->name('collaborations.show');
+    Route::put('/collaborations/{collaboration}', [CollaborationController::class, 'update'])->name('collaborations.update');
     Route::get('/proposals/{proposal}/collaboration', [CollaborationController::class, 'showByProposal'])->name('proposals.collaboration.show');
     Route::post('/proposals/{proposal}/collaboration', [CollaborationController::class, 'storeByProposal'])->name('proposals.collaboration.store');
 
@@ -200,7 +213,21 @@ Route::middleware(['auth', 'role:mitra'])
     ->prefix('mitra')
     ->name('mitra.')
     ->group(function () {
-        Route::get('/dashboard', fn () => Inertia::render('Mitra/Dashboard'))->name('dashboard');
+        Route::get('/dashboard', function (Request $request) {
+            $user = $request->user();
+            $pendingVipInvitationsCount = $user->partnerProfile
+                ? ProgramApplication::query()
+                    ->where('partner_profile_id', $user->partnerProfile->id)
+                    ->where('entry_type', ProgramApplication::ENTRY_VIP_INVITATION)
+                    ->where('status', ProgramApplication::STATUS_PENDING)
+                    ->count()
+                : 0;
+
+            return Inertia::render('Dashboard', [
+                'role' => $user->role,
+                'pendingVipInvitationsCount' => $pendingVipInvitationsCount,
+            ]);
+        })->name('dashboard');
 
         // Profil Organisasi Mitra (FR-16 / KSA-72)
         Route::get('/profile', [PartnerProfileController::class, 'edit'])->name('profile.edit');
@@ -228,7 +255,9 @@ Route::middleware(['auth', 'role:pemda'])
     ->prefix('pemda')
     ->name('pemda.')
     ->group(function () {
-        Route::get('/dashboard', fn () => Inertia::render('Pemda/Dashboard'))->name('dashboard');
+        Route::get('/dashboard', fn (Request $request) => Inertia::render('Dashboard', [
+            'role' => $request->user()->role,
+        ]))->name('dashboard');
         Route::get('/monitoring', fn () => response()->json(['status' => 'monitoring_data_ok']))->name('monitoring');
         Route::get('/umkm/{business}', fn (Business $business) => response()->json($business))
             ->can('view', 'business')
@@ -241,6 +270,7 @@ Route::middleware(['auth', 'role:pemda'])
         Route::patch('/programs/{program}/status', [ProgramController::class, 'updateStatus'])->name('programs.status');
         Route::delete('/programs/{program}', [ProgramController::class, 'destroy'])->name('programs.destroy');
         Route::get('/programs/{program}/applicants', [ProgramSelectionController::class, 'index'])->name('programs.applicants.index');
+        Route::patch('/programs/{program}/applicants-bulk', [ProgramSelectionController::class, 'bulkDecide'])->name('programs.applicants.bulk');
         Route::patch('/programs/{program}/applicants/{application}', [ProgramSelectionController::class, 'decide'])->name('programs.applicants.decide');
         Route::post('/programs/{program}/invitations', [ProgramInvitationController::class, 'store'])->name('programs.invitations.store');
     });
@@ -250,7 +280,9 @@ Route::middleware(['auth', 'role:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
-        Route::get('/dashboard', fn () => Inertia::render('Admin/Dashboard'))->name('dashboard');
+        Route::get('/dashboard', fn (Request $request) => Inertia::render('Dashboard', [
+            'role' => $request->user()->role,
+        ]))->name('dashboard');
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit_logs.index');
 
         // Manajemen Pengguna & Pembuatan Akun Pemda (KSA-38, KSA-39, KSA-40)
@@ -266,5 +298,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::post('/business-categories', [SupervisionController::class, 'storeCategory'])
             ->name('categories.store');
     });
+
+Route::post('/_evaluator/switch', [EvaluatorController::class, 'switchRole'])->name('evaluator.switch');
 
 require __DIR__.'/auth.php';

@@ -46,6 +46,10 @@ class AuthenticatedSessionController extends Controller
             );
         }
 
+        if ($user?->must_change_password) {
+            return redirect()->route('profile.edit')->with('status', 'must-change-password');
+        }
+
         return redirect()->intended(route('dashboard', absolute: false));
     }
 

@@ -36,6 +36,9 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
+        // FR-01.1: registrasi publik tidak memakai OTP email terpisah, sementara policy memeriksa hasVerifiedEmail().
+        $user->markEmailAsVerified();
+
         event(new Registered($user));
 
         Auth::login($user);

@@ -97,6 +97,12 @@ class CollaborationProposalController extends Controller
             'can_respond' => $p->isPending() && $p->isRecipient($user),
         ];
 
+        $hasProfile = match (true) {
+            $user->isUmkm() => $user->business !== null,
+            $user->isMitra() => $user->partnerProfile !== null,
+            default => true,
+        };
+
         $payload = [
             'incoming' => $incoming->map($formatProposal),
             'outgoing' => $outgoing->map($formatProposal),
@@ -108,6 +114,8 @@ class CollaborationProposalController extends Controller
                 ? Business::query()->whereNotNull('published_at')->orderBy('name')->get(['id', 'name', 'district'])
                 : [],
             'user_role' => $user->role,
+            'has_profile' => $hasProfile,
+            'can_create' => $user->can('create', CollaborationProposal::class),
         ];
 
         if ($request->wantsJson()) {

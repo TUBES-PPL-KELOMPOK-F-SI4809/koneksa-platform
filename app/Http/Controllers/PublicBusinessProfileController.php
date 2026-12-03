@@ -120,11 +120,13 @@ class PublicBusinessProfileController extends Controller
 
         // FR-11.2: Akses dan status tombol aksi pengajuan proposal kerja sama
         $user = $request->user();
+        $hasPartnerProfile = $user !== null && $user->isMitra() && $user->partnerProfile !== null;
         $canSubmitProposal = $user !== null && $user->isMitra() && $user->isEnabled();
         $isOwner = $user !== null && $user->id === $business->user_id;
 
         $proposalAction = [
             'can_submit_proposal' => $canSubmitProposal,
+            'has_partner_profile' => $hasPartnerProfile,
             'is_owner' => $isOwner,
             'requires_auth' => $user === null,
             'user_role' => $user?->role,

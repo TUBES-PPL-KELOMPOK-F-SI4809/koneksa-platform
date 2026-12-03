@@ -2,6 +2,7 @@
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import KoneksaLogo from '@/Components/KoneksaLogo.vue';
+import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
 
 const props = defineProps({
     businesses: {
@@ -100,6 +101,7 @@ function getBusinessDetailUrl(businessId) {
 <template>
     <div class="min-h-screen bg-canvas font-sans text-ink antialiased">
         <Head title="Direktori Publik UMKM — KONEKSA" />
+        <EvaluatorHeaderBar />
 
         <!-- Header Navigasi Publik -->
         <header class="sticky top-0 z-40 border-b border-hairline bg-white/95 backdrop-blur-md">

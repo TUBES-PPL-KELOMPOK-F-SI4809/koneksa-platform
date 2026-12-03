@@ -24,7 +24,6 @@ const valuesFromBusiness = () => ({
         show_performance_stats: props.business?.public_performance_config?.show_performance_stats ?? true,
         show_sales_volume: props.business?.public_performance_config?.show_sales_volume ?? true,
         show_active_products: props.business?.public_performance_config?.show_active_products ?? true,
-        show_revenue_range: props.business?.public_performance_config?.show_revenue_range ?? false,
     },
 });
 const form = useForm(valuesFromBusiness());

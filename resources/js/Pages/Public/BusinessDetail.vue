@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import KoneksaLogo from '@/Components/KoneksaLogo.vue';
+import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import StatCard from '@/Components/StatCard.vue';
 import Modal from '@/Components/Modal.vue';
@@ -98,6 +99,7 @@ function submitProposal() {
 <template>
     <div class="min-h-screen bg-canvas font-sans text-ink antialiased">
         <Head :title="`${business.name} — Profil Publik UMKM`" />
+        <EvaluatorHeaderBar />
 
         <!-- Public Navigation Header -->
         <header class="sticky top-0 z-40 border-b border-hairline bg-white/90 backdrop-blur-md">
@@ -346,7 +348,7 @@ function submitProposal() {
                     </div>
 
                     <div v-if="business.performance?.is_visible !== false" class="mt-4 rounded-xl bg-canvas p-3 text-[11px] text-ink-muted">
-                        Data performa di atas diverifikasi melalui aktivitas operasional kasir &amp; pencatatan berkala di platform.
+                        Indikator di atas dirangkum dari pencatatan aktivitas operasional usaha dan bukan merupakan sertifikasi atau verifikasi keuangan resmi (BR-04).
                     </div>
                 </section>
             </div>
@@ -529,7 +531,25 @@ function submitProposal() {
                         </button>
                     </div>
 
-                    <div v-if="proposalSuccessMessage" class="mt-4 rounded-xl bg-success-light p-5 text-center">
+                    <div v-if="!business.proposal_action?.has_partner_profile" class="mt-4 rounded-xl border border-warning/30 bg-warning-light p-5 text-center">
+                        <p class="text-sm font-semibold text-ink">
+                            Profil Organisasi Mitra Belum Lengkap
+                        </p>
+                        <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
+                            Lengkapi profil organisasi Mitra Industri Anda terlebih dahulu sebelum mengirim proposal kolaborasi kepada UMKM.
+                        </p>
+                        <div class="mt-4 flex justify-center gap-2">
+                            <Link
+                                :href="route('mitra.profile.edit')"
+                                class="inline-flex h-9 items-center rounded-xl bg-primary-600 px-4 text-xs font-semibold text-white hover:bg-primary-500 transition"
+                            >
+                                Lengkapi Profil Mitra &rarr;
+                            </Link>
+                            <SecondaryButton @click="showProposalModal = false">Tutup</SecondaryButton>
+                        </div>
+                    </div>
+
+                    <div v-else-if="proposalSuccessMessage" class="mt-4 rounded-xl bg-success-light p-5 text-center">
                         <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-success text-white">
                             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />

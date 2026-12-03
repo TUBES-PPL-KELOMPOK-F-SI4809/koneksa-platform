@@ -5,6 +5,7 @@ import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import NavLink from '@/Components/NavLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
+import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
 import { Link } from '@inertiajs/vue3';
 
 const showingNavigationDropdown = ref(false);
@@ -12,6 +13,7 @@ const showingNavigationDropdown = ref(false);
 
 <template>
     <div>
+        <EvaluatorHeaderBar />
         <div class="min-h-screen bg-gray-100">
             <nav
                 class="border-b border-gray-100 bg-white"
@@ -80,6 +82,13 @@ const showingNavigationDropdown = ref(false);
                                     :active="route().current('proposals.*')"
                                 >
                                     Proposal Kolaborasi
+                                </NavLink>
+                                <NavLink
+                                    v-if="['umkm', 'mitra', 'admin', 'pemda'].includes($page.props.auth.user?.role)"
+                                    :href="route('collaborations.index')"
+                                    :active="route().current('collaborations.*')"
+                                >
+                                    Kesepakatan
                                 </NavLink>
                                 <NavLink
                                     v-if="['umkm', 'mitra', 'admin', 'pemda'].includes($page.props.auth.user?.role)"
@@ -298,6 +307,13 @@ const showingNavigationDropdown = ref(false);
                             :active="route().current('proposals.*')"
                         >
                             Proposal Kolaborasi
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            v-if="['umkm', 'mitra', 'admin', 'pemda'].includes($page.props.auth.user?.role)"
+                            :href="route('collaborations.index')"
+                            :active="route().current('collaborations.*')"
+                        >
+                            Kesepakatan
                         </ResponsiveNavLink>
                         <ResponsiveNavLink
                             v-if="['umkm', 'mitra', 'admin', 'pemda'].includes($page.props.auth.user?.role)"

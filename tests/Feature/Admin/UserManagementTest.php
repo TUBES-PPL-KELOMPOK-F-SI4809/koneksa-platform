@@ -84,8 +84,16 @@ class UserManagementTest extends TestCase
         $this->assertNotNull($pemdaUser);
         $this->assertSame(User::ROLE_PEMDA, $pemdaUser->role);
         $this->assertSame(User::STATUS_ENABLED, $pemdaUser->account_status);
+        $this->assertNotNull($pemdaUser->email_verified_at);
         $this->assertTrue($pemdaUser->must_change_password);
         $this->assertTrue(Hash::check('PemdaSementara123!', $pemdaUser->password));
+
+        // Login pertama akun Pemda mengarah ke profil untuk ganti kata sandi sementara
+        $this->post('/logout');
+        $this->post('/login', [
+            'email' => 'dinkop.bandung@pemda.go.id',
+            'password' => 'PemdaSementara123!',
+        ])->assertRedirect(route('profile.edit'));
 
         // Pastikan tercatat di Audit Trail tanpa membocorkan plaintext password
         $audit = AuditLog::where('action', 'user.pemda_created')->first();

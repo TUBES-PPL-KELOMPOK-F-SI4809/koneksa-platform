@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Program;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Program\BulkDecideProgramApplicationsRequest;
 use App\Http\Requests\Program\DecideProgramApplicationRequest;
 use App\Models\Business;
 use App\Models\PartnerProfile;
@@ -149,6 +150,38 @@ class ProgramSelectionController extends Controller
             return response()->json([
                 'message' => $message,
                 'application' => $this->serializeApplication($updated),
+            ]);
+        }
+
+        return to_route('pemda.programs.applicants.index', $program)
+            ->with('status', $message);
+    }
+
+    /**
+     * Terima atau tolak beberapa pendaftar sekaligus dengan penguncian kuota atomik (FR-15.2, BR-10, KSA-122).
+     */
+    public function bulkDecide(
+        BulkDecideProgramApplicationsRequest $request,
+        Program $program,
+        ProgramSelectionService $selectionService
+    ): RedirectResponse|JsonResponse {
+        $validated = $request->validated();
+
+        $updatedCount = $selectionService->decideBulk(
+            $request->user(),
+            $program,
+            $validated['application_ids'],
+            $validated['status'],
+            $validated['review_note'] ?? null,
+        );
+
+        $actionLabel = $validated['status'] === ProgramApplication::STATUS_ACCEPTED ? 'diterima' : 'ditolak';
+        $message = "{$updatedCount} pendaftar berhasil {$actionLabel}.";
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'message' => $message,
+                'updated_count' => $updatedCount,
             ]);
         }
 

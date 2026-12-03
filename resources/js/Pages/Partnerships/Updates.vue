@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import MitraLayout from '@/Layouts/MitraLayout.vue';
+import PemdaLayout from '@/Layouts/PemdaLayout.vue';
 import UmkmLayout from '@/Layouts/UmkmLayout.vue';
 import CollaborationProgressTimeline from '@/Components/CollaborationProgressTimeline.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
@@ -32,6 +33,9 @@ const activeLayout = computed(() => {
     }
     if (props.user_role === 'mitra') {
         return MitraLayout;
+    }
+    if (props.user_role === 'pemda') {
+        return PemdaLayout;
     }
     return AuthenticatedLayout;
 });

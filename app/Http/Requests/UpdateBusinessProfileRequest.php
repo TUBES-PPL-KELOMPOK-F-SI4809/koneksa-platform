@@ -28,7 +28,6 @@ class UpdateBusinessProfileRequest extends FormRequest
             'public_performance_config.show_performance_stats' => ['nullable', 'boolean'],
             'public_performance_config.show_sales_volume' => ['nullable', 'boolean'],
             'public_performance_config.show_active_products' => ['nullable', 'boolean'],
-            'public_performance_config.show_revenue_range' => ['nullable', 'boolean'],
         ];
     }
 

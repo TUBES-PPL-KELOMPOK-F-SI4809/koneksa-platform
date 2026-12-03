@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import KoneksaLogo from '@/Components/KoneksaLogo.vue';
+import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -108,6 +109,7 @@ watch(
 <template>
     <div class="min-h-screen bg-canvas font-sans text-ink antialiased">
         <Head :title="`${program.title} — Program Pemerintah`" />
+        <EvaluatorHeaderBar />
 
         <header class="sticky top-0 z-40 border-b border-hairline bg-white/95 backdrop-blur-md">
             <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">

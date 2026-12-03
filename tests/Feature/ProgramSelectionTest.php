@@ -355,4 +355,39 @@ class ProgramSelectionTest extends TestCase
 
         $this->assertSame(ProgramApplication::STATUS_PENDING, $application->fresh()->status);
     }
+
+    public function test_pemda_can_bulk_select_applicants_respecting_quota_lock_ksa_122(): void
+    {
+        $pemda = User::factory()->pemda()->create();
+        $program = $this->createProgram($pemda, quota: 2);
+
+        $app1 = $this->createUmkmApplication($program, ProgramApplication::STATUS_PENDING);
+        $app2 = $this->createMitraApplication($program, ProgramApplication::STATUS_PENDING);
+        $app3 = $this->createUmkmApplication($program, ProgramApplication::STATUS_PENDING);
+
+        // Mencoba terima 3 pendaftar melebihi kuota 2 -> ditolak atomik, tidak ada yang berubah
+        $this->actingAs($pemda)
+            ->patch(route('pemda.programs.applicants.bulk', $program), [
+                'application_ids' => [$app1->id, $app2->id, $app3->id],
+                'status' => ProgramApplication::STATUS_ACCEPTED,
+            ])
+            ->assertSessionHasErrors('application_ids');
+
+        $this->assertSame(ProgramApplication::STATUS_PENDING, $app1->fresh()->status);
+        $this->assertSame(ProgramApplication::STATUS_PENDING, $app2->fresh()->status);
+
+        // Terima 2 pendaftar sesuai kuota -> berhasil
+        $this->actingAs($pemda)
+            ->patch(route('pemda.programs.applicants.bulk', $program), [
+                'application_ids' => [$app1->id, $app2->id],
+                'status' => ProgramApplication::STATUS_ACCEPTED,
+                'review_note' => 'Lolos seleksi gelombang 1.',
+            ])
+            ->assertRedirect(route('pemda.programs.applicants.index', $program))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(ProgramApplication::STATUS_ACCEPTED, $app1->fresh()->status);
+        $this->assertSame(ProgramApplication::STATUS_ACCEPTED, $app2->fresh()->status);
+        $this->assertSame(ProgramApplication::STATUS_PENDING, $app3->fresh()->status);
+    }
 }

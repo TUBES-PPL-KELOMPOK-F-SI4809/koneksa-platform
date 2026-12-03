@@ -48,8 +48,16 @@ const decidingApplication = ref(null);
 const decisionTarget = ref('accepted');
 const noteInput = ref(null);
 const showInviteModal = ref(false);
+const selectedIds = ref([]);
+const bulkTarget = ref(null);
 
 const decisionForm = useForm({
+    status: 'accepted',
+    review_note: '',
+});
+
+const bulkForm = useForm({
+    application_ids: [],
     status: 'accepted',
     review_note: '',
 });
@@ -77,6 +85,49 @@ const hasActiveFilters = computed(
 );
 
 const isQuotaFull = computed(() => props.summary.remaining_quota <= 0);
+
+const selectableIds = computed(() =>
+    props.applications.data
+        .filter((app) => app.status !== 'confirmed')
+        .map((app) => app.id),
+);
+
+const allSelectableSelected = computed(
+    () => selectableIds.value.length > 0 && selectableIds.value.every((id) => selectedIds.value.includes(id)),
+);
+
+function toggleSelectAll(event) {
+    selectedIds.value = event.target.checked ? [...selectableIds.value] : [];
+}
+
+function openBulkModal(targetStatus) {
+    if (!selectedIds.value.length) {
+        return;
+    }
+    bulkForm.clearErrors();
+    bulkTarget.value = targetStatus;
+    bulkForm.application_ids = [...selectedIds.value];
+    bulkForm.status = targetStatus;
+    bulkForm.review_note = '';
+}
+
+function closeBulkModal() {
+    if (bulkForm.processing) {
+        return;
+    }
+    bulkTarget.value = null;
+}
+
+function submitBulkDecision() {
+    bulkForm.patch(route('pemda.programs.applicants.bulk', props.program.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            bulkTarget.value = null;
+            selectedIds.value = [];
+            bulkForm.reset();
+        },
+    });
+}
 
 const targetLabel = computed(() => {
     if (props.program.target_participant === 'mitra') {
@@ -395,10 +446,53 @@ watch(
                 </div>
 
                 <div v-else class="divide-y divide-hairline px-5">
+                    <div
+                        v-if="selectableIds.length > 0"
+                        class="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
+                    >
+                        <label class="inline-flex cursor-pointer items-center gap-2 font-medium text-ink">
+                            <input
+                                type="checkbox"
+                                class="rounded border-hairline text-primary-600 focus:ring-primary-500"
+                                :checked="allSelectableSelected"
+                                @change="toggleSelectAll"
+                            />
+                            <span>Pilih semua ({{ selectableIds.length }})</span>
+                        </label>
+
+                        <div v-if="selectedIds.length > 0" class="flex flex-wrap items-center gap-2">
+                            <span class="font-semibold text-primary-700">{{ selectedIds.length }} dipilih</span>
+                            <button
+                                type="button"
+                                class="inline-flex min-h-8 items-center rounded-lg bg-primary-600 px-3 font-semibold text-white hover:bg-primary-500 disabled:opacity-50"
+                                :disabled="isQuotaFull"
+                                @click="openBulkModal('accepted')"
+                            >
+                                Terima Massal
+                            </button>
+                            <button
+                                type="button"
+                                class="inline-flex min-h-8 items-center rounded-lg border border-danger/30 bg-white px-3 font-semibold text-danger-dark hover:bg-danger-light"
+                                @click="openBulkModal('rejected')"
+                            >
+                                Tolak Massal
+                            </button>
+                        </div>
+                    </div>
+
                     <article v-for="app in applications.data" :key="app.id" class="py-5">
                         <div class="grid items-center gap-4 lg:grid-cols-12">
-                            <!-- Col 1: Organization & Participant Type -->
-                            <div class="min-w-0 lg:col-span-4">
+                            <!-- Col 1: Checkbox, Organization & Participant Type -->
+                            <div class="flex min-w-0 items-start gap-3 lg:col-span-4">
+                                <input
+                                    v-if="app.status !== 'confirmed'"
+                                    v-model="selectedIds"
+                                    type="checkbox"
+                                    :value="app.id"
+                                    :aria-label="`Pilih ${app.organization_name}`"
+                                    class="mt-1 rounded border-hairline text-primary-600 focus:ring-primary-500"
+                                />
+                                <div class="min-w-0">
                                 <h3 class="break-words text-sm font-semibold text-ink">
                                     {{ app.organization_name }}
                                 </h3>
@@ -412,6 +506,7 @@ watch(
                                     <StatusBadge v-if="app.entry_type === 'vip_invitation'" tone="info">
                                         Undangan VIP
                                     </StatusBadge>
+                                </div>
                                 </div>
                             </div>
 
@@ -587,6 +682,62 @@ watch(
                         :disabled="decisionForm.processing"
                     >
                         {{ decisionForm.processing ? 'Memproses…' : 'Ya, Tolak Peserta' }}
+                    </button>
+                </div>
+            </form>
+        </Modal>
+
+        <!-- Bulk Decision Modal (KSA-122) -->
+        <Modal
+            :show="!!bulkTarget"
+            :closeable="!bulkForm.processing"
+            max-width="md"
+            aria-labelledby="bulk-decision-modal-title"
+            @close="closeBulkModal"
+        >
+            <form class="p-6" @submit.prevent="submitBulkDecision">
+                <h2 id="bulk-decision-modal-title" class="text-xl font-bold text-ink">
+                    {{ bulkTarget === 'accepted' ? `Terima ${selectedIds.length} pendaftar terpilih?` : `Tolak ${selectedIds.length} pendaftar terpilih?` }}
+                </h2>
+                <p class="mt-2 text-sm text-ink-secondary">
+                    Keputusan akan diterapkan secara atomik. Sisa kuota saat ini: <strong>{{ summary.remaining_quota }}</strong> kursi.
+                </p>
+
+                <div class="mt-4">
+                    <InputLabel for="bulk_review_note" value="Catatan peninjauan massal (opsional)" />
+                    <textarea
+                        id="bulk_review_note"
+                        v-model="bulkForm.review_note"
+                        rows="3"
+                        maxlength="2000"
+                        class="mt-1.5 block w-full rounded-xl border-hairline text-sm focus:border-primary-500 focus:ring-primary-500"
+                        :disabled="bulkForm.processing"
+                    />
+                    <InputError
+                        :message="bulkForm.errors.application_ids || bulkForm.errors.status || bulkForm.errors.review_note"
+                        class="mt-1.5"
+                    />
+                </div>
+
+                <div class="mt-6 flex flex-wrap justify-end gap-3">
+                    <SecondaryButton class="min-h-11" :disabled="bulkForm.processing" @click="closeBulkModal">
+                        Batal
+                    </SecondaryButton>
+                    <PrimaryButton
+                        v-if="bulkTarget === 'accepted'"
+                        type="submit"
+                        class="min-h-11 rounded-xl bg-primary-600 hover:bg-primary-500 disabled:opacity-50"
+                        :disabled="bulkForm.processing"
+                    >
+                        {{ bulkForm.processing ? 'Memproses…' : 'Ya, Terima Terpilih' }}
+                    </PrimaryButton>
+                    <button
+                        v-else
+                        type="submit"
+                        class="min-h-11 rounded-xl bg-danger px-4 text-sm font-semibold text-white hover:bg-danger-dark disabled:opacity-50"
+                        :disabled="bulkForm.processing"
+                    >
+                        {{ bulkForm.processing ? 'Memproses…' : 'Ya, Tolak Terpilih' }}
                     </button>
                 </div>
             </form>

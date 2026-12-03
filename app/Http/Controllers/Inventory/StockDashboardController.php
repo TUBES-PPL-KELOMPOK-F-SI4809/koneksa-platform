@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Inventory;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\ProgramApplication;
 use App\Models\Sale;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -52,6 +53,14 @@ class StockDashboardController extends Controller
             ];
         }
 
+        $pendingVipInvitationsCount = $businessId
+            ? ProgramApplication::query()
+                ->where('business_id', $businessId)
+                ->where('entry_type', ProgramApplication::ENTRY_VIP_INVITATION)
+                ->where('status', ProgramApplication::STATUS_PENDING)
+                ->count()
+            : 0;
+
         return Inertia::render('Umkm/Dashboard', [
             'counts' => [
                 'active' => (clone $variants)->count(),
@@ -68,6 +77,7 @@ class StockDashboardController extends Controller
                 ->get(['id', 'product_id', 'variant_key', 'stock_quantity', 'low_stock_threshold'])
                 ->each->append('stock_status'),
             'hasBusiness' => $user->business()->exists(),
+            'pendingVipInvitationsCount' => $pendingVipInvitationsCount,
         ]);
     }
 }

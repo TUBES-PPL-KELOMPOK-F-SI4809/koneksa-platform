@@ -18,7 +18,10 @@ class StoreCollaborationAgreementRequest extends FormRequest
             return false;
         }
 
-        $proposalId = $this->input('collaboration_proposal_id') ?? $this->route('proposal')?->id;
+        $collaborationRoute = $this->route('collaboration');
+        $proposalId = $this->input('collaboration_proposal_id')
+            ?? $this->route('proposal')?->id
+            ?? ($collaborationRoute ? $collaborationRoute->collaboration_proposal_id : null);
         if ($proposalId) {
             $proposal = CollaborationProposal::find($proposalId);
             if ($proposal) {
@@ -46,7 +49,7 @@ class StoreCollaborationAgreementRequest extends FormRequest
     {
         return [
             'collaboration_proposal_id' => [
-                $this->route('proposal') ? 'nullable' : 'required',
+                ($this->route('proposal') || $this->route('collaboration')) ? 'nullable' : 'required',
                 'integer',
                 'exists:collaboration_proposals,id',
             ],

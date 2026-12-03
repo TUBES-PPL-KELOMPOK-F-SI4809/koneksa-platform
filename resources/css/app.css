@@ -46,3 +46,66 @@
         }
     }
 }
+
+@layer utilities {
+    .landing-root {
+        font-family: 'Figtree', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 16px;
+        line-height: 1.7;
+    }
+
+    .landing-root h1,
+    .landing-root h2,
+    .landing-root h3,
+    .landing-root h4,
+    .font-landing-heading {
+        font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .font-landing-display {
+        font-family: 'Instrument Serif', Georgia, serif;
+        font-style: italic;
+        font-weight: 400;
+        line-height: 1;
+        letter-spacing: 0em;
+    }
+
+    .font-landing-note {
+        font-family: 'DM Mono', 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    .rounded-card {
+        border-radius: 1.25rem;
+    }
+
+    .rounded-panel {
+        border-radius: 0.75rem;
+    }
+
+    .bg-grid-koneksa {
+        background-image: radial-gradient(circle, rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+        background-size: 20px 20px;
+    }
+
+    .marquee-mask-x {
+        -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+        mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+    }
+
+    @keyframes koneksa-marquee {
+        from {
+            transform: translateX(0);
+        }
+        to {
+            transform: translateX(-50%);
+        }
+    }
+
+    .animate-koneksa-marquee {
+        animation: koneksa-marquee 36s linear infinite;
+    }
+
+    .animate-koneksa-marquee:hover {
+        animation-play-state: paused;
+    }
+}
