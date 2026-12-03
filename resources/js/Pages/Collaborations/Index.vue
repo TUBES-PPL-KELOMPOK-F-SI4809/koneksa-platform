@@ -71,21 +71,25 @@ const stats = computed(() => ({
                 <!-- KPI Bento Stats -->
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <StatCard
-                        title="Total Kemitraan"
-                        :value="stats.total"
-                        help-text="Kesepakatan tercatat"
+                        label="Total Kemitraan"
+                        :value="String(stats.total)"
+                        badge="Semua"
+                        delta="Kesepakatan tercatat"
+                        tone="primary"
                     />
                     <StatCard
-                        title="Sedang Berjalan"
-                        :value="stats.ongoing"
+                        label="Sedang Berjalan"
+                        :value="String(stats.ongoing)"
+                        badge="Aktif"
                         tone="success"
-                        help-text="Kemitraan aktif (ongoing)"
+                        delta="Kemitraan aktif (ongoing)"
                     />
                     <StatCard
-                        title="Selesai"
-                        :value="stats.completed"
-                        tone="neutral"
-                        help-text="Kemitraan rampung"
+                        label="Selesai"
+                        :value="String(stats.completed)"
+                        badge="Tuntas"
+                        tone="secondary"
+                        delta="Kemitraan rampung"
                     />
                 </div>
 

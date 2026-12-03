@@ -531,7 +531,25 @@ function submitProposal() {
                         </button>
                     </div>
 
-                    <div v-if="proposalSuccessMessage" class="mt-4 rounded-xl bg-success-light p-5 text-center">
+                    <div v-if="!business.proposal_action?.has_partner_profile" class="mt-4 rounded-xl border border-warning/30 bg-warning-light p-5 text-center">
+                        <p class="text-sm font-semibold text-ink">
+                            Profil Organisasi Mitra Belum Lengkap
+                        </p>
+                        <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
+                            Lengkapi profil organisasi Mitra Industri Anda terlebih dahulu sebelum mengirim proposal kolaborasi kepada UMKM.
+                        </p>
+                        <div class="mt-4 flex justify-center gap-2">
+                            <Link
+                                :href="route('mitra.profile.edit')"
+                                class="inline-flex h-9 items-center rounded-xl bg-primary-600 px-4 text-xs font-semibold text-white hover:bg-primary-500 transition"
+                            >
+                                Lengkapi Profil Mitra &rarr;
+                            </Link>
+                            <SecondaryButton @click="showProposalModal = false">Tutup</SecondaryButton>
+                        </div>
+                    </div>
+
+                    <div v-else-if="proposalSuccessMessage" class="mt-4 rounded-xl bg-success-light p-5 text-center">
                         <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-success text-white">
                             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />

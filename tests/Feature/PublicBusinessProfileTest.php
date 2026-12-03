@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Business;
 use App\Models\BusinessCategory;
+use App\Models\PartnerProfile;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Sale;
@@ -288,6 +289,32 @@ class PublicBusinessProfileTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Public/BusinessDetail')
                 ->where('business.id', $business->id)
+            );
+    }
+
+    public function test_proposal_action_exposes_has_partner_profile_for_mitra(): void
+    {
+        $business = $this->createPublishedBusiness();
+        $mitraNoProfile = User::factory()->mitra()->create();
+
+        $this->actingAs($mitraNoProfile)
+            ->get(route('public.businesses.show', $business))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Public/BusinessDetail')
+                ->where('business.proposal_action.can_submit_proposal', true)
+                ->where('business.proposal_action.has_partner_profile', false)
+            );
+
+        PartnerProfile::factory()->create(['user_id' => $mitraNoProfile->id]);
+
+        $this->actingAs($mitraNoProfile->refresh())
+            ->get(route('public.businesses.show', $business))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Public/BusinessDetail')
+                ->where('business.proposal_action.can_submit_proposal', true)
+                ->where('business.proposal_action.has_partner_profile', true)
             );
     }
 }

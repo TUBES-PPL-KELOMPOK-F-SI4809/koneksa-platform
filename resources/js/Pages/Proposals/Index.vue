@@ -35,6 +35,14 @@ const props = defineProps({
         type: String,
         required: true,
     },
+    has_profile: {
+        type: Boolean,
+        default: true,
+    },
+    can_create: {
+        type: Boolean,
+        default: true,
+    },
 });
 
 const page = usePage();
@@ -174,6 +182,7 @@ function submitCreateProposal() {
                             Kelola Status Kemitraan
                         </Link>
                         <PrimaryButton
+                            v-if="user_role === 'umkm' || user_role === 'mitra'"
                             type="button"
                             class="inline-flex h-10 items-center gap-2 rounded-xl text-xs font-semibold"
                             @click="openCreateModal"
@@ -499,7 +508,25 @@ function submitCreateProposal() {
                     </button>
                 </div>
 
-                <form class="space-y-4" @submit.prevent="submitCreateProposal">
+                <div v-if="!has_profile" class="rounded-xl border border-warning/30 bg-warning-light p-5 text-center space-y-3">
+                    <p class="text-sm font-semibold text-ink">
+                        Profil {{ user_role === 'umkm' ? 'Usaha UMKM' : 'Organisasi Mitra' }} Belum Dibuat
+                    </p>
+                    <p class="text-xs leading-relaxed text-ink-secondary">
+                        Lengkapi profil terlebih dahulu agar Anda dapat mengajukan proposal kolaborasi.
+                    </p>
+                    <div class="pt-1 flex justify-center gap-2">
+                        <Link
+                            :href="user_role === 'umkm' ? route('business-profile.edit') : route('mitra.profile.edit')"
+                            class="inline-flex h-9 items-center rounded-xl bg-primary-600 px-4 text-xs font-semibold text-white hover:bg-primary-500 transition"
+                        >
+                            Lengkapi Profil Sekarang &rarr;
+                        </Link>
+                        <SecondaryButton @click="showCreateModal = false">Tutup</SecondaryButton>
+                    </div>
+                </div>
+
+                <form v-else class="space-y-4" @submit.prevent="submitCreateProposal">
                     <!-- Target Penerima -->
                     <div v-if="user_role === 'mitra'">
                         <label for="target-business" class="block text-xs font-semibold text-ink mb-1">

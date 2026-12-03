@@ -34,12 +34,17 @@ class CollaborationUpdateController extends Controller
             'business.user:id,name',
             'partnerProfile.user:id,name',
             'cooperationType:id,name',
+            'digitalOffering:id,title',
+            'collaboration',
             'updates.author:id,name,role',
         ]);
 
         $user = $request->user();
         $updates = $proposal->updates->map(fn (CollaborationUpdate $u): array => self::formatUpdate($u))->values()->all();
         $latestProgress = $proposal->updates->first()?->progress_percentage ?? 0;
+        $collaboration = $proposal->collaboration;
+        $periodStart = $proposal->period_start ?? $collaboration?->period_start;
+        $periodEnd = $proposal->period_end ?? $collaboration?->period_end;
 
         $payload = [
             'partnership' => [
@@ -56,6 +61,7 @@ class CollaborationUpdateController extends Controller
                     default => 'neutral',
                 },
                 'cooperation_type' => $proposal->cooperationType?->only(['id', 'name']),
+                'digital_offering' => $proposal->digitalOffering?->only(['id', 'title']),
                 'business' => $proposal->business ? [
                     'id' => $proposal->business->id,
                     'name' => $proposal->business->name,
@@ -67,10 +73,10 @@ class CollaborationUpdateController extends Controller
                     'organization_name' => $proposal->partnerProfile->organization_name,
                     'industry' => $proposal->partnerProfile->industry,
                 ] : null,
-                'agreement_summary' => $proposal->agreement_summary,
-                'target_goals' => $proposal->target_goals,
-                'period_start' => $proposal->period_start?->format('d M Y'),
-                'period_end' => $proposal->period_end?->format('d M Y'),
+                'agreement_summary' => $proposal->agreement_summary ?: $collaboration?->agreement_summary,
+                'target_goals' => $proposal->target_goals ?: ($collaboration?->target_goals ?: $collaboration?->target_kpi),
+                'period_start' => $periodStart?->format('d M Y'),
+                'period_end' => $periodEnd?->format('d M Y'),
                 'started_at_human' => $proposal->started_at?->translatedFormat('d M Y') ?? $proposal->started_at?->format('d M Y'),
                 'completed_at_human' => $proposal->completed_at?->translatedFormat('d M Y') ?? $proposal->completed_at?->format('d M Y'),
                 'latest_progress' => (int) $latestProgress,
