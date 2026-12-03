@@ -34,6 +34,12 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'evaluator' => [
+                'enabled' => (bool) config('app.evaluator') && ! app()->isProduction(),
+                'current_role' => $request->user()?->role ?? 'guest',
+                'current_user_name' => $request->user()?->name,
+                'current_user_email' => $request->user()?->email,
+            ],
         ];
     }
 }

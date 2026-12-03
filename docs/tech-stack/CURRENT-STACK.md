@@ -13,6 +13,7 @@ jangan menganggap snapshot sebagai versi terbaru selamanya.
 | Vue | 3.5.44; Composition API, script setup |
 | Vite | 8.3.5 |
 | Tailwind | 3.4.19; tailwind.config.js + PostCSS + @tailwind directives |
+| GSAP | 3.15.1 (`gsap` + `ScrollTrigger`); animasi landing page (`Welcome.vue`) |
 | PHPUnit | 12.5.42; Unit dan Feature; Pest tidak terpasang |
 | Laravel Pint | 1.32.1 |
 | Breeze | Scaffold autentikasi/profil; status FR harus dibuktikan lewat kode/test |

@@ -1,3 +1,111 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    :root {
+        --color-surface-white: #FFFFFF;
+        --color-surface-canvas: #F4F6F9;
+        --color-surface-muted: #F1F5F9;
+        --color-border-hairline: #E2E8F0;
+        --color-border-strong: #CBD5E1;
+        --color-ink-primary: #0F172A;
+        --color-ink-hover: #1E293B;
+        --color-ink-deep: #020617;
+        --color-ink-secondary: #475569;
+        --color-ink-muted: #64748B;
+        --color-accent-blue: #0070F3;
+        --color-accent-blue-light: #EFF6FF;
+        --sidebar: #FFFFFF;
+        --sidebar-foreground: #0F172A;
+        --sidebar-primary: #4F46E5;
+        --sidebar-primary-foreground: #FFFFFF;
+        --sidebar-accent: #EEF2FF;
+        --sidebar-accent-foreground: #4338CA;
+        --sidebar-border: #E2E8F0;
+        --sidebar-ring: #6366F1;
+    }
+
+    html {
+        scroll-behavior: smooth;
+        background-color: #F4F6F9;
+        color: #0F172A;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}
+
+@layer utilities {
+    .landing-root {
+        font-family: 'Figtree', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 16px;
+        line-height: 1.7;
+    }
+
+    .landing-root h1,
+    .landing-root h2,
+    .landing-root h3,
+    .landing-root h4,
+    .font-landing-heading {
+        font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .font-landing-display {
+        font-family: 'Instrument Serif', Georgia, serif;
+        font-style: italic;
+        font-weight: 400;
+        line-height: 1;
+        letter-spacing: 0em;
+    }
+
+    .font-landing-note {
+        font-family: 'DM Mono', 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    .rounded-card {
+        border-radius: 1.25rem;
+    }
+
+    .rounded-panel {
+        border-radius: 0.75rem;
+    }
+
+    .bg-grid-koneksa {
+        background-image: radial-gradient(circle, rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+        background-size: 20px 20px;
+    }
+
+    .marquee-mask-x {
+        -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+        mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+    }
+
+    @keyframes koneksa-marquee {
+        from {
+            transform: translateX(0);
+        }
+        to {
+            transform: translateX(-50%);
+        }
+    }
+
+    .animate-koneksa-marquee {
+        animation: koneksa-marquee 36s linear infinite;
+    }
+
+    .animate-koneksa-marquee:hover {
+        animation-play-state: paused;
+    }
+}
