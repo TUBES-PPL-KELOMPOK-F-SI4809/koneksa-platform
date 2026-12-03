@@ -114,4 +114,23 @@ class RegistrationTest extends TestCase
         $response->assertSessionHasErrors('role');
         $this->assertGuest();
     }
+
+    public function test_newly_registered_umkm_can_open_dashboard_without_forbidden_error(): void
+    {
+        $response = $this->post('/register', [
+            'name' => 'UMKM Baru',
+            'role' => 'umkm',
+            'email' => 'umkm-baru@koneksa.id',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $response->assertRedirect(route('dashboard', absolute: false));
+        $user = User::where('email', 'umkm-baru@koneksa.id')->firstOrFail();
+        $this->assertNotNull($user->email_verified_at);
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk();
+    }
 }
