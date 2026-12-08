@@ -124,6 +124,14 @@ class CollaborationProposal extends Model
     }
 
     /**
+     * Daftar pengajuan mediasi untuk proposal kemitraan (FR-28).
+     */
+    public function mediationRequests(): HasMany
+    {
+        return $this->hasMany(MediationRequest::class);
+    }
+
+    /**
      * Daftar status kemitraan tujuan yang valid dari status saat ini.
      *
      * @return array<int, string>

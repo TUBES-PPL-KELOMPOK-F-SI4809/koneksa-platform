@@ -100,6 +100,12 @@ const navigation = [
         icon: 'M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
     },
     {
+        label: 'Fasilitasi & Mediasi',
+        name: 'pemda.mediation.index',
+        match: 'pemda.mediation.*',
+        icon: 'M12 3v18m9-9H3m16.5-6.75-15 13.5',
+    },
+    {
         label: 'Profil akun',
         name: 'profile.edit',
         match: 'profile.*',
