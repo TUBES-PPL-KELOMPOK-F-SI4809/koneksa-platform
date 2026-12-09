@@ -224,12 +224,22 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
             </template>
 
             <template #header-actions>
-                <Link
-                    :href="route('proposals.index')"
-                    class="inline-flex min-h-11 items-center rounded-xl border border-hairline bg-white px-4 text-xs font-semibold text-ink transition hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                >
-                    Ke Inbox Proposal
-                </Link>
+                <div class="flex flex-wrap items-center gap-2">
+                    <Link
+                        v-if="user_role === 'pemda'"
+                        :href="route('pemda.partnership-results.index')"
+                        class="inline-flex min-h-11 items-center rounded-xl border border-primary-200 bg-primary-50 px-4 text-xs font-semibold text-primary-700 transition hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                    >
+                        Rekap Hasil Kemitraan
+                    </Link>
+                    <Link
+                        v-else
+                        :href="route('proposals.index')"
+                        class="inline-flex min-h-11 items-center rounded-xl border border-hairline bg-white px-4 text-xs font-semibold text-ink transition hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                    >
+                        Ke Inbox Proposal
+                    </Link>
+                </div>
             </template>
 
             <div class="space-y-6">
@@ -626,6 +636,52 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                 :can-add-update="Boolean(item.can_add_update)"
                                 :compact="true"
                             />
+                        </div>
+
+                        <!-- Hasil Kolaborasi & Pencapaian Target (FR-30) -->
+                        <div
+                            v-if="['ongoing', 'completed'].includes(item.status) || item.result"
+                            class="mt-4 flex flex-col gap-3 rounded-xl border border-hairline bg-canvas/70 p-4 text-xs sm:flex-row sm:items-center sm:justify-between"
+                        >
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-semibold uppercase tracking-wider text-ink-muted">
+                                        Hasil Kolaborasi (FR-30)
+                                    </span>
+                                    <StatusBadge
+                                        v-if="item.result"
+                                        :tone="item.result.achievement_tone"
+                                        dot
+                                        size="sm"
+                                    >
+                                        {{ item.result.achievement_label }}
+                                        <template v-if="item.result.achievement_percentage !== null">
+                                            ({{ item.result.achievement_percentage }}%)
+                                        </template>
+                                    </StatusBadge>
+                                    <StatusBadge v-else tone="neutral" size="sm">
+                                        Belum Dicatat
+                                    </StatusBadge>
+                                </div>
+                                <p v-if="item.result" class="line-clamp-2 text-ink-secondary">
+                                    {{ item.result.result_summary }}
+                                </p>
+                                <p v-else class="text-ink-muted">
+                                    Catat hasil kolaborasi, realisasi kegiatan, dan pencapaian target kerja sama.
+                                </p>
+                            </div>
+
+                            <Link
+                                :href="route('partnerships.result.show', item.id)"
+                                class="inline-flex min-h-9 shrink-0 items-center justify-center rounded-xl px-3.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                                :class="
+                                    item.can_record_result && !item.result
+                                        ? 'bg-primary-600 text-white hover:bg-primary-500'
+                                        : 'border border-hairline bg-white text-ink hover:bg-canvas'
+                                "
+                            >
+                                {{ item.result ? 'Lihat Hasil Kolaborasi' : item.can_record_result ? 'Catat Hasil Kolaborasi' : 'Detail Hasil' }}
+                            </Link>
                         </div>
                     </article>
 
