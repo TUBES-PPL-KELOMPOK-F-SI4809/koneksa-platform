@@ -73,12 +73,20 @@ const guideSteps = [
             </template>
 
             <template #header-actions>
-                <Link
-                    :href="route('partnerships.index')"
-                    class="inline-flex min-h-11 items-center rounded-xl border border-hairline bg-white px-4 text-xs font-semibold text-ink transition hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                >
-                    ← Kembali ke Daftar Kemitraan
-                </Link>
+                <div class="flex flex-wrap items-center gap-2">
+                    <Link
+                        :href="route('partnerships.result.show', partnership.id)"
+                        class="inline-flex min-h-11 items-center rounded-xl border border-primary-200 bg-primary-50 px-4 text-xs font-semibold text-primary-700 transition hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                    >
+                        Hasil Kolaborasi
+                    </Link>
+                    <Link
+                        :href="route('partnerships.index')"
+                        class="inline-flex min-h-11 items-center rounded-xl border border-hairline bg-white px-4 text-xs font-semibold text-ink transition hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                    >
+                        ← Kembali ke Daftar Kemitraan
+                    </Link>
+                </div>
             </template>
 
             <div class="space-y-6">

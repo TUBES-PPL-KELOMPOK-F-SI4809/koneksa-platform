@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Business;
 use App\Models\Collaboration;
 use App\Models\CollaborationProposal;
+use App\Models\CollaborationResult;
 use App\Models\CollaborationUpdate;
 use App\Models\DigitalOffering;
 use App\Models\MediationRequest;
@@ -15,6 +16,7 @@ use App\Models\User;
 use App\Policies\BusinessPolicy;
 use App\Policies\CollaborationPolicy;
 use App\Policies\CollaborationProposalPolicy;
+use App\Policies\CollaborationResultPolicy;
 use App\Policies\CollaborationUpdatePolicy;
 use App\Policies\DigitalOfferingPolicy;
 use App\Policies\MediationRequestPolicy;
@@ -49,13 +51,14 @@ class AppServiceProvider extends ServiceProvider
         Vite::prefetch(concurrency: 3);
 
         Gate::policy(Business::class, BusinessPolicy::class);
+        Gate::policy(CollaborationProposal::class, CollaborationProposalPolicy::class);
+        Gate::policy(CollaborationResult::class, CollaborationResultPolicy::class);
         Gate::policy(CollaborationUpdate::class, CollaborationUpdatePolicy::class);
         Gate::policy(DigitalOffering::class, DigitalOfferingPolicy::class);
         Gate::policy(PartnerProfile::class, PartnerProfilePolicy::class);
         Gate::policy(Program::class, ProgramPolicy::class);
         Gate::policy(ProgramApplication::class, ProgramApplicationPolicy::class);
         Gate::policy(User::class, UserPolicy::class);
-        Gate::policy(CollaborationProposal::class, CollaborationProposalPolicy::class);
         Gate::policy(Collaboration::class, CollaborationPolicy::class);
         Gate::policy(MediationRequest::class, MediationRequestPolicy::class);
 

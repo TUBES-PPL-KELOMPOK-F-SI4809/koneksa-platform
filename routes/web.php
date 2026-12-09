@@ -7,6 +7,7 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BusinessProfileController;
 use App\Http\Controllers\CollaborationController;
 use App\Http\Controllers\CollaborationProposalController;
+use App\Http\Controllers\CollaborationResultController;
 use App\Http\Controllers\CollaborationUpdateController;
 use App\Http\Controllers\Dev\EvaluatorController;
 use App\Http\Controllers\Inventory\RestockController;
@@ -156,6 +157,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/partnerships/{proposal}/updates', [CollaborationUpdateController::class, 'index'])->name('partnerships.updates.index');
     Route::post('/partnerships/{proposal}/updates', [CollaborationUpdateController::class, 'store'])->name('partnerships.updates.store');
 
+    // Modul Pencatatan Hasil Kolaborasi (FR-30.1 / KSA-108)
+    Route::get('/partnerships/{proposal}/result', [CollaborationResultController::class, 'show'])->name('partnerships.result.show');
+    Route::post('/partnerships/{proposal}/result', [CollaborationResultController::class, 'store'])->name('partnerships.result.store');
+
     // Modul Fasilitasi & Mediasi Kemitraan (FR-28)
     Route::post('/proposals/{proposal}/mediation', [MediationController::class, 'store'])
         ->name('proposals.mediation.store');
@@ -268,6 +273,7 @@ Route::middleware(['auth', 'role:pemda'])
 
         Route::get('/monitoring', fn () => response()->json(['status' => 'monitoring_data_ok']))->name('monitoring');
 
+        Route::get('/partnership-results', [CollaborationResultController::class, 'recap'])->name('partnership-results.index');
         Route::get('/umkm/{business}', fn (Business $business) => response()->json($business))
             ->can('view', 'business')
             ->name('umkm.show');
