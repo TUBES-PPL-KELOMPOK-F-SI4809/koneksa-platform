@@ -1,3 +1,4 @@
+
 <script setup>
 import { computed, ref } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
@@ -46,9 +47,9 @@ const props = defineProps({
 });
 
 const page = usePage();
-const activeTab = ref('incoming'); // 'incoming' | 'outgoing'
+const activeTab = ref('incoming');
 const searchQuery = ref('');
-const statusFilter = ref('all'); // 'all' | 'pending' | 'accepted' | 'rejected'
+const statusFilter = ref('all');
 
 // Modal Review / Respon Proposal
 const reviewingProposal = ref(null);
@@ -56,6 +57,58 @@ const responseForm = useForm({
     decision: 'accept',
     response_note: '',
 });
+
+// Form Pengajuan Mediasi (FR-28)
+const mediationForm = useForm({
+    issue_description: '',
+});
+
+function submitMediation() {
+    if (!reviewingProposal.value) return;
+
+    const proposalId = reviewingProposal.value.id;
+
+    mediationForm.post(
+        route('proposals.mediation.store', proposalId),
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                mediationForm.reset();
+
+                const updatedProposal = [
+                    ...props.incoming,
+                    ...props.outgoing,
+                ].find((proposal) => proposal.id === proposalId);
+
+                if (updatedProposal) {
+                    reviewingProposal.value = updatedProposal;
+                }
+            },
+        }
+    );
+}
+
+function mediationStatusLabel(status) {
+    const labels = {
+        pending: 'Menunggu Penanganan',
+        in_progress: 'Sedang Ditangani',
+        resolved: 'Selesai',
+        closed: 'Ditutup',
+    };
+
+    return labels[status] || status;
+}
+
+function mediationStatusTone(status) {
+    const tones = {
+        pending: 'warning',
+        in_progress: 'info',
+        resolved: 'success',
+        closed: 'neutral',
+    };
+
+    return tones[status] || 'neutral';
+}
 
 // Modal Buat Proposal Baru
 const showCreateModal = ref(false);
@@ -102,7 +155,11 @@ const stats = computed(() => {
 function openReviewModal(proposal) {
     reviewingProposal.value = proposal;
     responseForm.reset();
+    responseForm.clearErrors();
     responseForm.decision = 'accept';
+
+    mediationForm.reset();
+    mediationForm.clearErrors();
 }
 
 function submitResponse(decision) {
@@ -138,7 +195,7 @@ function submitCreateProposal() {
         onSuccess: () => {
             showCreateModal.value = false;
             createForm.reset();
-            activeTab.value = 'outgoing'; // otomatis alihkan ke tab terkirim
+            activeTab.value = 'outgoing';
         },
     });
 }
@@ -334,7 +391,7 @@ function submitCreateProposal() {
 
                                 <!-- Actions -->
                                 <div class="flex shrink-0 items-center gap-2 pt-2 sm:pt-0">
-                                    <!-- Aksi Kesepakatan (FR-24) untuk proposal yang diterima / ongoing -->
+                                    <!-- Aksi Kesepakatan (FR-24) -->
                                     <template v-if="item.can_record_agreement">
                                         <Link
                                             v-if="item.collaboration_id"
@@ -360,7 +417,7 @@ function submitCreateProposal() {
                                         Rincian &amp; Respon
                                     </button>
 
-                                    <!-- Quick Accept / Reject if incoming & pending -->
+                                    <!-- Quick Accept / Reject -->
                                     <template v-if="item.can_respond">
                                         <button
                                             type="button"
@@ -447,7 +504,7 @@ function submitCreateProposal() {
                     <p class="text-ink-secondary">{{ reviewingProposal.response_note }}</p>
                 </div>
 
-                <!-- Form Respon (Hanya jika penerima & status pending) - BR-05 -->
+                <!-- Form Respon Proposal -->
                 <div v-if="reviewingProposal.can_respond" class="border-t border-hairline pt-3 space-y-3">
                     <h4 class="text-xs font-semibold text-ink">Beri Keputusan Proposal Masuk</h4>
                     <div>
@@ -481,8 +538,107 @@ function submitCreateProposal() {
                         </PrimaryButton>
                     </div>
                 </div>
+
                 <div v-else class="flex justify-end pt-2 border-t border-hairline">
                     <SecondaryButton @click="reviewingProposal = null">Tutup</SecondaryButton>
+                </div>
+
+                <!-- Pengajuan Mediasi (FR-28) -->
+                <div
+                    v-if="user_role === 'umkm' || user_role === 'mitra'"
+                    class="border-t border-hairline pt-4 space-y-3"
+                >
+                    <div>
+                        <h4 class="text-sm font-semibold text-ink">
+                            Fasilitasi &amp; Mediasi Pemda
+                        </h4>
+                        <p class="mt-1 text-xs text-ink-secondary">
+                            Ajukan bantuan kepada Pemda apabila terdapat kendala dalam proses kerja sama.
+                        </p>
+                    </div>
+
+                    <form class="space-y-3" @submit.prevent="submitMediation">
+                        <div>
+                            <label for="mediation-issue" class="mb-1 block text-xs font-medium text-ink">
+                                Deskripsi Kendala
+                            </label>
+                            <textarea
+                                id="mediation-issue"
+                                v-model="mediationForm.issue_description"
+                                rows="3"
+                                maxlength="5000"
+                                placeholder="Jelaskan kendala yang terjadi dalam kerja sama ini..."
+                                class="w-full rounded-xl border border-hairline bg-canvas p-3 text-xs text-ink placeholder-ink-muted focus:border-primary-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-primary-500"
+                                required
+                            ></textarea>
+                            <InputError
+                                :message="mediationForm.errors.issue_description"
+                                class="mt-1"
+                            />
+                        </div>
+
+                        <div class="flex justify-end">
+                            <PrimaryButton
+                                type="submit"
+                                :disabled="mediationForm.processing || !mediationForm.issue_description.trim()"
+                            >
+                                {{ mediationForm.processing ? 'Mengirim...' : 'Ajukan Mediasi' }}
+                            </PrimaryButton>
+                        </div>
+                    </form>
+
+                    <!-- Riwayat Pengajuan Mediasi -->
+                    <div
+                        v-if="reviewingProposal.mediation_requests?.length"
+                        class="space-y-3 border-t border-hairline pt-3"
+                    >
+                        <h5 class="text-xs font-semibold text-ink">
+                            Riwayat Pengajuan Mediasi
+                        </h5>
+
+                        <div
+                            v-for="mediation in reviewingProposal.mediation_requests"
+                            :key="mediation.id"
+                            class="rounded-xl border border-hairline bg-canvas p-3 space-y-2"
+                        >
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-xs font-semibold text-ink">
+                                    Pengajuan #{{ mediation.id }}
+                                </span>
+
+                                <StatusBadge
+                                    :tone="mediationStatusTone(mediation.status)"
+                                    dot
+                                    size="sm"
+                                >
+                                    {{ mediationStatusLabel(mediation.status) }}
+                                </StatusBadge>
+                            </div>
+
+                            <p class="text-xs text-ink-secondary whitespace-pre-line">
+                                {{ mediation.issue_description }}
+                            </p>
+
+                            <div
+                                v-if="mediation.follow_up_note"
+                                class="rounded-lg border border-hairline bg-white p-2.5 space-y-1"
+                            >
+                                <p class="text-[11px] font-semibold text-ink">
+                                    Catatan Tindak Lanjut Pemda
+                                </p>
+                                <p class="text-xs text-ink-secondary whitespace-pre-line">
+                                    {{ mediation.follow_up_note }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p
+                        v-else
+                        class="rounded-lg bg-canvas p-3 text-xs text-ink-muted"
+                    >
+                        Belum ada pengajuan mediasi untuk proposal ini.
+                    </p>
                 </div>
             </div>
         </Modal>
@@ -623,4 +779,3 @@ function submitCreateProposal() {
         </Modal>
     </AuthenticatedLayout>
 </template>
-

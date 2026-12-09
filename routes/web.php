@@ -1,3 +1,4 @@
+
 <?php
 
 use App\Http\Controllers\Admin\SupervisionController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Dev\EvaluatorController;
 use App\Http\Controllers\Inventory\RestockController;
 use App\Http\Controllers\Inventory\StockDashboardController;
 use App\Http\Controllers\Inventory\StockSaleController;
+use App\Http\Controllers\Mediation\MediationController;
 use App\Http\Controllers\Mitra\DigitalOfferingController as MitraDigitalOfferingController;
 use App\Http\Controllers\PartnerProfile\PartnerProfileController;
 use App\Http\Controllers\PartnershipController;
@@ -136,6 +138,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/business-profile', [BusinessProfileController::class, 'edit'])->name('business-profile.edit');
         Route::put('/business-profile', [BusinessProfileController::class, 'update'])->name('business-profile.update');
     });
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
@@ -157,6 +160,10 @@ Route::middleware('auth')->group(function () {
     // Modul Pencatatan Hasil Kolaborasi (FR-30.1 / KSA-108)
     Route::get('/partnerships/{proposal}/result', [CollaborationResultController::class, 'show'])->name('partnerships.result.show');
     Route::post('/partnerships/{proposal}/result', [CollaborationResultController::class, 'store'])->name('partnerships.result.store');
+
+    // Modul Fasilitasi & Mediasi Kemitraan (FR-28)
+    Route::post('/proposals/{proposal}/mediation', [MediationController::class, 'store'])
+        ->name('proposals.mediation.store');
 
     // Modul Kesepakatan & Target Kemitraan (FR-24 / KSA-96)
     Route::get('/collaborations', [CollaborationController::class, 'index'])->name('collaborations.index');
@@ -263,11 +270,20 @@ Route::middleware(['auth', 'role:pemda'])
         Route::get('/dashboard', fn (Request $request) => Inertia::render('Dashboard', [
             'role' => $request->user()->role,
         ]))->name('dashboard');
+
         Route::get('/monitoring', fn () => response()->json(['status' => 'monitoring_data_ok']))->name('monitoring');
+
         Route::get('/partnership-results', [CollaborationResultController::class, 'recap'])->name('partnership-results.index');
         Route::get('/umkm/{business}', fn (Business $business) => response()->json($business))
             ->can('view', 'business')
             ->name('umkm.show');
+
+        // Modul Fasilitasi & Mediasi Kemitraan (FR-28)
+        Route::get('/mediation', [MediationController::class, 'index'])
+            ->name('mediation.index');
+
+        Route::patch('/mediation/{mediationRequest}', [MediationController::class, 'update'])
+            ->name('mediation.update');
 
         // Pengelolaan & Publikasi Program/Event Pemda (FR-13 / KSA-112)
         Route::get('/programs', [ProgramController::class, 'index'])->name('programs.index');
@@ -289,6 +305,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/dashboard', fn (Request $request) => Inertia::render('Dashboard', [
             'role' => $request->user()->role,
         ]))->name('dashboard');
+
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit_logs.index');
 
         // Manajemen Pengguna & Pembuatan Akun Pemda (KSA-38, KSA-39, KSA-40)
