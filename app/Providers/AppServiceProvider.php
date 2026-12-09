@@ -7,6 +7,7 @@ use App\Models\Collaboration;
 use App\Models\CollaborationProposal;
 use App\Models\CollaborationUpdate;
 use App\Models\DigitalOffering;
+use App\Models\MediationRequest;
 use App\Models\PartnerProfile;
 use App\Models\Program;
 use App\Models\ProgramApplication;
@@ -16,6 +17,7 @@ use App\Policies\CollaborationPolicy;
 use App\Policies\CollaborationProposalPolicy;
 use App\Policies\CollaborationUpdatePolicy;
 use App\Policies\DigitalOfferingPolicy;
+use App\Policies\MediationRequestPolicy;
 use App\Policies\PartnerProfilePolicy;
 use App\Policies\ProgramApplicationPolicy;
 use App\Policies\ProgramPolicy;
@@ -55,6 +57,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(CollaborationProposal::class, CollaborationProposalPolicy::class);
         Gate::policy(Collaboration::class, CollaborationPolicy::class);
+        Gate::policy(MediationRequest::class, MediationRequestPolicy::class);
 
         // Gate otorisasi peran & akses modul
         Gate::define('access-admin', fn (User $user) => $user->isAdmin() && $user->isEnabled());
