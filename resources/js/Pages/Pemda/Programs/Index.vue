@@ -7,6 +7,7 @@ import StatCard from '@/Components/StatCard.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
+import ProgramQuotaProgressWidget from '@/Components/ProgramQuotaProgressWidget.vue';
 import ProgramForm from './Partials/ProgramForm.vue';
 
 const props = defineProps({
@@ -107,14 +108,6 @@ function formatDateShort(iso) {
         month: 'short',
         year: 'numeric',
     });
-}
-
-function quotaProgress(program) {
-    if (!program.quota || program.quota <= 0) {
-        return 0;
-    }
-
-    return Math.min(100, Math.round((program.accepted_count / program.quota) * 100));
 }
 
 function applyFilters() {
@@ -430,21 +423,17 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
 
                             <!-- Col 3: Quota Bar -->
                             <div class="lg:col-span-2">
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="text-ink-secondary">Kuota terisi</span>
-                                    <span class="font-mono font-semibold text-ink tabular-nums">
-                                        {{ program.accepted_count }} / {{ program.quota }}
-                                    </span>
-                                </div>
-                                <div class="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-canvas ring-1 ring-inset ring-hairline">
-                                    <div
-                                        class="h-full rounded-full bg-gradient-to-r from-success to-secondary-500"
-                                        :style="{ width: `${quotaProgress(program)}%` }"
-                                    ></div>
-                                </div>
-                                <p class="mt-1 text-xs text-ink-muted">
-                                    Tersisa {{ program.remaining_quota }} kursi · {{ program.applications_count }} pendaftar
-                                </p>
+                                <ProgramQuotaProgressWidget
+                                    :summary="program.quota_summary ?? {
+                                        quota: program.quota,
+                                        accepted: program.accepted_count,
+                                        accepted_only: program.accepted_only_count ?? program.accepted_count,
+                                        confirmed: program.confirmed_count ?? 0,
+                                        registered: program.applications_count,
+                                        remaining_quota: program.remaining_quota,
+                                    }"
+                                    compact
+                                />
                             </div>
 
                             <!-- Col 4: Status Badge + 1-Click Publication & Registration Control -->
@@ -458,7 +447,7 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
                                         :href="route('pemda.programs.applicants.index', program.id)"
                                         class="inline-flex min-h-9 items-center rounded-xl border border-primary-200 bg-primary-50 px-3 text-xs font-semibold text-primary-700 transition hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                     >
-                                        Seleksi Pendaftar ({{ program.applications_count }})
+                                        Peserta &amp; Seleksi ({{ program.applications_count }})
                                     </Link>
                                     <button
                                         v-if="program.status !== 'published'"

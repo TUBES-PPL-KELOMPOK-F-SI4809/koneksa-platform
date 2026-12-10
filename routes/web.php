@@ -292,6 +292,7 @@ Route::middleware(['auth', 'role:pemda'])
         Route::patch('/programs/{program}/status', [ProgramController::class, 'updateStatus'])->name('programs.status');
         Route::delete('/programs/{program}', [ProgramController::class, 'destroy'])->name('programs.destroy');
         Route::get('/programs/{program}/applicants', [ProgramSelectionController::class, 'index'])->name('programs.applicants.index');
+        Route::get('/programs/{program}/participants', [ProgramSelectionController::class, 'participants'])->name('programs.participants.index');
         Route::patch('/programs/{program}/applicants-bulk', [ProgramSelectionController::class, 'bulkDecide'])->name('programs.applicants.bulk');
         Route::patch('/programs/{program}/applicants/{application}', [ProgramSelectionController::class, 'decide'])->name('programs.applicants.decide');
         Route::post('/programs/{program}/invitations', [ProgramInvitationController::class, 'store'])->name('programs.invitations.store');

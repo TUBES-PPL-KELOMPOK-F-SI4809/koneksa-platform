@@ -10,6 +10,7 @@ use App\Models\PartnerProfile;
 use App\Models\Program;
 use App\Models\ProgramApplication;
 use App\Models\User;
+use App\Services\Program\ProgramParticipantService;
 use App\Services\Program\ProgramSelectionService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -21,71 +22,47 @@ use Inertia\Response;
 
 class ProgramSelectionController extends Controller
 {
+    public function __construct(
+        protected ProgramParticipantService $participantService
+    ) {}
+
     /**
-     * Tampilkan daftar pendaftar program beserta jenis peserta, status, persyaratan, dan kuota (FR-15.1, FR-15.2).
+     * Tampilkan halaman seleksi pendaftar & manajemen terpadu peserta program (FR-15, FR-27).
      */
     public function index(Request $request, Program $program): Response|JsonResponse
+    {
+        return $this->renderUnifiedManagement($request, $program, defaultView: 'selection');
+    }
+
+    /**
+     * Endpoint terpadu daftar peserta, agregasi kuota, & daftar hadir gabungan (FR-27.1, FR-27.2).
+     */
+    public function participants(Request $request, Program $program): Response|JsonResponse
+    {
+        return $this->renderUnifiedManagement($request, $program, defaultView: 'attendance');
+    }
+
+    private function renderUnifiedManagement(Request $request, Program $program, string $defaultView): Response|JsonResponse
     {
         Gate::authorize('view', $program);
 
         $search = trim((string) $request->query('search', ''));
         $participantType = (string) $request->query('participant_type', 'all');
+        $entryType = (string) $request->query('entry_type', 'all');
         $status = (string) $request->query('status', 'all');
+        $requestedView = (string) $request->query('view', $defaultView);
+        $activeView = in_array($requestedView, ['selection', 'attendance'], true) ? $requestedView : $defaultView;
 
-        $program->load('creator:id,name')->loadCount([
-            'applications',
-            'acceptedApplications as accepted_count',
-        ]);
+        $program->load('creator:id,name');
 
-        $applications = $program->applications()
-            ->with([
-                'business:id,user_id,business_category_id,name,district,subdistrict,contact_phone',
-                'business.category:id,name',
-                'business.user:id,name,email',
-                'business.verificationRequests' => fn ($query) => $query
-                    ->where('status', 'approved')
-                    ->latest('reviewed_at'),
-                'partnerProfile:id,user_id,organization_name,industry,contact_phone,website_url',
-                'partnerProfile.user:id,name,email',
-                'reviewer:id,name',
-            ])
-            ->when($participantType === 'umkm', fn (Builder $query) => $query->whereNotNull('business_id'))
-            ->when($participantType === 'mitra', fn (Builder $query) => $query->whereNotNull('partner_profile_id'))
-            ->when($status !== 'all' && in_array($status, ProgramApplication::STATUSES, true), function (Builder $query) use ($status): void {
-                $query->where('status', $status);
-            })
-            ->when($search !== '', function (Builder $query) use ($search): void {
-                $query->where(function (Builder $sub) use ($search): void {
-                    $sub->where('application_note', 'like', "%{$search}%")
-                        ->orWhereHas('business', function (Builder $businessQuery) use ($search): void {
-                            $businessQuery->where('name', 'like', "%{$search}%")
-                                ->orWhere('district', 'like', "%{$search}%")
-                                ->orWhereHas('user', fn (Builder $userQuery) => $userQuery->where('name', 'like', "%{$search}%"));
-                        })
-                        ->orWhereHas('partnerProfile', function (Builder $partnerQuery) use ($search): void {
-                            $partnerQuery->where('organization_name', 'like', "%{$search}%")
-                                ->orWhere('industry', 'like', "%{$search}%")
-                                ->orWhereHas('user', fn (Builder $userQuery) => $userQuery->where('name', 'like', "%{$search}%"));
-                        });
-                });
-            })
-            ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
-            ->orderByDesc('id')
-            ->paginate(12)
-            ->withQueryString()
-            ->through(fn (ProgramApplication $application): array => $this->serializeApplication($application));
-
-        $acceptedCount = (int) $program->accepted_count;
-        $summary = [
-            'total' => (int) $program->applications_count,
-            'pending' => $program->applications()->where('status', ProgramApplication::STATUS_PENDING)->count(),
-            'accepted' => $acceptedCount,
-            'rejected' => $program->applications()->where('status', ProgramApplication::STATUS_REJECTED)->count(),
-            'quota' => $program->quota,
-            'remaining_quota' => max(0, $program->quota - $acceptedCount),
-            'umkm_count' => $program->applications()->whereNotNull('business_id')->count(),
-            'mitra_count' => $program->applications()->whereNotNull('partner_profile_id')->count(),
-        ];
+        $summary = $this->participantService->summarizeQuota($program);
+        $applications = $this->participantService->paginateParticipants($program, [
+            'search' => $search,
+            'participant_type' => $participantType,
+            'entry_type' => $entryType,
+            'status' => $status,
+        ], perPage: 12);
+        $attendanceRoster = $this->participantService->unifiedAttendanceRoster($program);
 
         $payload = [
             'program' => [
@@ -96,8 +73,10 @@ class ProgramSelectionController extends Controller
                 'requirements' => $program->requirements,
                 'location' => $program->location,
                 'quota' => $program->quota,
-                'accepted_count' => $acceptedCount,
-                'remaining_quota' => max(0, $program->quota - $acceptedCount),
+                'accepted_count' => $summary['occupied_quota'],
+                'accepted_only_count' => $summary['accepted_only'],
+                'confirmed_count' => $summary['confirmed'],
+                'remaining_quota' => $summary['remaining_quota'],
                 'registration_opens_at' => $program->registration_opens_at?->toIso8601String(),
                 'registration_closes_at' => $program->registration_closes_at?->toIso8601String(),
                 'starts_at' => $program->starts_at?->toIso8601String(),
@@ -106,13 +85,17 @@ class ProgramSelectionController extends Controller
                 'creator_name' => $program->creator?->name,
             ],
             'applications' => $applications,
+            'attendanceRoster' => $attendanceRoster,
             'summary' => $summary,
             'inviteCandidates' => $this->inviteCandidatesFor($program),
             'filters' => [
                 'search' => $search,
                 'participant_type' => $participantType,
+                'entry_type' => $entryType,
                 'status' => $status,
+                'view' => $activeView,
             ],
+            'activeView' => $activeView,
             'status' => $request->session()->get('status'),
         ];
 
@@ -149,7 +132,8 @@ class ProgramSelectionController extends Controller
         if ($request->wantsJson()) {
             return response()->json([
                 'message' => $message,
-                'application' => $this->serializeApplication($updated),
+                'application' => $this->participantService->serializeParticipant($updated),
+                'summary' => $this->participantService->summarizeQuota($program),
             ]);
         }
 
@@ -182,48 +166,12 @@ class ProgramSelectionController extends Controller
             return response()->json([
                 'message' => $message,
                 'updated_count' => $updatedCount,
+                'summary' => $this->participantService->summarizeQuota($program),
             ]);
         }
 
         return to_route('pemda.programs.applicants.index', $program)
             ->with('status', $message);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function serializeApplication(ProgramApplication $application): array
-    {
-        $isUmkm = $application->business_id !== null;
-        $business = $application->business;
-        $partner = $application->partnerProfile;
-
-        return [
-            'id' => $application->id,
-            'program_id' => $application->program_id,
-            'participant_type' => $isUmkm ? 'umkm' : 'mitra',
-            'participant_type_label' => $isUmkm ? 'UMKM' : 'Mitra Industri',
-            'organization_name' => $isUmkm
-                ? ($business?->name ?? 'UMKM')
-                : ($partner?->organization_name ?? 'Mitra Industri'),
-            'sector_or_industry' => $isUmkm
-                ? ($business?->category?->name ?? 'Umum')
-                : ($partner?->industry ?? 'Industri'),
-            'location_or_website' => $isUmkm
-                ? trim(implode(', ', array_filter([$business?->subdistrict, $business?->district])))
-                : ($partner?->website_url ?? ''),
-            'contact_name' => $isUmkm ? $business?->user?->name : $partner?->user?->name,
-            'contact_email' => $isUmkm ? $business?->user?->email : $partner?->user?->email,
-            'contact_phone' => $isUmkm ? $business?->contact_phone : $partner?->contact_phone,
-            'is_verified' => $isUmkm ? ($business?->verificationRequests?->isNotEmpty() ?? false) : false,
-            'entry_type' => $application->entry_type,
-            'application_note' => $application->application_note,
-            'status' => $application->status,
-            'review_note' => $application->review_note,
-            'reviewer_name' => $application->reviewer?->name,
-            'reviewed_at' => $application->reviewed_at?->toIso8601String(),
-            'created_at' => $application->created_at?->toIso8601String(),
-        ];
     }
 
     /**

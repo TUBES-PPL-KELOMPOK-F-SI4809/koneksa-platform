@@ -8,6 +8,7 @@ use App\Http\Requests\Program\UpdateProgramStatusRequest;
 use App\Models\AuditLog;
 use App\Models\Program;
 use App\Services\AuditLogService;
+use App\Services\Program\ProgramParticipantService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -22,7 +23,8 @@ use Inertia\Response;
 class ProgramController extends Controller
 {
     public function __construct(
-        protected AuditLogService $auditLogService
+        protected AuditLogService $auditLogService,
+        protected ProgramParticipantService $participantService
     ) {}
 
     /**
@@ -61,8 +63,17 @@ class ProgramController extends Controller
             })
             ->orderByDesc('id')
             ->paginate(10)
-            ->withQueryString()
-            ->through(fn (Program $program): array => $this->serializeProgram($program));
+            ->withQueryString();
+
+        $quotasById = $programs->getCollection()
+            ->pluck('quota', 'id')
+            ->map(fn ($quota): int => (int) $quota)
+            ->all();
+        $quotaSummaries = $this->participantService->summarizeProgramsQuota($quotasById);
+
+        $programs->through(
+            fn (Program $program): array => $this->serializeProgram($program, $quotaSummaries[$program->id] ?? null)
+        );
 
         $summary = [
             'total' => Program::count(),
@@ -310,11 +321,12 @@ class ProgramController extends Controller
     }
 
     /**
+     * @param  array<string, mixed>|null  $quotaSummary
      * @return array<string, mixed>
      */
-    private function serializeProgram(Program $program): array
+    private function serializeProgram(Program $program, ?array $quotaSummary = null): array
     {
-        $acceptedCount = (int) ($program->accepted_count ?? 0);
+        $acceptedCount = (int) ($quotaSummary['occupied_quota'] ?? $program->accepted_count ?? 0);
 
         return [
             'id' => $program->id,
@@ -325,9 +337,12 @@ class ProgramController extends Controller
             'requirements' => $program->requirements,
             'location' => $program->location,
             'quota' => $program->quota,
-            'applications_count' => (int) ($program->applications_count ?? 0),
+            'applications_count' => (int) ($quotaSummary['registered'] ?? $program->applications_count ?? 0),
             'accepted_count' => $acceptedCount,
+            'accepted_only_count' => (int) ($quotaSummary['accepted_only'] ?? $acceptedCount),
+            'confirmed_count' => (int) ($quotaSummary['confirmed'] ?? 0),
             'remaining_quota' => max(0, $program->quota - $acceptedCount),
+            'quota_summary' => $quotaSummary,
             'registration_opens_at' => $program->registration_opens_at?->toIso8601String(),
             'registration_closes_at' => $program->registration_closes_at?->toIso8601String(),
             'starts_at' => $program->starts_at?->toIso8601String(),

@@ -9,7 +9,9 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
+import ProgramQuotaProgressWidget from '@/Components/ProgramQuotaProgressWidget.vue';
 import InviteVipModal from './Partials/InviteVipModal.vue';
+import UnifiedAttendanceTable from './Partials/UnifiedAttendanceTable.vue';
 
 const props = defineProps({
     program: {
@@ -19,6 +21,10 @@ const props = defineProps({
     applications: {
         type: Object,
         required: true,
+    },
+    attendanceRoster: {
+        type: Array,
+        default: () => [],
     },
     summary: {
         type: Object,
@@ -32,6 +38,10 @@ const props = defineProps({
         type: Object,
         required: true,
     },
+    activeView: {
+        type: String,
+        default: 'selection',
+    },
     status: {
         type: String,
         default: null,
@@ -40,7 +50,9 @@ const props = defineProps({
 
 const search = ref(props.filters.search ?? '');
 const participantType = ref(props.filters.participant_type ?? 'all');
+const entryType = ref(props.filters.entry_type ?? 'all');
 const statusFilter = ref(props.filters.status ?? 'all');
+const currentView = ref(props.activeView ?? 'selection');
 const expandedId = ref(null);
 const feedbackVisible = ref(true);
 
@@ -81,6 +93,7 @@ const hasActiveFilters = computed(
     () =>
         search.value.trim() !== '' ||
         participantType.value !== 'all' ||
+        entryType.value !== 'all' ||
         statusFilter.value !== 'all',
 );
 
@@ -140,14 +153,6 @@ const targetLabel = computed(() => {
     return 'UMKM';
 });
 
-const quotaPercent = computed(() => {
-    if (!props.summary.quota || props.summary.quota <= 0) {
-        return 0;
-    }
-
-    return Math.min(100, Math.round((props.summary.accepted / props.summary.quota) * 100));
-});
-
 function statusBadge(appStatus) {
     const map = {
         pending: { label: 'Menunggu Seleksi', tone: 'warning' },
@@ -180,7 +185,9 @@ function applyFilters() {
         {
             search: search.value || undefined,
             participant_type: participantType.value !== 'all' ? participantType.value : undefined,
+            entry_type: entryType.value !== 'all' ? entryType.value : undefined,
             status: statusFilter.value !== 'all' ? statusFilter.value : undefined,
+            view: currentView.value !== 'selection' ? currentView.value : undefined,
         },
         { preserveState: true, preserveScroll: true, replace: true },
     );
@@ -189,8 +196,13 @@ function applyFilters() {
 function resetFilters() {
     search.value = '';
     participantType.value = 'all';
+    entryType.value = 'all';
     statusFilter.value = 'all';
-    router.get(route('pemda.programs.applicants.index', props.program.id), {}, { preserveScroll: true, replace: true });
+    router.get(
+        route('pemda.programs.applicants.index', props.program.id),
+        { view: currentView.value !== 'selection' ? currentView.value : undefined },
+        { preserveScroll: true, replace: true },
+    );
 }
 
 function toggleDetail(id) {
@@ -239,7 +251,17 @@ watch(
     (value) => {
         search.value = value.search ?? '';
         participantType.value = value.participant_type ?? 'all';
+        entryType.value = value.entry_type ?? 'all';
         statusFilter.value = value.status ?? 'all';
+    },
+);
+
+watch(
+    () => props.activeView,
+    (value) => {
+        if (value) {
+            currentView.value = value;
+        }
     },
 );
 </script>
@@ -297,7 +319,7 @@ watch(
             <!-- Program Context & Requirements Bento Card -->
             <section class="mb-6 rounded-2xl border border-hairline bg-white p-5 shadow-xs">
                 <div class="grid gap-5 lg:grid-cols-12">
-                    <div class="lg:col-span-8">
+                    <div class="lg:col-span-7">
                         <div class="flex flex-wrap items-center gap-2">
                             <StatusBadge tone="primary">{{ program.category || 'Umum' }}</StatusBadge>
                             <StatusBadge tone="secondary">Sasaran: {{ targetLabel }}</StatusBadge>
@@ -311,69 +333,106 @@ watch(
                         </p>
                     </div>
 
-                    <div class="rounded-xl border border-hairline bg-canvas p-4 lg:col-span-4">
-                        <div class="flex items-center justify-between text-xs">
-                            <span class="font-semibold text-ink">Keterisian Kuota</span>
-                            <span class="font-mono font-semibold text-ink tabular-nums">
-                                {{ summary.accepted }} / {{ summary.quota }}
-                            </span>
-                        </div>
-                        <div class="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-white ring-1 ring-inset ring-hairline">
-                            <div
-                                class="h-full rounded-full transition-all"
-                                :class="isQuotaFull ? 'bg-danger' : 'bg-gradient-to-r from-success to-secondary-500'"
-                                :style="{ width: `${quotaPercent}%` }"
-                            ></div>
-                        </div>
-                        <p class="mt-2 text-xs text-ink-secondary">
-                            Tersisa <strong class="text-ink">{{ summary.remaining_quota }}</strong> dari {{ summary.quota }} kursi.
-                        </p>
-                        <p class="mt-1 text-xs text-ink-muted">
-                            Pelaksanaan: {{ formatWib(program.starts_at) }}
-                        </p>
+                    <div class="lg:col-span-5">
+                        <ProgramQuotaProgressWidget :summary="summary" :program="program" />
                     </div>
                 </div>
             </section>
 
             <!-- Row 1: 4 Bento KPI Cards -->
-            <section aria-label="Ringkasan pendaftar program" class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <section aria-label="Ringkasan peserta dan kuota program" class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard
-                    label="Total pendaftar"
-                    :value="String(summary.total)"
-                    :badge="`${summary.umkm_count} UMKM · ${summary.mitra_count} Mitra`"
-                    delta="Seluruh pengajuan &amp; undangan"
+                    label="Total terdaftar"
+                    :value="String(summary.registered ?? summary.total)"
+                    :badge="`${summary.application_registered ?? 0} Umum · ${summary.vip_invited ?? 0} VIP`"
+                    :delta="`${summary.umkm_count} UMKM · ${summary.mitra_count} Mitra`"
                     tone="primary"
                 />
                 <StatCard
-                    label="Menunggu seleksi"
-                    :value="String(summary.pending)"
-                    badge="Perlu keputusan"
-                    delta="Belum diterima atau ditolak"
-                    tone="warning"
+                    label="Diterima (seleksi)"
+                    :value="String(summary.accepted_only ?? summary.accepted)"
+                    badge="Pendaftaran umum"
+                    :delta="`${summary.pending} menunggu keputusan`"
+                    tone="success"
                 />
                 <StatCard
-                    label="Diterima / terkonfirmasi"
-                    :value="String(summary.accepted)"
-                    :badge="`Maks ${summary.quota}`"
-                    delta="Mengisi kuota kegiatan"
-                    tone="success"
+                    label="Terkonfirmasi (VIP)"
+                    :value="String(summary.confirmed ?? 0)"
+                    badge="Undangan VIP"
+                    delta="Kehadiran terkonfirmasi peserta"
+                    tone="secondary"
                 />
                 <StatCard
                     label="Sisa kuota"
                     :value="String(summary.remaining_quota)"
-                    :badge="isQuotaFull ? 'Penuh' : 'Tersedia'"
-                    :delta="`${summary.rejected} pendaftar ditolak`"
-                    :tone="isQuotaFull ? 'danger' : 'secondary'"
+                    :badge="`${summary.occupied_quota ?? summary.accepted} / ${summary.quota} Terisi`"
+                    :delta="`${summary.rejected} ditolak`"
+                    :tone="isQuotaFull ? 'danger' : 'warning'"
                 />
             </section>
 
-            <!-- Applicant Table / List with Progressive Disclosure -->
+            <!-- Unified Participant & Attendance Management Card -->
             <section class="overflow-hidden rounded-2xl border border-hairline bg-white shadow-xs">
+                <!-- View Mode Tabs -->
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-canvas/50 px-5 py-3">
+                    <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Tampilan manajemen peserta">
+                        <button
+                            type="button"
+                            role="tab"
+                            :aria-selected="currentView === 'selection'"
+                            class="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition"
+                            :class="currentView === 'selection'
+                                ? 'bg-primary-600 text-white shadow-xs'
+                                : 'bg-white text-ink-secondary ring-1 ring-inset ring-hairline hover:text-ink'"
+                            @click="currentView = 'selection'"
+                        >
+                            <span>Semua Peserta &amp; Seleksi</span>
+                            <span
+                                class="rounded-full px-2 py-0.5 font-mono text-xs tabular-nums"
+                                :class="currentView === 'selection' ? 'bg-white/20 text-white' : 'bg-canvas text-ink'"
+                            >
+                                {{ summary.registered ?? summary.total }}
+                            </span>
+                        </button>
+
+                        <button
+                            type="button"
+                            role="tab"
+                            :aria-selected="currentView === 'attendance'"
+                            class="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition"
+                            :class="currentView === 'attendance'
+                                ? 'bg-primary-600 text-white shadow-xs'
+                                : 'bg-white text-ink-secondary ring-1 ring-inset ring-hairline hover:text-ink'"
+                            @click="currentView = 'attendance'"
+                        >
+                            <span>Daftar Hadir Gabungan</span>
+                            <span
+                                class="rounded-full px-2 py-0.5 font-mono text-xs tabular-nums"
+                                :class="currentView === 'attendance' ? 'bg-white/20 text-white' : 'bg-canvas text-ink'"
+                            >
+                                {{ attendanceRoster.length }}
+                            </span>
+                        </button>
+                    </div>
+
+                    <p class="text-xs text-ink-secondary">
+                        Kursi terisi: <strong class="font-mono text-ink tabular-nums">{{ summary.occupied_quota ?? summary.accepted }} / {{ summary.quota }}</strong>
+                    </p>
+                </div>
+
+                <UnifiedAttendanceTable
+                    v-if="currentView === 'attendance'"
+                    :roster="attendanceRoster"
+                    :quota="summary.quota"
+                    @inspect-all="currentView = 'selection'"
+                />
+
+                <template v-else>
                 <div class="flex flex-col gap-4 border-b border-hairline p-5">
                     <div>
-                        <h2 class="text-base font-semibold text-ink">Daftar Pendaftar Program</h2>
+                        <h2 class="text-base font-semibold text-ink">Daftar Pendaftar &amp; Undangan Program</h2>
                         <p class="mt-1 text-sm text-ink-secondary">
-                            Pilih Terima atau Tolak untuk melakukan seleksi. Klik Rincian untuk melihat catatan pendaftar dan kontak.
+                            Kelola peserta dari pendaftaran umum maupun undangan VIP. Pilih Terima atau Tolak sesuai persyaratan dan sisa kuota.
                         </p>
                     </div>
 
@@ -387,6 +446,19 @@ watch(
                                 placeholder="Cari nama usaha, mitra, atau catatan…"
                                 class="h-11 w-full rounded-full border-hairline bg-canvas px-4 text-sm focus:border-primary-500 focus:bg-white focus:ring-primary-500"
                             />
+                        </label>
+
+                        <label>
+                            <span class="sr-only">Filter jalur peserta</span>
+                            <select
+                                v-model="entryType"
+                                class="h-11 rounded-xl border-hairline text-sm focus:border-primary-500 focus:ring-primary-500"
+                                @change="applyFilters"
+                            >
+                                <option value="all">Semua jalur masuk</option>
+                                <option value="application">Pendaftaran Umum</option>
+                                <option value="vip_invitation">Undangan VIP</option>
+                            </select>
                         </label>
 
                         <label>
@@ -411,8 +483,9 @@ watch(
                             >
                                 <option value="all">Semua status</option>
                                 <option value="pending">Menunggu Seleksi</option>
-                                <option value="accepted">Diterima</option>
-                                <option value="confirmed">Terkonfirmasi Hadir</option>
+                                <option value="attending">Siap Hadir (Diterima &amp; VIP)</option>
+                                <option value="accepted">Diterima (Seleksi)</option>
+                                <option value="confirmed">Terkonfirmasi Hadir (VIP)</option>
                                 <option value="rejected">Ditolak</option>
                             </select>
                         </label>
@@ -615,6 +688,7 @@ watch(
                     </Link>
                     <span v-else class="px-3 py-2.5 text-ink-muted">Berikutnya →</span>
                 </nav>
+                </template>
             </section>
         </PemdaLayout>
 
