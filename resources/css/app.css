@@ -2,41 +2,180 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-    :root {
-        --color-surface-white: #FFFFFF;
-        --color-surface-canvas: #F4F6F9;
-        --color-surface-muted: #F1F5F9;
-        --color-border-hairline: #E2E8F0;
-        --color-border-strong: #CBD5E1;
-        --color-ink-primary: #0F172A;
-        --color-ink-hover: #1E293B;
-        --color-ink-deep: #020617;
-        --color-ink-secondary: #475569;
-        --color-ink-muted: #64748B;
-        --color-accent-blue: #0070F3;
-        --color-accent-blue-light: #EFF6FF;
-        --sidebar: #FFFFFF;
-        --sidebar-foreground: #0F172A;
-        --sidebar-primary: #4F46E5;
-        --sidebar-primary-foreground: #FFFFFF;
-        --sidebar-accent: #EEF2FF;
-        --sidebar-accent-foreground: #4338CA;
-        --sidebar-border: #E2E8F0;
-        --sidebar-ring: #6366F1;
-    }
+:root {
+    --font-inter: 'Inter';
+    --font-jetbrains-mono: 'JetBrains Mono';
+    --font-bricolage: 'Bricolage Grotesque';
+    --font-figtree: 'Figtree';
+    --background: #f2f6fa;
+    --foreground: #2a3547;
+    --card: #ffffff;
+    --card-foreground: #2a3547;
+    --popover: #ffffff;
+    --popover-foreground: #2a3547;
 
+    --primary: #00a1ff;
+    --primary-emphasis: #0088db;
+    --primary-foreground: #ffffff;
+    --lightprimary: #e5f5ff;
+
+    --secondary: #8965e5;
+    --secondary-foreground: #ffffff;
+    --lightsecondary: #f1ebff;
+
+    --success: #00ceb6;
+    --success-emphasis: #00a796;
+    --lightsuccess: #e3fbf8;
+    --warning: #ffb900;
+    --warning-emphasis: #c98f00;
+    --lightwarning: #fff6df;
+    --error: #ff6692;
+    --error-emphasis: #e5487a;
+    --lighterror: #ffecf2;
+    --info: #46caeb;
+    --info-emphasis: #1aa3c6;
+    --lightinfo: #e5f8fd;
+
+    --muted: #eff4fa;
+    --muted-foreground: #5a6a85;
+    --subtle: #7c8fac;
+    --accent: #e5f5ff;
+    --accent-foreground: #00a1ff;
+    --destructive: #ff6692;
+    --destructive-foreground: #ffffff;
+    --border: #e0e6eb;
+    --input: #dfe5ef;
+    --ring: #00a1ff;
+
+    --chart-1: #00a1ff;
+    --chart-2: #8965e5;
+    --chart-3: #00ceb6;
+    --chart-4: #ffb900;
+    --chart-5: #ff6692;
+    --chart-6: #46caeb;
+
+    --sidebar: #ffffff;
+    --sidebar-foreground: #2a3547;
+    --sidebar-primary: #00a1ff;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #e5f5ff;
+    --sidebar-accent-foreground: #00a1ff;
+    --sidebar-border: #e0e6eb;
+    --sidebar-ring: #00a1ff;
+
+    /* Halaman publik: teks biru yang lolos kontras AA dan aksen pastel. */
+    --brand-ink: #006aab;
+    --pop-yellow: #ffd66b;
+    --pop-lilac: #e7deff;
+    --pop-lime: #def6ac;
+    --pop-sky: #ceeeff;
+    --pop-ink: #1a1412;
+
+    --radius: 0.75rem;
+    --shadow-card: 0 1px 4px 0 rgb(133 146 173 / 0.2);
+    --shadow-raised: 0 12px 30px -2px rgb(58 75 116 / 0.14);
+}
+
+.dark {
+    --background: #111c2d;
+    --foreground: #e3e9f2;
+    --card: #1a2537;
+    --card-foreground: #e3e9f2;
+    --popover: #1a2537;
+    --popover-foreground: #e3e9f2;
+    --primary: #1aabff;
+    --primary-emphasis: #4dbcff;
+    --lightprimary: rgb(0 161 255 / 0.16);
+    --secondary: #9d7ff0;
+    --lightsecondary: rgb(137 101 229 / 0.18);
+    --success: #1fd8c2;
+    --success-emphasis: #4ee3d1;
+    --lightsuccess: rgb(0 206 182 / 0.16);
+    --warning: #ffc533;
+    --warning-emphasis: #ffd666;
+    --lightwarning: rgb(255 185 0 / 0.16);
+    --error: #ff7aa1;
+    --error-emphasis: #ff9ab8;
+    --lighterror: rgb(255 102 146 / 0.16);
+    --info: #5fd3f0;
+    --info-emphasis: #8be0f5;
+    --lightinfo: rgb(70 202 235 / 0.16);
+    --muted: #223047;
+    --muted-foreground: #a4b2c8;
+    --subtle: #8394b0;
+    --accent: rgb(0 161 255 / 0.16);
+    --accent-foreground: #4dbcff;
+    --border: #2a3851;
+    --input: #33435f;
+    --ring: #1aabff;
+    --sidebar: #1a2537;
+    --sidebar-foreground: #e3e9f2;
+    --sidebar-accent: rgb(0 161 255 / 0.16);
+    --sidebar-accent-foreground: #4dbcff;
+    --sidebar-border: #2a3851;
+    --brand-ink: #7ccfff;
+    /* Aksen tetap cerah seperti stabilo; teks di atasnya memakai --pop-ink yang gelap. */
+    --pop-yellow: #f2c94c;
+    --pop-lilac: #c4b2ff;
+    --pop-lime: #c5e384;
+    --pop-sky: #98d4ff;
+    --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.03);
+    --shadow-raised: 0 12px 30px -2px rgb(0 0 0 / 0.45);
+}
+
+/*
+ * Permukaan hangat khusus landing, header, dan footer publik. Dashboard tidak memakai kelas ini.
+ */
+.public-surface {
+    --background: #faf7f2;
+    --foreground: #1a1412;
+    --card: #ffffff;
+    --muted: #f3eee7;
+    --muted-foreground: #5b524d;
+    --subtle: #6f655f;
+    --border: #e8e1d7;
+    color: var(--foreground);
+    font-family: var(--font-figtree), var(--font-inter), sans-serif;
+}
+
+.dark .public-surface {
+    --background: #12100e;
+    --foreground: #f6f1ea;
+    --card: #1d1a17;
+    --muted: #2a2521;
+    --muted-foreground: #c9bfb6;
+    --subtle: #aaa097;
+    --border: #3b342f;
+}
+
+/* Latar di belakang header melayang ikut hangat saat landing ditampilkan. */
+body:has([data-landing]) {
+    background-color: #faf7f2;
+}
+
+.dark body:has([data-landing]) {
+    background-color: #12100e;
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
     html {
         scroll-behavior: smooth;
-        background-color: #F4F6F9;
-        color: #0F172A;
+        -webkit-tap-highlight-color: transparent;
+    }
+    body {
+        @apply bg-canvas font-sans text-ink antialiased;
+    }
+    ::selection {
+        background: var(--lightprimary);
     }
 
     @media (prefers-reduced-motion: reduce) {
         html {
             scroll-behavior: auto;
         }
-
         *,
         *::before,
         *::after {
@@ -48,20 +187,19 @@
 }
 
 @layer utilities {
-    .landing-root {
-        font-family: 'Figtree', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        font-size: 16px;
-        line-height: 1.7;
+    /* Ruang aman untuk navigasi bawah di perangkat ber-notch. */
+    .pb-safe {
+        padding-bottom: env(safe-area-inset-bottom);
     }
-
-    .landing-root h1,
-    .landing-root h2,
-    .landing-root h3,
-    .landing-root h4,
+    .scrollbar-none {
+        scrollbar-width: none;
+    }
+    .scrollbar-none::-webkit-scrollbar {
+        display: none;
+    }
     .font-landing-heading {
-        font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif;
+        font-family: var(--font-bricolage), var(--font-figtree), sans-serif;
     }
-
     .font-landing-display {
         font-family: 'Instrument Serif', Georgia, serif;
         font-style: italic;
@@ -69,43 +207,49 @@
         line-height: 1;
         letter-spacing: 0em;
     }
-
     .font-landing-note {
-        font-family: 'DM Mono', 'JetBrains Mono', ui-monospace, monospace;
+        font-family: 'DM Mono', var(--font-jetbrains-mono), ui-monospace, monospace;
     }
+}
 
-    .rounded-card {
-        border-radius: 1.25rem;
+.core-dialog:not([open]) {
+    display: none;
+}
+.core-dialog::backdrop {
+    background: rgb(11 18 32 / 0.45);
+}
+
+/* Tailwind v4 keeps explicit line-height across responsive font-size utilities. */
+@layer utilities {
+    .leading-\[1\.15\] {
+        --tw-leading: 1.15;
+        line-height: 1.15;
     }
+}
 
-    .rounded-panel {
-        border-radius: 0.75rem;
+@layer utilities {
+    .leading-none {
+        --tw-leading: 1;
+        line-height: 1;
     }
-
-    .bg-grid-koneksa {
-        background-image: radial-gradient(circle, rgba(15, 23, 42, 0.08) 1px, transparent 1px);
-        background-size: 20px 20px;
+    .leading-tight {
+        --tw-leading: 1.25;
+        line-height: 1.25;
     }
-
-    .marquee-mask-x {
-        -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
-        mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+    .leading-snug {
+        --tw-leading: 1.375;
+        line-height: 1.375;
     }
-
-    @keyframes koneksa-marquee {
-        from {
-            transform: translateX(0);
-        }
-        to {
-            transform: translateX(-50%);
-        }
+    .leading-normal {
+        --tw-leading: 1.5;
+        line-height: 1.5;
     }
-
-    .animate-koneksa-marquee {
-        animation: koneksa-marquee 36s linear infinite;
+    .leading-relaxed {
+        --tw-leading: 1.625;
+        line-height: 1.625;
     }
-
-    .animate-koneksa-marquee:hover {
-        animation-play-state: paused;
+    .leading-loose {
+        --tw-leading: 2;
+        line-height: 2;
     }
 }

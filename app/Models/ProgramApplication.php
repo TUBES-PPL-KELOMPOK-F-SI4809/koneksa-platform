@@ -25,6 +25,11 @@ class ProgramApplication extends Model
         self::STATUS_CONFIRMED,
     ];
 
+    public const OCCUPIED_STATUSES = [
+        self::STATUS_ACCEPTED,
+        self::STATUS_CONFIRMED,
+    ];
+
     public const ENTRY_APPLICATION = 'application';
 
     public const ENTRY_VIP_INVITATION = 'vip_invitation';

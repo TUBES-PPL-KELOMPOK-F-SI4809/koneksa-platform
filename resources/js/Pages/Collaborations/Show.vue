@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import PageHeader from '@/Components/PageHeader.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -57,284 +58,193 @@ function submitEdit() {
 }
 
 const formattedPeriod = computed(() => {
-    if (!props.collaboration.period_start || !props.collaboration.period_end) {
-        return '-';
-    }
-
+    if (!props.collaboration.period_start || !props.collaboration.period_end) return '-';
     const options = { day: 'numeric', month: 'long', year: 'numeric' };
     const start = new Date(props.collaboration.period_start).toLocaleDateString('id-ID', options);
     const end = new Date(props.collaboration.period_end).toLocaleDateString('id-ID', options);
-
     return `${start} – ${end}`;
 });
 
 const durationInMonths = computed(() => {
-    if (!props.collaboration.period_start || !props.collaboration.period_end) {
-        return null;
-    }
-
+    if (!props.collaboration.period_start || !props.collaboration.period_end) return null;
     const start = new Date(props.collaboration.period_start);
     const end = new Date(props.collaboration.period_end);
-    const diffTime = Math.abs(end - start);
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const diffDays = Math.ceil(Math.abs(end - start) / (1000 * 60 * 60 * 24));
     const months = Math.round(diffDays / 30);
-
     return months > 0 ? `${months} Bulan (${diffDays} Hari)` : `${diffDays} Hari`;
 });
 </script>
 
 <template>
-    <Head :title="`Detail Kesepakatan Kemitraan: ${collaboration.proposal?.title || 'Kolaborasi'}`" />
-
     <AuthenticatedLayout>
-        <template #header>
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div class="space-y-1">
-                    <div class="flex items-center gap-2 text-xs text-ink-secondary">
-                        <Link :href="route('proposals.index')" class="hover:text-primary-600 transition">
-                            Proposal Kolaborasi
-                        </Link>
-                        <span>/</span>
-                        <span class="font-medium text-ink">Detail Kesepakatan</span>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2.5">
-                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-ink">
-                            {{ collaboration.proposal?.title || 'Kesepakatan Kemitraan' }}
-                        </h1>
-                        <StatusBadge :tone="collaboration.status_tone" dot size="sm">
-                            {{ collaboration.status_label }}
-                        </StatusBadge>
-                        <span
-                            v-if="collaboration.cooperation_type"
-                            class="rounded-full bg-primary-50 px-2.5 py-0.5 text-xs font-medium text-primary-700"
-                        >
-                            {{ collaboration.cooperation_type.name }}
-                        </span>
-                    </div>
-                </div>
+        <Head :title="`Detail Kesepakatan Kemitraan: ${collaboration.proposal?.title || 'Kolaborasi'}`" />
 
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <button
-                        v-if="can_update"
-                        type="button"
-                        class="inline-flex h-9 items-center rounded-lg border border-primary-200 bg-primary-50 px-3 text-xs font-semibold text-primary-700 hover:bg-primary-100 transition"
-                        @click="openEditModal"
-                    >
+        <div class="space-y-6">
+            <PageHeader
+                badge="FR-24 · Dokumen Kesepakatan"
+                :title="collaboration.proposal?.title || 'Kesepakatan Kemitraan'"
+                subtitle="Rincian klausul kesepakatan, durasi periode kemitraan, dan target capaian KPI kedua pihak."
+            >
+                <template #actions>
+                    <PrimaryButton v-if="can_update" type="button" @click="openEditModal">
                         Edit Kesepakatan
-                    </button>
+                    </PrimaryButton>
                     <Link v-if="collaboration.proposal" :href="route('partnerships.updates.index', collaboration.proposal.id)">
-                        <SecondaryButton class="h-9 text-xs">
-                            Linimasa Progres
-                        </SecondaryButton>
+                        <SecondaryButton>Linimasa Progres</SecondaryButton>
                     </Link>
                     <Link :href="route('partnerships.index')">
-                        <SecondaryButton class="h-9 text-xs">
-                            Status Kemitraan
-                        </SecondaryButton>
+                        <SecondaryButton>Status Kemitraan</SecondaryButton>
                     </Link>
                     <Link :href="route('proposals.index')">
-                        <SecondaryButton class="h-9 text-xs">
-                            ← Kembali ke Proposal
-                        </SecondaryButton>
+                        <SecondaryButton>← Proposal</SecondaryButton>
                     </Link>
-                </div>
+                </template>
+            </PageHeader>
+
+            <div class="flex flex-wrap items-center gap-2 rounded-2xl border border-primary/30 bg-lightprimary p-4 text-xs text-ink">
+                <StatusBadge :tone="collaboration.status_tone" dot size="sm">
+                    {{ collaboration.status_label }}
+                </StatusBadge>
+                <span
+                    v-if="collaboration.cooperation_type"
+                    class="rounded-full bg-card px-3 py-0.5 font-semibold text-primary"
+                >
+                    {{ collaboration.cooperation_type.name }}
+                </span>
+                <span class="text-ink-muted">
+                    Dokumen digital resmi ini memuat klausul dan indikator keberhasilan kemitraan UMKM &amp; Mitra Industri.
+                </span>
             </div>
-        </template>
 
-        <div class="py-6 sm:py-8">
-            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
-
-                <!-- Alert info kemitraan resmi -->
-                <div class="rounded-xl border border-primary-200 bg-primary-50/60 p-4 sm:p-5 text-xs text-primary-900 flex items-start gap-3">
-                    <span class="text-base select-none">🤝</span>
-                    <div>
-                        <p class="font-semibold text-primary-950">
-                            Kesepakatan Resmi Kemitraan Bisnis (FR-24)
-                        </p>
-                        <p class="mt-0.5 text-primary-800">
-                            Dokumen digital ini memuat klausul kesepakatan, durasi periode kemitraan, serta target capaian KPI yang telah disepakati bersama antara pihak UMKM dan Mitra Industri.
-                        </p>
-                    </div>
-                </div>
-
-                <!-- Bento Grid Layout -->
-                <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-
-                    <!-- Kolom Kiri & Tengah: Klausul Kesepakatan & Target KPI (2 Kolom) -->
-                    <div class="space-y-6 lg:col-span-2">
-
-                        <!-- Kartu Ringkasan Klausul / Kesepakatan -->
-                        <div class="rounded-2xl border border-hairline bg-white p-5 sm:p-6 shadow-xs space-y-4">
-                            <div class="flex items-center justify-between border-b border-hairline pb-3">
-                                <div class="flex items-center gap-2">
-                                    <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 font-bold text-sm">
-                                        📜
-                                    </div>
-                                    <div>
-                                        <h2 class="text-sm font-semibold text-ink">
-                                            Klausul & Ringkasan Kesepakatan
-                                        </h2>
-                                        <p class="text-[11px] text-ink-secondary">
-                                            Ketentuan umum, bentuk pembagian kerja, dan kesepakatan operasional
-                                        </p>
-                                    </div>
-                                </div>
-                                <span class="text-[11px] font-medium text-ink-muted">FR-24.1</span>
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <div class="space-y-6 lg:col-span-2">
+                    <section class="space-y-4 rounded-2xl border border-hairline bg-card p-6 shadow-card">
+                        <div class="flex items-center justify-between border-b border-hairline pb-3">
+                            <div>
+                                <h2 class="text-sm font-bold text-ink">Klausul &amp; Ringkasan Kesepakatan</h2>
+                                <p class="text-[11px] text-ink-muted">
+                                    Ketentuan umum, bentuk pembagian kerja, dan kesepakatan operasional
+                                </p>
                             </div>
-
-                            <div class="prose prose-sm max-w-none text-xs sm:text-sm text-ink-secondary leading-relaxed whitespace-pre-line bg-canvas/50 rounded-xl p-4 border border-hairline">
-                                {{ collaboration.agreement_summary }}
-                            </div>
+                            <span class="rounded-full bg-lightsuccess px-2.5 py-0.5 text-[11px] font-semibold text-success-emphasis">
+                                FR-24.1
+                            </span>
                         </div>
 
-                        <!-- Kartu Target Kolaborasi & Indikator Capaian KPI -->
-                        <div class="rounded-2xl border border-hairline bg-white p-5 sm:p-6 shadow-xs space-y-4">
-                            <div class="flex items-center justify-between border-b border-hairline pb-3">
-                                <div class="flex items-center gap-2">
-                                    <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600 font-bold text-sm">
-                                        🎯
-                                    </div>
-                                    <div>
-                                        <h2 class="text-sm font-semibold text-ink">
-                                            Target Kolaborasi & Indikator KPI
-                                        </h2>
-                                        <p class="text-[11px] text-ink-secondary">
-                                            Sasaran kuantitatif maupun kualitatif yang menjadi tolak ukur keberhasilan
-                                        </p>
-                                    </div>
-                                </div>
-                                <span class="text-[11px] font-medium text-cyan-700 bg-cyan-50 px-2 py-0.5 rounded-md font-mono">
-                                    KPI Target
+                        <div class="whitespace-pre-line rounded-xl border border-hairline bg-canvas p-4 text-xs leading-relaxed text-ink-secondary sm:text-sm">
+                            {{ collaboration.agreement_summary }}
+                        </div>
+                    </section>
+
+                    <section class="space-y-4 rounded-2xl border border-hairline bg-card p-6 shadow-card">
+                        <div class="flex items-center justify-between border-b border-hairline pb-3">
+                            <div>
+                                <h2 class="text-sm font-bold text-ink">Target Kolaborasi &amp; Indikator KPI</h2>
+                                <p class="text-[11px] text-ink-muted">
+                                    Sasaran kuantitatif maupun kualitatif yang menjadi tolok ukur keberhasilan
+                                </p>
+                            </div>
+                            <span class="rounded-full bg-lightinfo px-2.5 py-0.5 text-[11px] font-semibold text-info-emphasis">
+                                KPI Target
+                            </span>
+                        </div>
+
+                        <div class="whitespace-pre-line rounded-xl border border-info/30 bg-lightinfo/40 p-4 text-xs leading-relaxed text-ink sm:text-sm">
+                            {{ collaboration.target_kpi || collaboration.target_goals || 'Target kerja sama belum ditentukan.' }}
+                        </div>
+                    </section>
+
+                    <section v-if="collaboration.proposal" class="space-y-3 rounded-2xl border border-hairline bg-card p-6 shadow-card">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                            Referensi Proposal Asal (FR-12)
+                        </h3>
+                        <div class="space-y-2 rounded-xl border border-hairline bg-canvas p-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h4 class="text-sm font-semibold text-ink">{{ collaboration.proposal.title }}</h4>
+                                <span class="text-[11px] text-ink-muted">
+                                    Disetujui:
+                                    {{
+                                        collaboration.proposal.responded_at
+                                            ? new Date(collaboration.proposal.responded_at).toLocaleDateString('id-ID')
+                                            : '-'
+                                    }}
                                 </span>
                             </div>
+                            <p class="line-clamp-3 text-xs text-ink-muted">{{ collaboration.proposal.description }}</p>
+                        </div>
+                    </section>
+                </div>
 
-                            <div class="prose prose-sm max-w-none text-xs sm:text-sm text-ink-secondary leading-relaxed whitespace-pre-line bg-cyan-50/30 rounded-xl p-4 border border-cyan-100">
-                                {{ collaboration.target_kpi || collaboration.target_goals || 'Target kerja sama belum ditentukan.' }}
+                <div class="space-y-6">
+                    <section class="space-y-4 rounded-2xl border border-hairline bg-card p-6 shadow-card">
+                        <h2 class="text-sm font-bold text-ink">Periode &amp; Durasi Kerja Sama</h2>
+
+                        <div class="space-y-3">
+                            <div class="rounded-xl border border-hairline bg-canvas p-3">
+                                <span class="block text-[11px] font-medium text-ink-muted">Rentang Periode</span>
+                                <span class="mt-0.5 block text-xs font-semibold text-ink sm:text-sm">{{ formattedPeriod }}</span>
+                            </div>
+
+                            <div v-if="durationInMonths" class="rounded-xl border border-hairline bg-canvas p-3">
+                                <span class="block text-[11px] font-medium text-ink-muted">Estimasi Durasi</span>
+                                <span class="mt-0.5 block text-xs font-semibold text-primary sm:text-sm">{{ durationInMonths }}</span>
+                            </div>
+
+                            <div class="rounded-xl border border-hairline bg-canvas p-3">
+                                <span class="block text-[11px] font-medium text-ink-muted">Bentuk Kerja Sama</span>
+                                <span class="mt-0.5 block text-xs font-semibold text-ink sm:text-sm">
+                                    {{ collaboration.cooperation_type?.name || 'Kolaborasi Bisnis' }}
+                                </span>
                             </div>
                         </div>
+                    </section>
 
-                        <!-- Kartu Riwayat Proposal Asal -->
-                        <div
-                            v-if="collaboration.proposal"
-                            class="rounded-2xl border border-hairline bg-white p-5 sm:p-6 shadow-xs space-y-3"
-                        >
-                            <h3 class="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                                Referensi Proposal Asal (FR-12)
-                            </h3>
-                            <div class="rounded-xl border border-hairline bg-canvas/30 p-4 space-y-2">
-                                <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <h4 class="text-sm font-semibold text-ink">
-                                        {{ collaboration.proposal.title }}
-                                    </h4>
-                                    <span class="text-[11px] text-ink-muted">
-                                        Disetujui: {{ collaboration.proposal.responded_at ? new Date(collaboration.proposal.responded_at).toLocaleDateString('id-ID') : '-' }}
-                                    </span>
-                                </div>
-                                <p class="text-xs text-ink-secondary line-clamp-3">
-                                    {{ collaboration.proposal.description }}
+                    <section class="space-y-4 rounded-2xl border border-hairline bg-card p-6 shadow-card">
+                        <h2 class="text-sm font-bold text-ink">Pihak yang Terlibat</h2>
+
+                        <div class="space-y-3">
+                            <div class="space-y-1 rounded-xl border border-hairline bg-canvas p-3.5">
+                                <span class="inline-flex rounded-full bg-lightprimary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+                                    UMKM Daerah
+                                </span>
+                                <p class="pt-1 text-sm font-bold text-ink">{{ collaboration.business?.name || 'Usaha UMKM' }}</p>
+                                <p class="text-xs text-ink-muted">Kategori: {{ collaboration.business?.category_name || 'Umum' }}</p>
+                                <p v-if="collaboration.business?.district" class="text-xs text-ink-muted">
+                                    Wilayah: Kec. {{ collaboration.business.district }}
+                                </p>
+                                <p v-if="collaboration.business?.contact_phone" class="text-xs text-ink-muted">
+                                    Kontak: {{ collaboration.business.contact_phone }}
+                                </p>
+                            </div>
+
+                            <div class="space-y-1 rounded-xl border border-hairline bg-canvas p-3.5">
+                                <span class="inline-flex rounded-full bg-lightsecondary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-secondary">
+                                    Mitra Industri
+                                </span>
+                                <p class="pt-1 text-sm font-bold text-ink">
+                                    {{ collaboration.partner?.organization_name || 'Mitra Industri' }}
+                                </p>
+                                <p class="text-xs text-ink-muted">Sektor: {{ collaboration.partner?.industry || 'Industri' }}</p>
+                                <p v-if="collaboration.partner?.contact_phone" class="text-xs text-ink-muted">
+                                    Kontak: {{ collaboration.partner.contact_phone }}
                                 </p>
                             </div>
                         </div>
-                    </div>
-
-                    <!-- Kolom Kanan: Durasi & Pihak Terlibat (1 Kolom) -->
-                    <div class="space-y-6">
-
-                        <!-- Kartu Durasi & Periode Waktu -->
-                        <div class="rounded-2xl border border-hairline bg-white p-5 sm:p-6 shadow-xs space-y-4">
-                            <h2 class="text-sm font-semibold text-ink flex items-center gap-2">
-                                <span>🗓️</span> Periode & Durasi Kerja Sama
-                            </h2>
-
-                            <div class="space-y-3">
-                                <div class="rounded-xl border border-hairline bg-canvas p-3">
-                                    <span class="text-[11px] font-medium text-ink-muted block">Rentang Periode</span>
-                                    <span class="text-xs sm:text-sm font-semibold text-ink mt-0.5 block">
-                                        {{ formattedPeriod }}
-                                    </span>
-                                </div>
-
-                                <div v-if="durationInMonths" class="rounded-xl border border-hairline bg-canvas p-3">
-                                    <span class="text-[11px] font-medium text-ink-muted block">Estimasi Durasi</span>
-                                    <span class="text-xs sm:text-sm font-semibold text-primary-700 mt-0.5 block">
-                                        {{ durationInMonths }}
-                                    </span>
-                                </div>
-
-                                <div class="rounded-xl border border-hairline bg-canvas p-3">
-                                    <span class="text-[11px] font-medium text-ink-muted block">Bentuk Kerja Sama</span>
-                                    <span class="text-xs sm:text-sm font-semibold text-ink mt-0.5 block">
-                                        {{ collaboration.cooperation_type?.name || 'Kolaborasi Bisnis' }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Kartu Entitas Pihak Terlibat -->
-                        <div class="rounded-2xl border border-hairline bg-white p-5 sm:p-6 shadow-xs space-y-4">
-                            <h2 class="text-sm font-semibold text-ink flex items-center gap-2">
-                                <span>👥</span> Pihak yang Terlibat
-                            </h2>
-
-                            <div class="space-y-3">
-                                <!-- UMKM -->
-                                <div class="rounded-xl border border-hairline bg-canvas/60 p-3.5 space-y-1">
-                                    <div class="flex items-center justify-between">
-                                        <span class="text-[10px] font-bold uppercase tracking-wider text-primary-700 bg-primary-50 px-2 py-0.5 rounded">
-                                            UMKM Daerah
-                                        </span>
-                                    </div>
-                                    <p class="text-sm font-bold text-ink pt-1">
-                                        {{ collaboration.business?.name || 'Usaha UMKM' }}
-                                    </p>
-                                    <p class="text-xs text-ink-secondary">
-                                        Kategori: {{ collaboration.business?.category_name || 'Umum' }}
-                                    </p>
-                                    <p v-if="collaboration.business?.district" class="text-xs text-ink-muted">
-                                        Wilayah: Kec. {{ collaboration.business.district }}
-                                    </p>
-                                    <p v-if="collaboration.business?.contact_phone" class="text-xs text-ink-muted">
-                                        Kontak: {{ collaboration.business.contact_phone }}
-                                    </p>
-                                </div>
-
-                                <!-- Mitra Industri -->
-                                <div class="rounded-xl border border-hairline bg-canvas/60 p-3.5 space-y-1">
-                                    <div class="flex items-center justify-between">
-                                        <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-700 bg-cyan-50 px-2 py-0.5 rounded">
-                                            Mitra Industri
-                                        </span>
-                                    </div>
-                                    <p class="text-sm font-bold text-ink pt-1">
-                                        {{ collaboration.partner?.organization_name || 'Mitra Industri' }}
-                                    </p>
-                                    <p class="text-xs text-ink-secondary">
-                                        Sektor: {{ collaboration.partner?.industry || 'Industri' }}
-                                    </p>
-                                    <p v-if="collaboration.partner?.contact_phone" class="text-xs text-ink-muted">
-                                        Kontak: {{ collaboration.partner.contact_phone }}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-
+                    </section>
                 </div>
-
             </div>
         </div>
 
         <Modal :show="showEditModal" @close="showEditModal = false">
-            <form @submit.prevent="submitEdit" class="p-6 space-y-4">
-                <h2 class="text-base font-semibold text-ink">Perbarui Kesepakatan &amp; Target (FR-24)</h2>
+            <form class="space-y-4 p-6" @submit.prevent="submitEdit">
+                <h2 class="text-base font-bold text-ink">Perbarui Kesepakatan &amp; Target (FR-24)</h2>
 
                 <div class="space-y-1.5">
-                    <InputLabel for="edit-cooperation-type" value="Bentuk Kerja Sama" class="text-xs font-semibold" />
+                    <InputLabel for="edit-cooperation-type" value="Bentuk Kerja Sama" />
                     <select
                         id="edit-cooperation-type"
                         v-model="editForm.cooperation_type_id"
-                        class="w-full rounded-xl border border-hairline bg-canvas px-3 py-2 text-xs text-ink"
+                        class="h-10 w-full rounded-xl border border-hairline bg-canvas px-3 text-xs text-ink"
                     >
                         <option v-for="ct in cooperation_types" :key="ct.id" :value="ct.id">{{ ct.name }}</option>
                     </select>
@@ -342,27 +252,52 @@ const durationInMonths = computed(() => {
                 </div>
 
                 <div class="space-y-1.5">
-                    <InputLabel for="edit-summary" value="Ringkasan Klausul Kesepakatan *" class="text-xs font-semibold" />
-                    <textarea id="edit-summary" v-model="editForm.agreement_summary" rows="4" required class="w-full rounded-xl border border-hairline bg-canvas p-3 text-xs text-ink"></textarea>
+                    <InputLabel for="edit-summary" value="Ringkasan Klausul Kesepakatan *" />
+                    <textarea
+                        id="edit-summary"
+                        v-model="editForm.agreement_summary"
+                        rows="4"
+                        required
+                        class="w-full rounded-xl border border-hairline bg-canvas p-3 text-xs text-ink"
+                    ></textarea>
                     <InputError :message="editForm.errors.agreement_summary" />
                 </div>
 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div class="space-y-1.5">
-                        <InputLabel for="edit-period-start" value="Tanggal Mulai *" class="text-xs font-semibold" />
-                        <input id="edit-period-start" v-model="editForm.period_start" type="date" required class="w-full rounded-xl border border-hairline bg-canvas px-3 py-2 text-xs text-ink" />
+                        <InputLabel for="edit-period-start" value="Tanggal Mulai *" />
+                        <input
+                            id="edit-period-start"
+                            v-model="editForm.period_start"
+                            type="date"
+                            required
+                            class="h-10 w-full rounded-xl border border-hairline bg-canvas px-3 text-xs text-ink"
+                        />
                         <InputError :message="editForm.errors.period_start" />
                     </div>
                     <div class="space-y-1.5">
-                        <InputLabel for="edit-period-end" value="Tanggal Berakhir *" class="text-xs font-semibold" />
-                        <input id="edit-period-end" v-model="editForm.period_end" type="date" :min="editForm.period_start" required class="w-full rounded-xl border border-hairline bg-canvas px-3 py-2 text-xs text-ink" />
+                        <InputLabel for="edit-period-end" value="Tanggal Berakhir *" />
+                        <input
+                            id="edit-period-end"
+                            v-model="editForm.period_end"
+                            type="date"
+                            :min="editForm.period_start"
+                            required
+                            class="h-10 w-full rounded-xl border border-hairline bg-canvas px-3 text-xs text-ink"
+                        />
                         <InputError :message="editForm.errors.period_end" />
                     </div>
                 </div>
 
                 <div class="space-y-1.5">
-                    <InputLabel for="edit-target" value="Target Kolaborasi & KPI *" class="text-xs font-semibold" />
-                    <textarea id="edit-target" v-model="editForm.target_kpi" rows="3" required class="w-full rounded-xl border border-hairline bg-canvas p-3 text-xs text-ink"></textarea>
+                    <InputLabel for="edit-target" value="Target Kolaborasi & KPI *" />
+                    <textarea
+                        id="edit-target"
+                        v-model="editForm.target_kpi"
+                        rows="3"
+                        required
+                        class="w-full rounded-xl border border-hairline bg-canvas p-3 text-xs text-ink"
+                    ></textarea>
                     <InputError :message="editForm.errors.target_kpi" />
                 </div>
 
@@ -376,4 +311,3 @@ const durationInMonths = computed(() => {
         </Modal>
     </AuthenticatedLayout>
 </template>
-

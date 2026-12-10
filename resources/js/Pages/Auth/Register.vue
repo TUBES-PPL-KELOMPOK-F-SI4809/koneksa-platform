@@ -1,11 +1,13 @@
 <script setup>
+import { ref } from 'vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
 
+const showPassword = ref(false);
 const form = useForm({
     name: '',
     email: '',
@@ -14,118 +16,110 @@ const form = useForm({
     password_confirmation: '',
 });
 
-const submit = () => {
+function submit() {
     form.post(route('register'), {
         onFinish: () => form.reset('password', 'password_confirmation'),
     });
-};
+}
 </script>
 
 <template>
     <GuestLayout>
-        <Head title="Register" />
+        <Head title="Daftar Akun" />
 
-        <form @submit.prevent="submit">
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold tracking-tight text-ink">Buat Akun KONEKSA</h1>
+            <p class="mt-1 text-sm text-ink-muted">
+                Pilih peran UMKM atau Mitra Industri untuk mulai berkolaborasi.
+            </p>
+        </div>
+
+        <form class="space-y-4" @submit.prevent="submit">
             <div>
-                <InputLabel for="name" value="Name" />
-
-                <TextInput
-                    id="name"
-                    type="text"
-                    class="mt-1 block w-full"
-                    v-model="form.name"
-                    required
-                    autofocus
-                    autocomplete="name"
-                />
-
-                <InputError class="mt-2" :message="form.errors.name" />
-            </div>
-
-            <div class="mt-4">
-                <InputLabel for="email" value="Email" />
-
-                <TextInput
-                    id="email"
-                    type="email"
-                    class="mt-1 block w-full"
-                    v-model="form.email"
-                    required
-                    autocomplete="username"
-                />
-
-                <InputError class="mt-2" :message="form.errors.email" />
-            </div>
-
-            <!-- Pilihan Role (KSA-30) -->
-            <div class="mt-4">
-                <InputLabel for="role" value="Daftar Sebagai (Role)" />
-
-                <select
-                    id="role"
-                    v-model="form.role"
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                    required
-                >
+                <InputLabel value="Daftar Sebagai" />
+                <div class="mt-1.5 grid grid-cols-2 gap-2.5">
+                    <button
+                        v-for="opt in [
+                            { value: 'umkm', label: 'Pelaku UMKM' },
+                            { value: 'mitra', label: 'Mitra Industri' },
+                        ]"
+                        :key="opt.value"
+                        type="button"
+                        class="h-11 rounded-xl border text-sm font-semibold transition"
+                        :class="
+                            form.role === opt.value
+                                ? 'border-primary bg-lightprimary text-primary'
+                                : 'border-input bg-card text-ink-muted hover:text-ink'
+                        "
+                        @click="form.role = opt.value"
+                    >
+                        {{ opt.label }}
+                    </button>
+                </div>
+                <select id="role" v-model="form.role" class="sr-only" aria-hidden="true">
                     <option value="umkm">Pelaku UMKM</option>
                     <option value="mitra">Mitra Industri</option>
                 </select>
-
-                <InputError class="mt-2" :message="form.errors.role" />
+                <InputError class="mt-1.5" :message="form.errors.role" />
             </div>
 
-            <div class="mt-4">
+            <div>
+                <InputLabel for="name" value="Nama Lengkap" />
+                <TextInput id="name" v-model="form.name" type="text" class="mt-1.5" required autofocus autocomplete="name" />
+                <InputError class="mt-1.5" :message="form.errors.name" />
+            </div>
+
+            <div>
+                <InputLabel for="email" value="Email" />
+                <TextInput id="email" v-model="form.email" type="email" class="mt-1.5" required autocomplete="username" />
+                <InputError class="mt-1.5" :message="form.errors.email" />
+            </div>
+
+            <div>
                 <InputLabel for="password" value="Password" />
-
-                <TextInput
-                    id="password"
-                    type="password"
-                    class="mt-1 block w-full"
-                    v-model="form.password"
-                    required
-                    autocomplete="new-password"
-                />
-
-                <InputError class="mt-2" :message="form.errors.password" />
+                <div class="relative mt-1.5">
+                    <TextInput
+                        id="password"
+                        v-model="form.password"
+                        :type="showPassword ? 'text' : 'password'"
+                        class="pr-11"
+                        required
+                        autocomplete="new-password"
+                    />
+                    <button
+                        type="button"
+                        class="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-subtle hover:bg-lightprimary hover:text-primary"
+                        @click="showPassword = !showPassword"
+                    >
+                        {{ showPassword ? '🙈' : '👁' }}
+                    </button>
+                </div>
+                <InputError class="mt-1.5" :message="form.errors.password" />
             </div>
 
-            <div class="mt-4">
-                <InputLabel
-                    for="password_confirmation"
-                    value="Confirm Password"
-                />
-
+            <div>
+                <InputLabel for="password_confirmation" value="Konfirmasi Password" />
                 <TextInput
                     id="password_confirmation"
-                    type="password"
-                    class="mt-1 block w-full"
                     v-model="form.password_confirmation"
+                    :type="showPassword ? 'text' : 'password'"
+                    class="mt-1.5"
                     required
                     autocomplete="new-password"
                 />
-
-                <InputError
-                    class="mt-2"
-                    :message="form.errors.password_confirmation"
-                />
+                <InputError class="mt-1.5" :message="form.errors.password_confirmation" />
             </div>
 
-            <div class="mt-4 flex items-center justify-end">
-                <Link
-                    :href="route('login')"
-                    class="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                >
-                    Already registered?
-                </Link>
-
-                <PrimaryButton
-                    class="ms-4"
-                    :class="{ 'opacity-25': form.processing }"
-                    :disabled="form.processing"
-                >
-                    Register
-                </PrimaryButton>
-            </div>
+            <PrimaryButton type="submit" class="w-full h-11" :disabled="form.processing">
+                {{ form.processing ? 'Mendaftarkan...' : 'Daftar Sekarang' }}
+            </PrimaryButton>
         </form>
+
+        <p class="mt-6 text-center text-sm text-ink-muted">
+            Sudah punya akun?
+            <Link :href="route('login')" class="font-semibold text-primary hover:underline">
+                Masuk
+            </Link>
+        </p>
     </GuestLayout>
 </template>

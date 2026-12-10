@@ -29,13 +29,8 @@ const form = useForm({
 });
 
 const allowedTypes = computed(() => {
-    if (props.program.target_participant === 'umkm') {
-        return [{ value: 'umkm', label: 'UMKM' }];
-    }
-    if (props.program.target_participant === 'mitra') {
-        return [{ value: 'mitra', label: 'Mitra Industri' }];
-    }
-
+    if (props.program.target_participant === 'umkm') return [{ value: 'umkm', label: 'UMKM' }];
+    if (props.program.target_participant === 'mitra') return [{ value: 'mitra', label: 'Mitra Industri' }];
     return [
         { value: 'umkm', label: 'UMKM' },
         { value: 'mitra', label: 'Mitra Industri' },
@@ -45,9 +40,7 @@ const allowedTypes = computed(() => {
 const filteredCandidates = computed(() => {
     const list = props.candidates?.[form.participant_type] ?? [];
     const q = candidateSearch.value.trim().toLowerCase();
-    if (!q) {
-        return list;
-    }
+    if (!q) return list;
 
     return list.filter(
         (item) =>
@@ -79,15 +72,13 @@ function submit() {
 <template>
     <form class="flex flex-col gap-5" @submit.prevent="submit">
         <div>
-            <h2 id="invite-vip-title" class="text-xl font-bold text-ink">
-                Kirim Undangan Khusus (VIP)
-            </h2>
-            <p class="mt-1.5 text-sm text-ink-secondary">
-                Pilih UMKM atau Mitra Industri yang sesuai sasaran program <strong>{{ program.title }}</strong>. Sisa kuota saat ini: <strong>{{ program.remaining_quota }}</strong> kursi.
+            <h2 id="invite-vip-title" class="text-xl font-bold text-ink">Kirim Undangan Khusus (VIP)</h2>
+            <p class="mt-1.5 text-sm text-ink-muted">
+                Pilih UMKM atau Mitra Industri yang sesuai sasaran program <strong class="text-ink">{{ program.title }}</strong>. Sisa kuota saat ini: <strong class="text-ink">{{ program.remaining_quota }}</strong> kursi.
             </p>
         </div>
 
-        <div v-if="form.errors.program || form.errors.quota" role="alert" class="rounded-xl border border-danger/30 bg-danger-light p-3 text-sm text-danger-dark">
+        <div v-if="form.errors.program || form.errors.quota" role="alert" class="rounded-xl border border-error/30 bg-lighterror p-3 text-sm text-error-emphasis">
             {{ form.errors.program || form.errors.quota }}
         </div>
 
@@ -96,24 +87,22 @@ function submit() {
             <select
                 id="vip-participant-type"
                 v-model="form.participant_type"
-                class="mt-1.5 h-11 w-full rounded-xl border-hairline text-sm focus:border-primary-500 focus:ring-primary-500"
+                class="mt-1.5 h-10 w-full rounded-xl border border-hairline bg-canvas px-3 text-sm text-ink focus:border-primary focus:ring-primary"
                 :disabled="form.processing"
             >
-                <option v-for="opt in allowedTypes" :key="opt.value" :value="opt.value">
-                    {{ opt.label }}
-                </option>
+                <option v-for="opt in allowedTypes" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
             <InputError :message="form.errors.participant_type" class="mt-1" />
         </div>
 
         <div>
-            <InputLabel for="vip-candidate-search" value="Cari &amp; pilih organisasi target (wajib)" />
+            <InputLabel for="vip-candidate-search" value="Cari & pilih organisasi target (wajib)" />
             <input
                 id="vip-candidate-search"
                 v-model="candidateSearch"
                 type="search"
                 placeholder="Filter nama usaha atau organisasi…"
-                class="mt-1.5 h-10 w-full rounded-xl border-hairline bg-canvas px-3 text-sm focus:border-primary-500 focus:bg-white focus:ring-primary-500"
+                class="mt-1.5 h-10 w-full rounded-full border border-hairline bg-canvas px-4 text-sm text-ink focus:border-primary focus:ring-primary"
                 :disabled="form.processing"
             />
 
@@ -121,7 +110,7 @@ function submit() {
                 id="vip-organization-id"
                 v-model="form.organization_id"
                 required
-                class="mt-2 h-11 w-full rounded-xl border-hairline text-sm focus:border-primary-500 focus:ring-primary-500"
+                class="mt-2 h-10 w-full rounded-xl border border-hairline bg-canvas px-3 text-sm text-ink focus:border-primary focus:ring-primary"
                 :disabled="form.processing || !filteredCandidates.length"
             >
                 <option value="" disabled>
@@ -142,21 +131,15 @@ function submit() {
                 rows="3"
                 maxlength="2000"
                 placeholder="Contoh: Anda diundang sebagai perwakilan sektor kuliner unggulan Kota Bandung."
-                class="mt-1.5 block w-full rounded-xl border-hairline text-sm focus:border-primary-500 focus:ring-primary-500"
+                class="mt-1.5 block w-full rounded-xl border border-hairline bg-canvas p-3 text-sm text-ink focus:border-primary focus:ring-primary"
                 :disabled="form.processing"
             />
             <InputError :message="form.errors.invitation_note" class="mt-1" />
         </div>
 
         <div class="flex flex-wrap justify-end gap-3 border-t border-hairline pt-4">
-            <SecondaryButton class="min-h-11" :disabled="form.processing" @click="emit('cancel')">
-                Batal
-            </SecondaryButton>
-            <PrimaryButton
-                type="submit"
-                class="min-h-11 rounded-xl bg-primary-600 hover:bg-primary-500 disabled:opacity-50"
-                :disabled="form.processing || !form.organization_id"
-            >
+            <SecondaryButton type="button" :disabled="form.processing" @click="emit('cancel')">Batal</SecondaryButton>
+            <PrimaryButton type="submit" :disabled="form.processing || !form.organization_id">
                 {{ form.processing ? 'Mengirim…' : 'Kirim Undangan VIP' }}
             </PrimaryButton>
         </div>

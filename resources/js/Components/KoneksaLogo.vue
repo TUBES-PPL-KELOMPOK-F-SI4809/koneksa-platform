@@ -1,65 +1,31 @@
 <script setup>
 defineProps({
-    showWordmark: {
+    compact: {
         type: Boolean,
-        default: true,
+        default: false,
     },
     size: {
         type: String,
         default: 'md',
     },
-    inverted: {
-        type: Boolean,
-        default: false,
-    },
 });
 </script>
 
 <template>
-    <div class="inline-flex items-center gap-2.5">
-        <svg
-            :class="size === 'sm' ? 'h-7 w-7' : 'h-8 w-8'"
-            viewBox="0 0 32 32"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
+    <span class="inline-flex items-center gap-2.5 select-none">
+        <span
+            class="flex shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-[0_8px_16px_-8px_var(--primary)]"
+            :class="size === 'lg' ? 'size-10' : size === 'sm' ? 'size-8' : 'size-9'"
             aria-hidden="true"
         >
-            <rect
-                width="32"
-                height="32"
-                rx="7"
-                :fill="inverted ? '#FFFFFF' : '#4F46E5'"
-            />
-            <path
-                d="M10.5 9.5V22.5M10.5 16L19.5 9.5M13.5 13.8L21.5 22.5"
-                :stroke="inverted ? '#4F46E5' : '#FFFFFF'"
-                stroke-width="2.2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-            />
-            <circle cx="21.5" cy="9.5" r="2.2" fill="#06B6D4" />
-        </svg>
-
-        <div v-if="showWordmark" class="flex items-center gap-2 leading-none">
-            <span
-                class="font-semibold tracking-tight"
-                :class="[
-                    size === 'sm' ? 'text-sm' : 'text-[15px]',
-                    inverted ? 'text-white' : 'text-ink',
-                ]"
-            >
-                Koneksa
-            </span>
-            <span
-                class="hidden rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-medium sm:inline-block"
-                :class="
-                    inverted
-                        ? 'border-neutral-700 bg-neutral-800 text-secondary-200'
-                        : 'border-primary-200 bg-primary-50 text-primary-700'
-                "
-            >
-                Bandung
-            </span>
-        </div>
-    </div>
+            <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 5v14" />
+                <path d="M17 5l-7 7 7 7" />
+                <circle cx="17.5" cy="5.5" r="1.5" fill="currentColor" stroke="none" />
+            </svg>
+        </span>
+        <span v-if="!compact" class="font-display text-lg font-bold tracking-tight text-ink">
+            KONEKSA
+        </span>
+    </span>
 </template>

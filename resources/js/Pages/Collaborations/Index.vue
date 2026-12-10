@@ -2,8 +2,10 @@
 import { computed, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import PageHeader from '@/Components/PageHeader.vue';
 import StatCard from '@/Components/StatCard.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
+import EmptyState from '@/Components/EmptyState.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 
 const props = defineProps({
@@ -41,136 +43,106 @@ const stats = computed(() => ({
 </script>
 
 <template>
-    <Head title="Kemitraan & Kesepakatan Berjalan (FR-24)" />
-
     <AuthenticatedLayout>
-        <template #header>
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-ink">
-                        Kemitraan & Kesepakatan Berjalan
-                    </h1>
-                    <p class="text-xs text-ink-secondary mt-0.5">
-                        Daftar kesepakatan kolaborasi bisnis yang telah disetujui dan aktif berjalan (FR-24).
-                    </p>
-                </div>
+        <Head title="Kemitraan & Kesepakatan Berjalan — KONEKSA" />
 
-                <div class="flex items-center gap-2">
+        <div class="space-y-6">
+            <PageHeader
+                badge="FR-24 · Kesepakatan Kerja Sama"
+                title="Kemitraan & Kesepakatan Berjalan"
+                subtitle="Daftar kesepakatan kolaborasi bisnis yang telah disetujui dan aktif berjalan."
+            >
+                <template #actions>
                     <Link :href="route('proposals.index')">
-                        <SecondaryButton class="h-9 text-xs">
-                            Lihat Inbox Proposal
-                        </SecondaryButton>
+                        <SecondaryButton>Lihat Inbox Proposal</SecondaryButton>
                     </Link>
-                </div>
-            </div>
-        </template>
+                </template>
+            </PageHeader>
 
-        <div class="py-6 sm:py-8">
-            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
+            <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <StatCard
+                    label="Total Kemitraan"
+                    :value="stats.total"
+                    badge="Semua"
+                    delta="Kesepakatan tercatat"
+                    tone="primary"
+                />
+                <StatCard
+                    label="Sedang Berjalan"
+                    :value="stats.ongoing"
+                    badge="Aktif"
+                    tone="success"
+                    delta="Kemitraan aktif (ongoing)"
+                />
+                <StatCard
+                    label="Selesai"
+                    :value="stats.completed"
+                    badge="Tuntas"
+                    tone="secondary"
+                    delta="Kemitraan rampung"
+                />
+            </section>
 
-                <!-- KPI Bento Stats -->
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <StatCard
-                        label="Total Kemitraan"
-                        :value="String(stats.total)"
-                        badge="Semua"
-                        delta="Kesepakatan tercatat"
-                        tone="primary"
-                    />
-                    <StatCard
-                        label="Sedang Berjalan"
-                        :value="String(stats.ongoing)"
-                        badge="Aktif"
-                        tone="success"
-                        delta="Kemitraan aktif (ongoing)"
-                    />
-                    <StatCard
-                        label="Selesai"
-                        :value="String(stats.completed)"
-                        badge="Tuntas"
-                        tone="secondary"
-                        delta="Kemitraan rampung"
-                    />
-                </div>
+            <section class="flex flex-col gap-3 rounded-2xl border border-hairline bg-card p-4 shadow-card sm:flex-row sm:items-center sm:justify-between">
+                <input
+                    v-model="searchQuery"
+                    type="search"
+                    placeholder="Cari kemitraan, nama mitra/UMKM, atau klausul..."
+                    class="h-10 w-full rounded-full border border-hairline bg-canvas px-4 text-xs text-ink placeholder:text-ink-muted focus:border-primary focus:ring-primary sm:w-80"
+                />
+                <span class="shrink-0 text-xs font-medium text-ink-muted">
+                    {{ filteredCollaborations.length }} kemitraan
+                </span>
+            </section>
 
-                <!-- Kontrol Pencarian -->
-                <div class="flex items-center justify-between gap-4 rounded-2xl border border-hairline bg-white p-4 shadow-xs">
-                    <input
-                        v-model="searchQuery"
-                        type="search"
-                        placeholder="Cari kemitraan, nama mitra/UMKM, atau klausul..."
-                        class="h-9 w-full sm:w-80 rounded-xl border border-hairline bg-canvas px-3 text-xs text-ink placeholder-ink-muted focus:border-primary-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-primary-500"
-                    />
-                    <span class="text-xs text-ink-muted shrink-0">
-                        {{ filteredCollaborations.length }} kemitraan
-                    </span>
-                </div>
-
-                <!-- Daftar Kemitraan -->
-                <div v-if="filteredCollaborations.length > 0" class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <article
-                        v-for="c in filteredCollaborations"
-                        :key="c.id"
-                        class="rounded-2xl border border-hairline bg-white p-5 shadow-xs transition hover:border-neutral-300 hover:shadow-sm space-y-3.5 flex flex-col justify-between"
-                    >
-                        <div class="space-y-2">
-                            <div class="flex items-start justify-between gap-2">
-                                <h3 class="text-sm font-semibold text-ink line-clamp-1">
-                                    {{ c.proposal?.title || 'Kesepakatan Kolaborasi' }}
-                                </h3>
-                                <StatusBadge :tone="c.status_tone" dot size="sm">
-                                    {{ c.status_label }}
-                                </StatusBadge>
-                            </div>
-
-                            <p class="text-xs text-ink-secondary">
-                                <span class="font-medium text-ink">Mitra:</span> {{ c.partner?.organization_name || '-' }}
-                                <span class="text-ink-muted mx-1">·</span>
-                                <span class="font-medium text-ink">UMKM:</span> {{ c.business?.name || '-' }}
-                            </p>
-
-                            <div class="rounded-xl border border-hairline bg-canvas/40 p-3 text-xs text-ink-secondary line-clamp-2">
-                                {{ c.agreement_summary }}
-                            </div>
-                        </div>
-
-                        <div class="pt-3 border-t border-hairline flex items-center justify-between text-xs">
-                            <span class="text-ink-muted">
-                                Periode: {{ c.period_start }} s/d {{ c.period_end }}
-                            </span>
-                            <Link
-                                :href="route('collaborations.show', c.id)"
-                                class="font-semibold text-primary-600 hover:text-primary-700 transition"
-                            >
-                                Detail Kesepakatan →
-                            </Link>
-                        </div>
-                    </article>
-                </div>
-
-                <!-- Empty State -->
-                <div
-                    v-else
-                    class="rounded-2xl border border-dashed border-hairline bg-white p-12 text-center space-y-3"
+            <section v-if="filteredCollaborations.length > 0" class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <article
+                    v-for="c in filteredCollaborations"
+                    :key="c.id"
+                    class="flex flex-col justify-between space-y-4 rounded-2xl border border-hairline bg-card p-5 shadow-card transition hover:border-primary/40"
                 >
-                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-canvas text-2xl">
-                        🤝
+                    <div class="space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <h3 class="line-clamp-1 text-sm font-bold text-ink">
+                                {{ c.proposal?.title || 'Kesepakatan Kolaborasi' }}
+                            </h3>
+                            <StatusBadge :tone="c.status_tone" dot size="sm">
+                                {{ c.status_label }}
+                            </StatusBadge>
+                        </div>
+
+                        <p class="text-xs text-ink-muted">
+                            <span class="font-semibold text-ink">Mitra:</span> {{ c.partner?.organization_name || '-' }}
+                            <span class="mx-1.5">·</span>
+                            <span class="font-semibold text-ink">UMKM:</span> {{ c.business?.name || '-' }}
+                        </p>
+
+                        <div class="line-clamp-2 rounded-xl border border-hairline bg-canvas p-3 text-xs text-ink-muted">
+                            {{ c.agreement_summary }}
+                        </div>
                     </div>
-                    <h3 class="text-sm font-semibold text-ink">Belum Ada Kemitraan Tercatat</h3>
-                    <p class="text-xs text-ink-secondary max-w-sm mx-auto">
-                        Kesepakatan kemitraan baru dapat dicatat setelah proposal kolaborasi diterima oleh pihak penerima.
-                    </p>
-                    <div class="pt-2">
-                        <Link :href="route('proposals.index')">
-                            <SecondaryButton class="text-xs h-9">
-                                Buka Inbox Proposal
-                            </SecondaryButton>
+
+                    <div class="flex items-center justify-between border-t border-hairline pt-3 text-xs">
+                        <span class="text-ink-muted">Periode: {{ c.period_start }} s/d {{ c.period_end }}</span>
+                        <Link
+                            :href="route('collaborations.show', c.id)"
+                            class="font-semibold text-primary transition hover:text-primary-emphasis"
+                        >
+                            Detail Kesepakatan →
                         </Link>
                     </div>
-                </div>
+                </article>
+            </section>
 
-            </div>
+            <EmptyState
+                v-else
+                title="Belum ada kesepakatan kemitraan"
+                description="Catat kesepakatan dari proposal kolaborasi yang telah disetujui untuk mulai memantau periode dan target KPI."
+            >
+                <Link :href="route('proposals.index')">
+                    <SecondaryButton>Buka Daftar Proposal</SecondaryButton>
+                </Link>
+            </EmptyState>
         </div>
     </AuthenticatedLayout>
 </template>
-

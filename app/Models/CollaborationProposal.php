@@ -114,6 +114,14 @@ class CollaborationProposal extends Model
     }
 
     /**
+     * Catatan hasil kolaborasi & pencapaian target kemitraan (FR-30).
+     */
+    public function result(): HasOne
+    {
+        return $this->hasOne(CollaborationResult::class);
+    }
+
+    /**
      * Riwayat pembaruan progres aktivitas kemitraan secara kronologis (FR-25).
      */
     public function updates(): HasMany
@@ -121,6 +129,14 @@ class CollaborationProposal extends Model
         return $this->hasMany(CollaborationUpdate::class)
             ->orderByDesc('created_at')
             ->orderByDesc('id');
+    }
+
+    /**
+     * Daftar pengajuan mediasi untuk proposal kemitraan (FR-28).
+     */
+    public function mediationRequests(): HasMany
+    {
+        return $this->hasMany(MediationRequest::class);
     }
 
     /**
@@ -141,6 +157,11 @@ class CollaborationProposal extends Model
     public function isPartnershipManageable(): bool
     {
         return in_array($this->status, [self::STATUS_ACCEPTED, self::STATUS_ONGOING], true);
+    }
+
+    public function canRecordCollaborationResult(): bool
+    {
+        return in_array($this->status, [self::STATUS_ONGOING, self::STATUS_COMPLETED], true);
     }
 
     public function isPending(): bool

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Partnership\RespondPartnershipTransitionRequest;
 use App\Http\Requests\Partnership\TransitionPartnershipStatusRequest;
 use App\Models\CollaborationProposal;
+use App\Models\CollaborationResult;
 use App\Models\CollaborationUpdate;
 use App\Services\PartnershipStatusService;
 use Illuminate\Database\Eloquent\Builder;
@@ -50,6 +51,8 @@ class PartnershipController extends Controller
                 'cooperationType:id,name',
                 'transitionRequester:id,name,role',
                 'collaboration',
+                'result.recorder:id,name,role',
+                'result.updater:id,name,role',
                 'updates.author:id,name,role',
             ]);
 
@@ -174,6 +177,9 @@ class PartnershipController extends Controller
                     'updates_count' => $p->updates->count(),
                     'can_add_update' => $user->can('create', [CollaborationUpdate::class, $p])
                         && $p->isPartnershipManageable(),
+                    'can_record_result' => $user->can('create', [CollaborationResult::class, $p])
+                        && $p->canRecordCollaborationResult(),
+                    'result' => $p->result ? CollaborationResultController::formatResult($p->result) : null,
                     'updates' => $p->updates
                         ->take(3)
                         ->map(fn (CollaborationUpdate $u): array => CollaborationUpdateController::formatUpdate($u))

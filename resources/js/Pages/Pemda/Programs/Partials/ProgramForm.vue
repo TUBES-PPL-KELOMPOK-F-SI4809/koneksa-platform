@@ -25,13 +25,9 @@ const props = defineProps({
 const emit = defineEmits(['saved', 'cancel', 'processing']);
 
 function toJakartaInput(iso) {
-    if (!iso) {
-        return '';
-    }
+    if (!iso) return '';
     const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) {
-        return '';
-    }
+    if (Number.isNaN(date.getTime())) return '';
     const parts = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Asia/Jakarta',
         year: 'numeric',
@@ -41,18 +37,13 @@ function toJakartaInput(iso) {
         minute: '2-digit',
         hour12: false,
     }).formatToParts(date);
-
     const map = Object.fromEntries(parts.map((part) => [part.type, part.value]));
     const hour = map.hour === '24' ? '00' : map.hour;
-
     return `${map.year}-${map.month}-${map.day}T${hour}:${map.minute}`;
 }
 
 function toJakartaIso(localValue) {
-    if (!localValue) {
-        return '';
-    }
-
+    if (!localValue) return '';
     return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(localValue) ? `${localValue}:00+07:00` : localValue;
 }
 
@@ -61,7 +52,6 @@ const categoryChoices = computed(() => {
     if (current && !props.categories.includes(current)) {
         return [current, ...props.categories];
     }
-
     return props.categories;
 });
 
@@ -126,7 +116,7 @@ function submit() {
             <h2 id="program-form-title" class="text-xl font-bold text-ink">
                 {{ program ? 'Edit program atau event' : 'Buat program atau event baru' }}
             </h2>
-            <p id="program-form-description" class="mt-1.5 text-sm text-ink-secondary">
+            <p id="program-form-description" class="mt-1.5 text-sm text-ink-muted">
                 Lengkapi informasi program, kategori, sasaran peserta, persyaratan, kuota, dan jadwal dalam zona waktu WIB.
             </p>
         </div>
@@ -136,14 +126,12 @@ function submit() {
             ref="errorSummary"
             tabindex="-1"
             role="alert"
-            class="rounded-xl border border-danger/30 bg-danger-light p-4 text-sm text-danger-dark focus:outline-none focus:ring-2 focus:ring-danger"
+            class="rounded-xl border border-error/30 bg-lighterror p-4 text-sm text-error-emphasis"
         >
             <p class="font-semibold">Periksa kembali isian sebelum menyimpan</p>
             <ul class="mt-2 list-inside list-disc space-y-1">
                 <li v-for="[key, message] in errors" :key="key">
-                    <button type="button" class="text-left underline" @click="focusError(key)">
-                        {{ message }}
-                    </button>
+                    <button type="button" class="text-left underline" @click="focusError(key)">{{ message }}</button>
                 </li>
             </ul>
         </div>
@@ -170,13 +158,11 @@ function submit() {
                     id="program-category"
                     v-model="form.category"
                     required
-                    class="mt-1.5 h-11 w-full rounded-lg border-hairline text-sm focus:border-primary-500 focus:ring-primary-500"
+                    class="mt-1.5 h-10 w-full rounded-xl border border-hairline bg-canvas px-3 text-sm text-ink focus:border-primary focus:ring-primary"
                     :disabled="form.processing"
                     :aria-invalid="!!form.errors.category"
                 >
-                    <option v-for="cat in categoryChoices" :key="cat" :value="cat">
-                        {{ cat }}
-                    </option>
+                    <option v-for="cat in categoryChoices" :key="cat" :value="cat">{{ cat }}</option>
                 </select>
                 <InputError :message="form.errors.category" class="mt-1" />
             </div>
@@ -187,13 +173,11 @@ function submit() {
                     id="program-target_participant"
                     v-model="form.target_participant"
                     required
-                    class="mt-1.5 h-11 w-full rounded-lg border-hairline text-sm focus:border-primary-500 focus:ring-primary-500"
+                    class="mt-1.5 h-10 w-full rounded-xl border border-hairline bg-canvas px-3 text-sm text-ink focus:border-primary focus:ring-primary"
                     :disabled="form.processing"
                     :aria-invalid="!!form.errors.target_participant"
                 >
-                    <option v-for="opt in targetOptions" :key="opt.value" :value="opt.value">
-                        {{ opt.label }}
-                    </option>
+                    <option v-for="opt in targetOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
                 </select>
                 <InputError :message="form.errors.target_participant" class="mt-1" />
             </div>
@@ -242,7 +226,7 @@ function submit() {
                 required
                 maxlength="10000"
                 placeholder="Jelaskan tujuan, manfaat, dan rangkaian kegiatan."
-                class="mt-1.5 block w-full rounded-lg border-hairline text-sm focus:border-primary-500 focus:ring-primary-500"
+                class="mt-1.5 block w-full rounded-xl border border-hairline bg-canvas p-3 text-sm text-ink focus:border-primary focus:ring-primary"
                 :disabled="form.processing"
                 :aria-invalid="!!form.errors.description"
             />
@@ -257,15 +241,17 @@ function submit() {
                 rows="3"
                 maxlength="10000"
                 placeholder="Contoh: 1. Usaha aktif di Kota Bandung. 2. Memiliki profil terverifikasi."
-                class="mt-1.5 block w-full rounded-lg border-hairline text-sm focus:border-primary-500 focus:ring-primary-500"
+                class="mt-1.5 block w-full rounded-xl border border-hairline bg-canvas p-3 text-sm text-ink focus:border-primary focus:ring-primary"
                 :disabled="form.processing"
                 :aria-invalid="!!form.errors.requirements"
             />
             <InputError :message="form.errors.requirements" class="mt-1" />
         </div>
 
-        <fieldset class="rounded-xl border border-hairline bg-canvas/70 p-4">
-            <legend class="px-1 text-sm font-semibold text-ink">Jadwal pendaftaran &amp; pelaksanaan (WIB)</legend>
+        <fieldset class="rounded-xl border border-hairline bg-canvas p-4">
+            <legend class="px-1 text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                Jadwal pendaftaran &amp; pelaksanaan (WIB)
+            </legend>
             <div class="mt-2 grid gap-4 sm:grid-cols-2">
                 <div>
                     <InputLabel for="program-registration_opens_at" value="Buka pendaftaran (wajib)" />
@@ -274,7 +260,7 @@ function submit() {
                         v-model="form.registration_opens_at"
                         type="datetime-local"
                         required
-                        class="mt-1.5 h-11 w-full rounded-lg border-hairline bg-white text-sm focus:border-primary-500 focus:ring-primary-500"
+                        class="mt-1.5 h-10 w-full rounded-xl border border-hairline bg-card px-3 text-sm text-ink focus:border-primary focus:ring-primary"
                         :disabled="form.processing"
                         :aria-invalid="!!form.errors.registration_opens_at"
                     />
@@ -288,7 +274,7 @@ function submit() {
                         v-model="form.registration_closes_at"
                         type="datetime-local"
                         required
-                        class="mt-1.5 h-11 w-full rounded-lg border-hairline bg-white text-sm focus:border-primary-500 focus:ring-primary-500"
+                        class="mt-1.5 h-10 w-full rounded-xl border border-hairline bg-card px-3 text-sm text-ink focus:border-primary focus:ring-primary"
                         :disabled="form.processing"
                         :aria-invalid="!!form.errors.registration_closes_at"
                     />
@@ -302,7 +288,7 @@ function submit() {
                         v-model="form.starts_at"
                         type="datetime-local"
                         required
-                        class="mt-1.5 h-11 w-full rounded-lg border-hairline bg-white text-sm focus:border-primary-500 focus:ring-primary-500"
+                        class="mt-1.5 h-10 w-full rounded-xl border border-hairline bg-card px-3 text-sm text-ink focus:border-primary focus:ring-primary"
                         :disabled="form.processing"
                         :aria-invalid="!!form.errors.starts_at"
                     />
@@ -316,7 +302,7 @@ function submit() {
                         v-model="form.ends_at"
                         type="datetime-local"
                         required
-                        class="mt-1.5 h-11 w-full rounded-lg border-hairline bg-white text-sm focus:border-primary-500 focus:ring-primary-500"
+                        class="mt-1.5 h-10 w-full rounded-xl border border-hairline bg-card px-3 text-sm text-ink focus:border-primary focus:ring-primary"
                         :disabled="form.processing"
                         :aria-invalid="!!form.errors.ends_at"
                     />
@@ -330,7 +316,7 @@ function submit() {
             <select
                 id="program-status"
                 v-model="form.status"
-                class="mt-1.5 h-11 w-full rounded-lg border-hairline text-sm focus:border-primary-500 focus:ring-primary-500"
+                class="mt-1.5 h-10 w-full rounded-xl border border-hairline bg-canvas px-3 text-sm text-ink focus:border-primary focus:ring-primary"
                 :disabled="form.processing"
                 :aria-invalid="!!form.errors.status"
             >
@@ -342,14 +328,9 @@ function submit() {
         </div>
 
         <div class="flex flex-wrap justify-end gap-3 border-t border-hairline pt-4">
-            <SecondaryButton class="min-h-11" :disabled="form.processing" @click="emit('cancel')">
-                Batal
-            </SecondaryButton>
-            <PrimaryButton
-                class="min-h-11 rounded-xl bg-primary-600 hover:bg-primary-500 focus:bg-primary-700 active:bg-primary-700 disabled:opacity-50"
-                :disabled="form.processing"
-            >
-                {{ form.processing ? 'Menyimpan…' : (program ? 'Simpan perubahan' : 'Simpan program') }}
+            <SecondaryButton type="button" :disabled="form.processing" @click="emit('cancel')">Batal</SecondaryButton>
+            <PrimaryButton type="submit" :disabled="form.processing">
+                {{ form.processing ? 'Menyimpan…' : program ? 'Simpan perubahan' : 'Simpan program' }}
             </PrimaryButton>
         </div>
     </form>
