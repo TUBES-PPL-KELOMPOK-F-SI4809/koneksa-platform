@@ -1,18 +1,15 @@
 <script setup>
+import { computed } from 'vue';
+import { Link, useForm, usePage } from '@inertiajs/vue3';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
+import StatusBadge from '@/Components/StatusBadge.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { Link, useForm, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
 
 defineProps({
-    mustVerifyEmail: {
-        type: Boolean,
-    },
-    status: {
-        type: String,
-    },
+    mustVerifyEmail: { type: Boolean, default: false },
+    status: { type: String, default: '' },
 });
 
 const user = usePage().props.auth.user;
@@ -23,139 +20,66 @@ const form = useForm({
     phone: user.phone || '',
 });
 
-const roleLabel = computed(() => {
-    switch (user.role) {
-        case 'admin':
-            return 'Superadmin';
-        case 'pemda':
-            return 'Pemerintah Daerah (Pemda)';
-        case 'mitra':
-            return 'Mitra Industri';
-        case 'umkm':
-        default:
-            return 'Pelaku UMKM';
-    }
-});
+const roleLabel = computed(() => ({
+    admin: 'Superadmin',
+    pemda: 'Pemerintah Daerah',
+    mitra: 'Mitra Industri',
+    umkm: 'Pelaku UMKM',
+}[user.role] ?? 'Pelaku UMKM'));
 </script>
 
 <template>
     <section>
         <header>
-            <h2 class="text-lg font-medium text-gray-900">
-                Informasi Profil Akun
-            </h2>
-
-            <p class="mt-1 text-sm text-gray-600">
-                Perbarui informasi identitas dasar akun Anda seperti nama, email, dan nomor telepon kontak.
+            <h2 class="text-lg font-semibold text-ink">Informasi Profil Akun</h2>
+            <p class="mt-1 text-sm text-ink-muted">
+                Perbarui nama, alamat email, dan nomor telepon kontak akun Anda.
             </p>
         </header>
 
-        <!-- Informasi Peran & Status (Read-Only) -->
-        <div class="mt-4 rounded-lg bg-gray-50 p-4 border border-gray-200">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Peran Akun</span>
-                    <div class="mt-1 flex items-center gap-2">
-                        <span class="inline-flex items-center rounded-full bg-indigo-100 px-3 py-0.5 text-xs font-medium text-indigo-800">
-                            {{ roleLabel }}
-                        </span>
-                        <span class="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
-                            Status: {{ user.account_status === 'enabled' ? 'Aktif' : 'Nonaktif' }}
-                        </span>
-                    </div>
-                </div>
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline bg-canvas p-4">
+            <div>
+                <p class="text-[11px] font-semibold tracking-wider text-ink-subtle uppercase">Peran Akun</p>
+                <p class="mt-1 text-sm font-semibold text-ink">{{ roleLabel }}</p>
             </div>
-            <p class="mt-2 text-xs text-gray-500">
-                Peran dan status akun bersifat tetap (<em>immutable</em>) dan tidak dapat diubah dari formulir profil mandiri.
-            </p>
+            <StatusBadge :tone="user.email_verified_at ? 'success' : 'warning'">
+                {{ user.email_verified_at ? 'Email terverifikasi' : 'Belum terverifikasi' }}
+            </StatusBadge>
         </div>
 
-        <form
-            @submit.prevent="form.patch(route('profile.update'))"
-            class="mt-6 space-y-6"
-        >
+        <form class="mt-6 space-y-4" @submit.prevent="form.patch(route('profile.update'))">
             <div>
                 <InputLabel for="name" value="Nama Lengkap" />
-
-                <TextInput
-                    id="name"
-                    type="text"
-                    class="mt-1 block w-full"
-                    v-model="form.name"
-                    required
-                    autofocus
-                    autocomplete="name"
-                />
-
-                <InputError class="mt-2" :message="form.errors.name" />
+                <TextInput id="name" v-model="form.name" type="text" class="mt-1.5" required autofocus autocomplete="name" />
+                <InputError class="mt-1.5" :message="form.errors.name" />
             </div>
 
             <div>
-                <InputLabel for="email" value="Alamat Email" />
-
-                <TextInput
-                    id="email"
-                    type="email"
-                    class="mt-1 block w-full"
-                    v-model="form.email"
-                    required
-                    autocomplete="username"
-                />
-
-                <InputError class="mt-2" :message="form.errors.email" />
+                <InputLabel for="email" value="Email" />
+                <TextInput id="email" v-model="form.email" type="email" class="mt-1.5" required autocomplete="username" />
+                <InputError class="mt-1.5" :message="form.errors.email" />
             </div>
 
             <div>
-                <InputLabel for="phone" value="Nomor Telepon / WhatsApp (Kontak)" />
-
-                <TextInput
-                    id="phone"
-                    type="text"
-                    class="mt-1 block w-full"
-                    v-model="form.phone"
-                    placeholder="Contoh: 081234567890"
-                    autocomplete="tel"
-                />
-
-                <InputError class="mt-2" :message="form.errors.phone" />
+                <InputLabel for="phone" value="Nomor Telepon (Opsional)" />
+                <TextInput id="phone" v-model="form.phone" type="text" class="mt-1.5" placeholder="08..." autocomplete="tel" />
+                <InputError class="mt-1.5" :message="form.errors.phone" />
             </div>
 
-            <div v-if="mustVerifyEmail && user.email_verified_at === null">
-                <p class="mt-2 text-sm text-gray-800">
-                    Alamat email Anda belum terverifikasi.
-                    <Link
-                        :href="route('verification.send')"
-                        method="post"
-                        as="button"
-                        class="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                    >
-                        Klik di sini untuk mengirim ulang email verifikasi.
-                    </Link>
+            <div v-if="mustVerifyEmail && user.email_verified_at === null" class="rounded-xl bg-lightwarning p-3.5 text-xs text-warning-emphasis">
+                Email Anda belum diverifikasi.
+                <Link :href="route('verification.send')" method="post" as="button" class="ml-1 font-semibold underline">
+                    Kirim ulang tautan verifikasi
+                </Link>
+                <p v-if="status === 'verification-link-sent'" class="mt-1 font-semibold text-success-emphasis">
+                    Tautan verifikasi baru telah dikirim.
                 </p>
-
-                <div
-                    v-show="status === 'verification-link-sent'"
-                    class="mt-2 text-sm font-medium text-green-600"
-                >
-                    Tautan verifikasi baru telah dikirim ke alamat email Anda.
-                </div>
             </div>
 
-            <div class="flex items-center gap-4">
+            <div class="flex items-center gap-4 pt-2">
                 <PrimaryButton :disabled="form.processing">Simpan Perubahan</PrimaryButton>
-
-                <Transition
-                    enter-active-class="transition ease-in-out"
-                    enter-from-class="opacity-0"
-                    leave-active-class="transition ease-in-out"
-                    leave-to-class="opacity-0"
-                >
-                    <p
-                        v-if="form.recentlySuccessful"
-                        class="text-sm font-medium text-emerald-600"
-                    >
-                        Profil berhasil diperbarui.
-                    </p>
+                <Transition enter-active-class="transition ease-in-out" enter-from-class="opacity-0" leave-active-class="transition ease-in-out" leave-to-class="opacity-0">
+                    <p v-if="form.recentlySuccessful" class="text-xs font-semibold text-success-emphasis">Tersimpan.</p>
                 </Transition>
             </div>
         </form>

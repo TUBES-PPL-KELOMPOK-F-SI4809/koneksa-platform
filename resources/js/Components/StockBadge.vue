@@ -1,9 +1,15 @@
 <script setup>
 import StatusBadge from '@/Components/StatusBadge.vue';
 
-defineProps({ status: { type: String, required: true } });
+defineProps({
+    status: {
+        type: String,
+        required: true,
+    },
+});
+
 const states = {
-    out: { tone: 'danger', label: 'Stok habis' },
+    out: { tone: 'error', label: 'Stok habis' },
     low: { tone: 'warning', label: 'Stok rendah' },
     healthy: { tone: 'success', label: 'Stok aman' },
     archived: { tone: 'neutral', label: 'Diarsipkan' },
@@ -11,5 +17,7 @@ const states = {
 </script>
 
 <template>
-    <StatusBadge :tone="states[status].tone" class="w-fit" size="md" dot>{{ states[status].label }}</StatusBadge>
+    <StatusBadge :tone="states[status]?.tone ?? 'neutral'" class="w-fit" size="md" dot>
+        {{ states[status]?.label ?? status }}
+    </StatusBadge>
 </template>

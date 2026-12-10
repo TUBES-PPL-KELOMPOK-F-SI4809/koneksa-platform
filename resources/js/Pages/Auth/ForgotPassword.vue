@@ -1,68 +1,53 @@
 <script setup>
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { Head, useForm } from '@inertiajs/vue3';
 
 defineProps({
-    status: {
-        type: String,
-    },
+    status: { type: String, default: '' },
 });
 
-const form = useForm({
-    email: '',
-});
+const form = useForm({ email: '' });
 
-const submit = () => {
+function submit() {
     form.post(route('password.email'));
-};
+}
 </script>
 
 <template>
     <GuestLayout>
-        <Head title="Forgot Password" />
+        <Head title="Lupa Password" />
 
-        <div class="mb-4 text-sm text-gray-600">
-            Forgot your password? No problem. Just let us know your email
-            address and we will email you a password reset link that will allow
-            you to choose a new one.
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold tracking-tight text-ink">Lupa Password</h1>
+            <p class="mt-1 text-sm text-ink-muted">
+                Masukkan email terdaftar Anda, dan kami akan mengirimkan tautan pengaturan ulang password.
+            </p>
         </div>
 
-        <div
-            v-if="status"
-            class="mb-4 text-sm font-medium text-green-600"
-        >
+        <div v-if="status" class="mb-4 rounded-xl bg-lightsuccess px-4 py-3 text-xs font-medium text-success-emphasis">
             {{ status }}
         </div>
 
-        <form @submit.prevent="submit">
+        <form class="space-y-4" @submit.prevent="submit">
             <div>
                 <InputLabel for="email" value="Email" />
-
-                <TextInput
-                    id="email"
-                    type="email"
-                    class="mt-1 block w-full"
-                    v-model="form.email"
-                    required
-                    autofocus
-                    autocomplete="username"
-                />
-
-                <InputError class="mt-2" :message="form.errors.email" />
+                <TextInput id="email" v-model="form.email" type="email" class="mt-1.5" required autofocus autocomplete="username" />
+                <InputError class="mt-1.5" :message="form.errors.email" />
             </div>
 
-            <div class="mt-4 flex items-center justify-end">
-                <PrimaryButton
-                    :class="{ 'opacity-25': form.processing }"
-                    :disabled="form.processing"
-                >
-                    Email Password Reset Link
-                </PrimaryButton>
-            </div>
+            <PrimaryButton type="submit" class="w-full h-11" :disabled="form.processing">
+                Kirim Tautan Reset Password
+            </PrimaryButton>
         </form>
+
+        <p class="mt-6 text-center text-sm text-ink-muted">
+            <Link :href="route('login')" class="font-semibold text-primary hover:underline">
+                ← Kembali ke halaman masuk
+            </Link>
+        </p>
     </GuestLayout>
 </template>

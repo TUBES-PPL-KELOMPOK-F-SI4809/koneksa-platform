@@ -119,112 +119,98 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
             guide-description="Tiga langkah meninjau rekap hasil kolaborasi untuk evaluasi pembinaan UMKM."
             :guide-steps="guideSteps"
         >
-            <template #search>
-                <form class="relative w-full max-w-md" @submit.prevent="applyFilters">
-                    <label class="sr-only" for="pemda-results-search">Cari rekap kemitraan</label>
-                    <input
-                        id="pemda-results-search"
-                        ref="searchInput"
-                        v-model="search"
-                        type="search"
-                        placeholder="Cari judul, UMKM, kecamatan, atau Mitra (/)…"
-                        class="h-11 w-full rounded-full border-hairline bg-canvas pl-4 pr-20 text-sm focus:border-primary-500 focus:ring-primary-500"
-                    />
-                    <button
-                        type="submit"
-                        class="absolute right-1.5 top-1.5 inline-flex h-8 items-center rounded-full bg-primary-600 px-3 text-xs font-semibold text-white transition hover:bg-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                    >
-                        Cari
-                    </button>
-                </form>
-            </template>
-
             <template #header-actions>
-                <Link
-                    :href="route('partnerships.index')"
-                    class="inline-flex min-h-11 items-center rounded-xl border border-hairline bg-white px-4 text-xs font-semibold text-ink transition hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                >
-                    Status &amp; Progres Kemitraan
+                <Link :href="route('partnerships.index')">
+                    <SecondaryButton>Status &amp; Progres Kemitraan</SecondaryButton>
                 </Link>
             </template>
 
             <div class="space-y-6">
                 <div
                     role="status"
-                    class="rounded-2xl border border-primary-200 bg-primary-50 px-4 py-3 text-xs font-medium text-primary-900"
+                    class="rounded-2xl border border-primary/30 bg-lightprimary px-4 py-3 text-xs font-medium text-ink"
                 >
                     Kewenangan Monitoring Pemda (FR-30.2 / BR-13): Rekap ini hanya menampilkan kemitraan resmi dan laporan hasil non-keuangan secara hanya-baca sebagai bahan evaluasi pemberdayaan UMKM.
                 </div>
 
-                <!-- 4 KPI Bento StatCards -->
                 <section aria-label="Ringkasan evaluasi hasil kemitraan" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <StatCard
                         label="Kemitraan Resmi"
-                        :value="String(counts.total_official_partnerships)"
+                        :value="counts.total_official_partnerships"
                         badge="Resmi"
                         tone="primary"
                         :delta="`${counts.ongoing_partnerships} sedang berjalan`"
                     />
                     <StatCard
                         label="Hasil Sudah Tercatat"
-                        :value="String(counts.recorded_results)"
+                        :value="counts.recorded_results"
                         badge="Laporan"
                         tone="secondary"
                         :delta="`Dari ${counts.total_official_partnerships} kemitraan resmi`"
                     />
                     <StatCard
                         label="Target Tercapai"
-                        :value="String(counts.achieved_results)"
+                        :value="counts.achieved_results"
                         badge="Optimal"
                         tone="success"
                         :delta="`${counts.partial_results} sebagian · ${counts.not_achieved_results} belum`"
                     />
                     <StatCard
                         label="Kemitraan Selesai"
-                        :value="String(counts.completed_partnerships)"
+                        :value="counts.completed_partnerships"
                         badge="Selesai"
                         tone="info"
                         delta="Disetujui kedua pihak"
                     />
                 </section>
 
-                <!-- Sebaran Evaluasi Menurut Jenis Kerja Sama -->
                 <section
                     v-if="cooperation_summary.length"
                     aria-label="Sebaran hasil menurut jenis kerja sama"
-                    class="rounded-2xl border border-hairline bg-white p-5 shadow-xs"
+                    class="rounded-2xl border border-hairline bg-card p-5 shadow-card"
                 >
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h2 class="text-sm font-bold text-ink">
-                                Rekap Menurut Jenis Kerja Sama
-                            </h2>
-                            <p class="text-xs text-ink-secondary">
-                                Perbandingan jumlah kemitraan resmi, laporan hasil masuk, dan capaian target penuh.
-                            </p>
-                        </div>
+                    <div>
+                        <h2 class="text-sm font-bold text-ink">Rekap Menurut Jenis Kerja Sama</h2>
+                        <p class="text-xs text-ink-muted">
+                            Perbandingan jumlah kemitraan resmi, laporan hasil masuk, dan capaian target penuh.
+                        </p>
                     </div>
 
                     <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         <div
                             v-for="row in cooperation_summary"
                             :key="row.name"
-                            class="rounded-xl border border-hairline bg-canvas/60 p-3.5 text-xs"
+                            class="rounded-xl border border-hairline bg-canvas p-3.5 text-xs"
                         >
-                            <p class="font-semibold text-ink">
-                                {{ row.name }}
-                            </p>
-                            <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-ink-secondary tabular-nums">
+                            <p class="font-semibold text-ink">{{ row.name }}</p>
+                            <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-ink-muted tabular-nums">
                                 <span>Kemitraan: <strong class="text-ink">{{ row.total_partnerships }}</strong></span>
                                 <span>Tercatat: <strong class="text-ink">{{ row.recorded_results }}</strong></span>
-                                <span>Tercapai: <strong class="text-success-dark">{{ row.achieved_results }}</strong></span>
+                                <span>Tercapai: <strong class="text-success-emphasis">{{ row.achieved_results }}</strong></span>
                             </div>
                         </div>
                     </div>
                 </section>
 
-                <!-- Filter Rekap -->
-                <section class="rounded-2xl border border-hairline bg-white p-4 shadow-xs">
+                <section class="rounded-2xl border border-hairline bg-card p-5 shadow-card space-y-4">
+                    <form class="relative w-full" @submit.prevent="applyFilters">
+                        <label class="sr-only" for="pemda-results-search">Cari rekap kemitraan</label>
+                        <input
+                            id="pemda-results-search"
+                            ref="searchInput"
+                            v-model="search"
+                            type="search"
+                            placeholder="Cari judul, UMKM, kecamatan, atau Mitra (/)…"
+                            class="h-10 w-full rounded-full border border-hairline bg-canvas pl-4 pr-20 text-xs text-ink focus:border-primary focus:ring-primary"
+                        />
+                        <button
+                            type="submit"
+                            class="absolute right-1.5 top-1 inline-flex h-8 items-center rounded-full bg-primary px-3.5 text-xs font-semibold text-white transition hover:bg-primary-emphasis"
+                        >
+                            Cari
+                        </button>
+                    </form>
+
                     <div class="grid gap-3 md:grid-cols-4">
                         <div>
                             <label for="filter-achievement" class="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
@@ -233,7 +219,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                             <select
                                 id="filter-achievement"
                                 v-model="achievementStatus"
-                                class="mt-1 h-10 w-full rounded-xl border-hairline text-xs focus:border-primary-500 focus:ring-primary-500"
+                                class="mt-1 h-10 w-full rounded-full border border-hairline bg-canvas px-3 text-xs text-ink focus:border-primary focus:ring-primary"
                                 @change="applyFilters"
                             >
                                 <option value="all">Semua Capaian</option>
@@ -252,7 +238,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                             <select
                                 id="filter-partnership-status"
                                 v-model="partnershipStatus"
-                                class="mt-1 h-10 w-full rounded-xl border-hairline text-xs focus:border-primary-500 focus:ring-primary-500"
+                                class="mt-1 h-10 w-full rounded-full border border-hairline bg-canvas px-3 text-xs text-ink focus:border-primary focus:ring-primary"
                                 @change="applyFilters"
                             >
                                 <option value="all">Semua Status Resmi</option>
@@ -270,21 +256,17 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                             <select
                                 id="filter-cooperation-type"
                                 v-model="cooperationTypeId"
-                                class="mt-1 h-10 w-full rounded-xl border-hairline text-xs focus:border-primary-500 focus:ring-primary-500"
+                                class="mt-1 h-10 w-full rounded-full border border-hairline bg-canvas px-3 text-xs text-ink focus:border-primary focus:ring-primary"
                                 @change="applyFilters"
                             >
                                 <option value="">Semua Jenis</option>
-                                <option
-                                    v-for="type in cooperation_types"
-                                    :key="type.id"
-                                    :value="String(type.id)"
-                                >
+                                <option v-for="type in cooperation_types" :key="type.id" :value="String(type.id)">
                                     {{ type.name }}
                                 </option>
                             </select>
                         </div>
 
-                        <div class="flex items-end gap-2">
+                        <div class="flex items-end">
                             <SecondaryButton
                                 v-if="hasActiveFilters"
                                 type="button"
@@ -300,33 +282,26 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                     </div>
                 </section>
 
-                <!-- Empty State -->
                 <section
                     v-if="!partnerships.data || partnerships.data.length === 0"
-                    class="rounded-2xl border border-dashed border-hairline bg-white p-10 text-center shadow-xs"
+                    class="rounded-2xl border border-dashed border-hairline bg-card p-10 text-center shadow-card"
                 >
                     <p class="text-sm font-semibold text-ink">
                         Belum ada data hasil kemitraan yang sesuai dengan filter.
                     </p>
-                    <p class="mt-1 text-xs text-ink-secondary">
+                    <p class="mt-1 text-xs text-ink-muted">
                         Coba ubah filter capaian atau status kemitraan, atau tunggu pihak bermitra mencatat hasil kolaborasi.
                     </p>
-                    <SecondaryButton
-                        v-if="hasActiveFilters"
-                        type="button"
-                        class="mt-4 text-xs"
-                        @click="resetFilters"
-                    >
+                    <SecondaryButton v-if="hasActiveFilters" type="button" class="mt-4 text-xs" @click="resetFilters">
                         Tampilkan Semua
                     </SecondaryButton>
                 </section>
 
-                <!-- Daftar Rekap Hasil Kemitraan (Progressive Disclosure) -->
                 <section v-else aria-label="Daftar rekap hasil kemitraan" class="space-y-4">
                     <article
                         v-for="item in partnerships.data"
                         :key="item.id"
-                        class="rounded-2xl border border-hairline bg-white p-5 shadow-xs transition hover:shadow-paas"
+                        class="rounded-2xl border border-hairline bg-card p-5 shadow-card transition hover:border-primary/40"
                     >
                         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                             <div class="space-y-1.5">
@@ -334,40 +309,29 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                     <StatusBadge :tone="item.status_tone" dot size="sm">
                                         {{ item.status_label }}
                                     </StatusBadge>
-                                    <StatusBadge
-                                        v-if="item.result"
-                                        :tone="item.result.achievement_tone"
-                                        dot
-                                        size="sm"
-                                    >
+                                    <StatusBadge v-if="item.result" :tone="item.result.achievement_tone" dot size="sm">
                                         {{ item.result.achievement_label }}
                                         <template v-if="item.result.achievement_percentage !== null">
                                             ({{ item.result.achievement_percentage }}%)
                                         </template>
                                     </StatusBadge>
-                                    <StatusBadge v-else tone="neutral" size="sm">
-                                        Hasil Belum Dicatat
-                                    </StatusBadge>
+                                    <StatusBadge v-else tone="neutral" size="sm">Hasil Belum Dicatat</StatusBadge>
                                     <span
                                         v-if="item.cooperation_type"
-                                        class="rounded-full bg-primary-50 px-2.5 py-0.5 text-[11px] font-semibold text-primary-700"
+                                        class="rounded-full bg-lightprimary px-2.5 py-0.5 text-[11px] font-semibold text-primary"
                                     >
                                         {{ item.cooperation_type.name }}
                                     </span>
                                 </div>
 
-                                <h3 class="text-base font-bold text-ink">
-                                    {{ item.title }}
-                                </h3>
+                                <h3 class="text-base font-bold text-ink">{{ item.title }}</h3>
 
-                                <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-secondary">
+                                <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
                                     <span>
                                         UMKM: <strong class="text-ink">{{ item.business?.name || '-' }}</strong>
                                         <span v-if="item.business?.district"> · {{ item.business.district }}</span>
                                     </span>
-                                    <span>
-                                        Mitra: <strong class="text-ink">{{ item.partner?.organization_name || '-' }}</strong>
-                                    </span>
+                                    <span>Mitra: <strong class="text-ink">{{ item.partner?.organization_name || '-' }}</strong></span>
                                     <span v-if="item.period_start || item.period_end">
                                         Periode: {{ item.period_start || '-' }} s.d. {{ item.period_end || '-' }}
                                     </span>
@@ -375,55 +339,45 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                             </div>
 
                             <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
-                                <button
+                                <SecondaryButton
                                     type="button"
-                                    class="inline-flex min-h-9 items-center rounded-xl border border-hairline bg-canvas px-3 text-xs font-semibold text-ink transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                                    class="h-9 px-3 text-xs"
                                     :aria-expanded="expandedId === item.id"
                                     @click="toggleDetail(item.id)"
                                 >
                                     {{ expandedId === item.id ? 'Tutup ▴' : 'Rincian ▾' }}
-                                </button>
+                                </SecondaryButton>
                                 <Link
                                     :href="route('partnerships.result.show', item.id)"
-                                    class="inline-flex min-h-9 items-center rounded-xl border border-primary-200 bg-primary-50 px-3 text-xs font-semibold text-primary-700 transition hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                                    class="inline-flex h-9 items-center rounded-full border border-primary/30 bg-lightprimary px-3.5 text-xs font-semibold text-primary transition hover:opacity-90"
                                 >
                                     Detail Hasil
                                 </Link>
                             </div>
                         </div>
 
-                        <p v-if="item.result" class="mt-3 line-clamp-2 text-xs leading-relaxed text-ink-secondary">
+                        <p v-if="item.result" class="mt-3 line-clamp-2 text-xs leading-relaxed text-ink-muted">
                             <strong class="text-ink">Ringkasan Hasil:</strong> {{ item.result.result_summary }}
                         </p>
 
-                        <!-- Panel Rincian Lipat -->
-                        <div
-                            v-if="expandedId === item.id"
-                            class="mt-4 space-y-3 border-t border-hairline pt-4 text-xs"
-                        >
-                            <div v-if="item.target_goals" class="rounded-xl border border-hairline bg-canvas/70 p-3">
+                        <div v-if="expandedId === item.id" class="mt-4 space-y-3 border-t border-hairline pt-4 text-xs">
+                            <div v-if="item.target_goals" class="rounded-xl border border-hairline bg-canvas p-3">
                                 <p class="font-semibold text-ink">Target Kerja Sama Awal</p>
-                                <p class="mt-1 whitespace-pre-line text-ink-secondary">{{ item.target_goals }}</p>
+                                <p class="mt-1 whitespace-pre-line text-ink-muted">{{ item.target_goals }}</p>
                             </div>
 
                             <div v-if="item.result" class="grid gap-3 sm:grid-cols-2">
-                                <div class="rounded-xl border border-hairline bg-canvas/50 p-3">
+                                <div class="rounded-xl border border-hairline bg-canvas p-3">
                                     <p class="font-semibold text-ink">Realisasi Kegiatan</p>
-                                    <p class="mt-1 whitespace-pre-line text-ink-secondary">
-                                        {{ item.result.activity_realization }}
-                                    </p>
+                                    <p class="mt-1 whitespace-pre-line text-ink-muted">{{ item.result.activity_realization }}</p>
                                 </div>
-                                <div class="rounded-xl border border-hairline bg-canvas/50 p-3">
+                                <div class="rounded-xl border border-hairline bg-canvas p-3">
                                     <p class="font-semibold text-ink">Pencapaian Target</p>
-                                    <p class="mt-1 whitespace-pre-line text-ink-secondary">
-                                        {{ item.result.target_achievement }}
-                                    </p>
+                                    <p class="mt-1 whitespace-pre-line text-ink-muted">{{ item.result.target_achievement }}</p>
                                 </div>
-                                <div v-if="item.result.evaluation_note" class="rounded-xl border border-hairline bg-canvas/50 p-3 sm:col-span-2">
+                                <div v-if="item.result.evaluation_note" class="rounded-xl border border-hairline bg-canvas p-3 sm:col-span-2">
                                     <p class="font-semibold text-ink">Catatan Evaluasi</p>
-                                    <p class="mt-1 whitespace-pre-line text-ink-secondary">
-                                        {{ item.result.evaluation_note }}
-                                    </p>
+                                    <p class="mt-1 whitespace-pre-line text-ink-muted">{{ item.result.evaluation_note }}</p>
                                 </div>
                             </div>
 
@@ -436,21 +390,17 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                 </span>
                                 <span v-else>Belum ada laporan hasil kolaborasi yang dicatat.</span>
 
-                                <Link
-                                    :href="route('partnerships.updates.index', item.id)"
-                                    class="font-semibold text-primary-700 hover:underline"
-                                >
+                                <Link :href="route('partnerships.updates.index', item.id)" class="font-semibold text-primary hover:underline">
                                     Lihat Linimasa Progres ({{ item.updates_count }}) →
                                 </Link>
                             </div>
                         </div>
                     </article>
 
-                    <!-- Pagination -->
                     <nav
                         v-if="partnerships.links && partnerships.links.length > 3"
                         aria-label="Navigasi halaman rekap hasil kemitraan"
-                        class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline bg-white px-5 py-4 text-xs shadow-xs"
+                        class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline bg-card px-5 py-4 text-xs shadow-card"
                     >
                         <p class="text-ink-muted">
                             Menampilkan {{ partnerships.from }}–{{ partnerships.to }} dari {{ partnerships.total }} kemitraan
@@ -460,18 +410,18 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                 <Link
                                     v-if="link.url"
                                     :href="link.url"
-                                    class="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border px-3 font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                                    class="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full border px-3 font-medium transition"
                                     :class="
                                         link.active
-                                            ? 'border-primary-600 bg-primary-600 text-white'
-                                            : 'border-hairline bg-white text-ink-secondary hover:bg-canvas'
+                                            ? 'border-primary bg-primary text-white'
+                                            : 'border-hairline bg-card text-ink-muted hover:bg-muted'
                                     "
                                 >
                                     <span v-html="link.label"></span>
                                 </Link>
                                 <span
                                     v-else
-                                    class="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-hairline bg-canvas px-3 text-ink-muted"
+                                    class="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full border border-hairline bg-canvas px-3 text-ink-muted"
                                     v-html="link.label"
                                 ></span>
                             </template>

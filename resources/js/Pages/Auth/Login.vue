@@ -1,113 +1,110 @@
 <script setup>
+import { ref } from 'vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import Checkbox from '@/Components/Checkbox.vue';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
 
 defineProps({
-    canResetPassword: {
-        type: Boolean,
-    },
-    status: {
-        type: String,
-    },
+    canResetPassword: { type: Boolean, default: true },
+    status: { type: String, default: '' },
 });
 
+const showPassword = ref(false);
 const form = useForm({
     email: '',
     password: '',
     remember: false,
 });
 
-const submit = () => {
+function submit() {
     form.post(route('login'), {
         onFinish: () => form.reset('password'),
     });
-};
+}
 </script>
 
 <template>
     <GuestLayout>
-        <Head title="Masuk - Koneksa" />
+        <Head title="Masuk" />
 
-        <div v-if="status" class="mb-4 text-sm font-medium text-green-600">
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold tracking-tight text-ink">Masuk ke KONEKSA</h1>
+            <p class="mt-1 text-sm text-ink-muted">
+                Masuk dengan akun UMKM, Mitra Industri, Pemda, atau Superadmin.
+            </p>
+        </div>
+
+        <div v-if="status" class="mb-4 rounded-xl bg-lightsuccess px-4 py-3 text-xs font-medium text-success-emphasis">
             {{ status }}
         </div>
 
-        <div class="mb-6 text-center">
-            <h2 class="text-2xl font-bold text-gray-900">Masuk ke Akun Anda</h2>
-            <p class="text-sm text-gray-600 mt-1">Platform Kolaborasi UMKM, Mitra Industri, & Pemda</p>
-        </div>
-
-        <form @submit.prevent="submit">
+        <form class="space-y-4" @submit.prevent="submit">
             <div>
                 <InputLabel for="email" value="Email" />
-
                 <TextInput
                     id="email"
-                    type="email"
-                    class="mt-1 block w-full"
                     v-model="form.email"
+                    type="email"
+                    class="mt-1.5"
+                    placeholder="nama@usaha.id"
                     required
                     autofocus
                     autocomplete="username"
                 />
-
-                <InputError class="mt-2" :message="form.errors.email" />
+                <InputError class="mt-1.5" :message="form.errors.email" />
             </div>
 
-            <div class="mt-4">
-                <InputLabel for="password" value="Password" />
-
-                <TextInput
-                    id="password"
-                    type="password"
-                    class="mt-1 block w-full"
-                    v-model="form.password"
-                    required
-                    autocomplete="current-password"
-                />
-
-                <InputError class="mt-2" :message="form.errors.password" />
+            <div>
+                <div class="flex items-center justify-between">
+                    <InputLabel for="password" value="Password" />
+                    <Link
+                        v-if="canResetPassword"
+                        :href="route('password.request')"
+                        class="text-xs font-medium text-primary hover:underline"
+                    >
+                        Lupa password?
+                    </Link>
+                </div>
+                <div class="relative mt-1.5">
+                    <TextInput
+                        id="password"
+                        v-model="form.password"
+                        :type="showPassword ? 'text' : 'password'"
+                        class="pr-11"
+                        required
+                        autocomplete="current-password"
+                    />
+                    <button
+                        type="button"
+                        :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'"
+                        class="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-subtle hover:bg-lightprimary hover:text-primary"
+                        @click="showPassword = !showPassword"
+                    >
+                        {{ showPassword ? '🙈' : '👁' }}
+                    </button>
+                </div>
+                <InputError class="mt-1.5" :message="form.errors.password" />
             </div>
 
-            <div class="mt-4 flex items-center justify-between">
-                <label class="flex items-center cursor-pointer">
-                    <Checkbox name="remember" v-model:checked="form.remember" />
-                    <span class="ms-2 text-sm text-gray-600">Ingat Saya</span>
-                </label>
+            <label class="flex items-center gap-2 text-sm text-ink-muted">
+                <Checkbox v-model:checked="form.remember" name="remember" />
+                <span>Ingat sesi saya</span>
+            </label>
 
-                <Link
-                    v-if="canResetPassword"
-                    :href="route('password.request')"
-                    class="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                >
-                    Lupa password?
-                </Link>
-            </div>
-
-            <div class="mt-6">
-                <PrimaryButton
-                    class="w-full justify-center py-2.5"
-                    :class="{ 'opacity-25': form.processing }"
-                    :disabled="form.processing"
-                >
-                    Masuk
-                </PrimaryButton>
-            </div>
-
-            <div class="mt-6 text-center text-sm text-gray-600">
-                Belum memiliki akun?
-                <Link
-                    :href="route('register')"
-                    class="font-semibold text-indigo-600 underline hover:text-indigo-900 ms-1"
-                >
-                    Daftar Sekarang
-                </Link>
-            </div>
+            <PrimaryButton type="submit" class="w-full h-11" :disabled="form.processing">
+                {{ form.processing ? 'Memproses...' : 'Masuk' }}
+            </PrimaryButton>
         </form>
+
+        <p class="mt-6 text-center text-sm text-ink-muted">
+            Belum punya akun?
+            <Link :href="route('register')" class="font-semibold text-primary hover:underline">
+                Daftar gratis
+            </Link>
+        </p>
     </GuestLayout>
 </template>

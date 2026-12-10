@@ -5,63 +5,57 @@ const props = defineProps({
     tone: {
         type: String,
         default: 'neutral',
-        validator: (value) =>
-            ['primary', 'secondary', 'success', 'warning', 'danger', 'info', 'neutral'].includes(value),
     },
     size: {
         type: String,
-        default: 'sm',
+        default: 'md',
     },
     dot: {
         type: Boolean,
-        default: false,
+        default: true,
     },
 });
 
-const toneClasses = computed(() => {
-    const map = {
-        primary: 'bg-primary-50 text-primary-700 border-primary-200',
-        secondary: 'bg-secondary-50 text-secondary-700 border-secondary-200',
-        success: 'bg-success-light text-success-dark border-success/25',
-        warning: 'bg-warning-light text-warning-dark border-warning/30',
-        danger: 'bg-danger-light text-danger-dark border-danger/25',
-        info: 'bg-info-light text-info-dark border-info/25',
-        neutral: 'bg-neutral-100 text-ink-secondary border-hairline',
-    };
+const toneClasses = {
+    primary: 'bg-lightprimary text-primary',
+    secondary: 'bg-lightsecondary text-secondary',
+    success: 'bg-lightsuccess text-success-emphasis',
+    warning: 'bg-lightwarning text-warning-emphasis',
+    danger: 'bg-lighterror text-error-emphasis',
+    error: 'bg-lighterror text-error-emphasis',
+    info: 'bg-lightinfo text-info-emphasis',
+    neutral: 'bg-muted text-ink-muted',
+};
 
-    return map[props.tone] || map.neutral;
-});
+const dotClasses = {
+    primary: 'bg-primary',
+    secondary: 'bg-secondary',
+    success: 'bg-success',
+    warning: 'bg-warning',
+    danger: 'bg-error',
+    error: 'bg-error',
+    info: 'bg-info',
+    neutral: 'bg-ink-subtle',
+};
 
-const dotColor = computed(() => {
-    const map = {
-        primary: 'bg-primary-600',
-        secondary: 'bg-secondary-500',
-        success: 'bg-success',
-        warning: 'bg-warning',
-        danger: 'bg-danger',
-        info: 'bg-accent-500',
-        neutral: 'bg-ink-muted',
-    };
-
-    return map[props.tone] || map.neutral;
-});
-
-const sizeClasses = computed(() =>
-    props.size === 'md' ? 'px-2.5 py-0.5 text-xs' : 'px-2 py-0.5 text-[11px]',
+const badgeTone = computed(() => toneClasses[props.tone] ?? toneClasses.neutral);
+const dotTone = computed(() => dotClasses[props.tone] ?? dotClasses.neutral);
+const sizeClass = computed(() =>
+    props.size === 'sm' ? 'h-5 px-2 text-[11px]' : 'h-6 px-2.5 text-xs',
 );
 </script>
 
 <template>
     <span
-        class="inline-flex items-center gap-1.5 rounded-full border font-medium leading-tight"
-        :class="[toneClasses, sizeClasses]"
+        class="inline-flex shrink-0 items-center gap-1.5 rounded-full font-semibold whitespace-nowrap"
+        :class="[badgeTone, sizeClass]"
     >
         <span
             v-if="dot"
-            class="h-1.5 w-1.5 rounded-full"
-            :class="dotColor"
+            class="size-1.5 rounded-full"
+            :class="dotTone"
             aria-hidden="true"
-        ></span>
+        />
         <slot />
     </span>
 </template>

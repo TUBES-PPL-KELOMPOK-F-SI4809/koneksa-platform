@@ -23,15 +23,11 @@ const activeLabel = computed(() => {
     if (currentRole.value === 'guest' || !evaluator.value.current_user_name) {
         return 'Publik (Guest)';
     }
-
     return `${roleLabel} · ${evaluator.value.current_user_name}`;
 });
 
 function switchRole(roleKey) {
-    if (switchingRole.value) {
-        return;
-    }
-
+    if (switchingRole.value) return;
     switchingRole.value = roleKey;
     router.post(
         route('evaluator.switch'),
@@ -49,20 +45,20 @@ function switchRole(roleKey) {
 <template>
     <div
         v-if="evaluator.enabled"
-        class="sticky top-0 z-50 border-b border-neutral-800 bg-neutral-900 text-neutral-100"
+        class="sticky top-0 z-50 border-b border-hairline bg-card/95 text-ink backdrop-blur-md"
         role="region"
         aria-label="Kontrol Mode Evaluator"
     >
-        <div class="mx-auto flex max-w-[1440px] flex-col gap-2 px-4 py-1.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+        <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-2 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
             <div class="flex flex-wrap items-center gap-2.5">
-                <span class="inline-flex items-center gap-1.5 rounded-full border border-primary-500/40 bg-primary-900/60 px-2.5 py-0.5 font-mono text-[11px] font-medium text-primary-200">
-                    <span class="h-1.5 w-1.5 rounded-full bg-secondary-500" aria-hidden="true"></span>
-                    MODE EVALUATOR
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-lightprimary px-2.5 py-0.5 font-mono text-[11px] font-semibold text-primary">
+                    <span class="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+                    EVALUATOR
                 </span>
-                <span class="text-xs text-neutral-300">
-                    Aktif: <strong class="font-semibold text-white">{{ activeLabel }}</strong>
+                <span class="text-xs text-ink-muted">
+                    Aktif: <strong class="font-semibold text-ink">{{ activeLabel }}</strong>
                 </span>
-                <span v-if="evaluatorError" role="alert" class="text-xs font-medium text-rose-300">
+                <span v-if="evaluatorError" role="alert" class="text-xs font-medium text-error-emphasis">
                     {{ evaluatorError }}
                 </span>
             </div>
@@ -75,11 +71,11 @@ function switchRole(roleKey) {
                         type="button"
                         :disabled="switchingRole !== null"
                         :aria-current="currentRole === item.key ? 'true' : undefined"
-                        class="inline-flex min-h-[30px] items-center rounded-md px-2.5 py-1 text-xs font-medium transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-60"
+                        class="inline-flex h-7 items-center rounded-full px-3 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60"
                         :class="
                             currentRole === item.key
-                                ? 'bg-primary-600 text-white shadow-xs'
-                                : 'text-neutral-300 hover:bg-neutral-800 hover:text-white'
+                                ? 'bg-primary text-white shadow-sm'
+                                : 'text-ink-muted hover:bg-muted hover:text-ink'
                         "
                         @click="switchRole(item.key)"
                     >
@@ -87,19 +83,19 @@ function switchRole(roleKey) {
                     </button>
                 </nav>
 
-                <span class="mx-1 hidden h-4 w-px bg-neutral-800 sm:inline-block" aria-hidden="true"></span>
+                <span class="mx-1 hidden h-4 w-px bg-hairline sm:inline-block" aria-hidden="true" />
 
                 <nav class="flex items-center gap-1" aria-label="Tautan Cepat Evaluator">
                     <Link
                         :href="route('landing')"
-                        class="inline-flex min-h-[30px] items-center rounded-md border border-neutral-700 bg-neutral-800/80 px-2.5 py-1 text-xs font-medium text-neutral-300 transition hover:border-neutral-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                        class="inline-flex h-7 items-center rounded-full border border-hairline bg-canvas px-3 text-xs font-medium text-ink-muted transition hover:border-primary hover:text-primary"
                     >
                         Landing
                     </Link>
                     <Link
                         v-if="currentRole === 'guest'"
                         :href="route('login')"
-                        class="inline-flex min-h-[30px] items-center rounded-md border border-neutral-700 bg-neutral-800/80 px-2.5 py-1 text-xs font-medium text-neutral-300 transition hover:border-neutral-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                        class="inline-flex h-7 items-center rounded-full border border-hairline bg-canvas px-3 text-xs font-medium text-ink-muted transition hover:border-primary hover:text-primary"
                     >
                         Login
                     </Link>
