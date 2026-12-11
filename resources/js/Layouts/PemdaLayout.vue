@@ -14,6 +14,7 @@ const groups = [
         title: 'Monitoring & Program',
         items: [
             { label: 'Dashboard', mobileLabel: 'Beranda', routeName: 'dashboard', active: 'dashboard|pemda.dashboard', mobile: true, icon: 'M3.75 3.75h6v6h-6zm10.5 0h6v6h-6zm-10.5 10.5h6v6h-6zm10.5 0h6v6h-6z' },
+            { label: 'Rekap Data UMKM', mobileLabel: 'Rekap', routeName: 'pemda.umkm-recap.index', active: 'pemda.umkm-recap.*', icon: 'M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3' },
             { label: 'Program & Peserta', mobileLabel: 'Program', routeName: 'pemda.programs.index', active: 'pemda.programs.*', mobile: true, icon: 'M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25' },
             { label: 'Fasilitasi & Mediasi', mobileLabel: 'Mediasi', routeName: 'pemda.mediation.index', active: 'pemda.mediation.*', mobile: true, icon: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z' },
             { label: 'Rekap Hasil Kemitraan', mobileLabel: 'Evaluasi', routeName: 'pemda.partnership-results.index', active: 'pemda.partnership-results.*', mobile: true, icon: 'M6 9H4.5a2.5 2.5 0 0 1 0-5H6m12 5h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22m7-7.34V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z' },
