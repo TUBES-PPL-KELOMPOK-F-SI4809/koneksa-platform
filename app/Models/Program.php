@@ -90,10 +90,7 @@ class Program extends Model
     public function acceptedApplications(): HasMany
     {
         return $this->hasMany(ProgramApplication::class)
-            ->whereIn('status', [
-                ProgramApplication::STATUS_ACCEPTED,
-                ProgramApplication::STATUS_CONFIRMED,
-            ]);
+            ->whereIn('status', ProgramApplication::OCCUPIED_STATUSES);
     }
 
     public function isDraft(): bool

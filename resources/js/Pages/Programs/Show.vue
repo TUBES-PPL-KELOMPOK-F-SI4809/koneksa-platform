@@ -2,11 +2,13 @@
 import { computed, ref, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import KoneksaLogo from '@/Components/KoneksaLogo.vue';
+import ThemeToggle from '@/Components/ThemeToggle.vue';
 import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
+import SecondaryButton from '@/Components/SecondaryButton.vue';
 
 const props = defineProps({
     program: {
@@ -34,24 +36,14 @@ const form = useForm({
 });
 
 const targetLabel = computed(() => {
-    if (props.program.target_participant === 'mitra') {
-        return 'Mitra Industri';
-    }
-    if (props.program.target_participant === 'both') {
-        return 'UMKM & Mitra Industri';
-    }
-
+    if (props.program.target_participant === 'mitra') return 'Mitra Industri';
+    if (props.program.target_participant === 'both') return 'UMKM & Mitra Industri';
     return 'UMKM';
 });
 
 const programStatusBadge = computed(() => {
-    if (props.program.status === 'closed') {
-        return { label: 'Pendaftaran Ditutup', tone: 'danger' };
-    }
-    if (props.program.is_registration_open) {
-        return { label: 'Pendaftaran Dibuka', tone: 'success' };
-    }
-
+    if (props.program.status === 'closed') return { label: 'Pendaftaran Ditutup', tone: 'danger' };
+    if (props.program.is_registration_open) return { label: 'Pendaftaran Dibuka', tone: 'success' };
     return { label: 'Terjadwal', tone: 'info' };
 });
 
@@ -62,15 +54,11 @@ function applicationBadge(appStatus) {
         confirmed: { label: 'Terkonfirmasi Hadir', tone: 'success' },
         rejected: { label: 'Ditolak', tone: 'danger' },
     };
-
     return map[appStatus] ?? { label: appStatus, tone: 'neutral' };
 }
 
 function formatWib(iso) {
-    if (!iso) {
-        return '-';
-    }
-
+    if (!iso) return '-';
     return `${new Date(iso).toLocaleString('id-ID', {
         timeZone: 'Asia/Jakarta',
         day: '2-digit',
@@ -82,19 +70,14 @@ function formatWib(iso) {
 }
 
 const quotaPercent = computed(() => {
-    if (!props.program.quota || props.program.quota <= 0) {
-        return 0;
-    }
-
+    if (!props.program.quota || props.program.quota <= 0) return 0;
     return Math.min(100, Math.round((props.program.accepted_count / props.program.quota) * 100));
 });
 
 function submitApplication() {
     form.post(route('programs.apply', props.program.id), {
         preserveScroll: true,
-        onSuccess: () => {
-            form.reset();
-        },
+        onSuccess: () => form.reset(),
     });
 }
 
@@ -107,20 +90,17 @@ watch(
 </script>
 
 <template>
-    <div class="min-h-screen bg-canvas font-sans text-ink antialiased">
+    <div class="public-surface min-h-screen bg-canvas font-sans text-ink antialiased">
         <Head :title="`${program.title} — Program Pemerintah`" />
         <EvaluatorHeaderBar />
 
-        <header class="sticky top-0 z-40 border-b border-hairline bg-white/95 backdrop-blur-md">
+        <header class="sticky top-0 z-40 border-b border-hairline bg-card/90 backdrop-blur-md">
             <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
                 <div class="flex items-center gap-4">
-                    <Link
-                        href="/"
-                        class="flex items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                    >
-                        <KoneksaLogo class="h-8 w-auto" />
+                    <Link href="/" class="flex items-center gap-2">
+                        <KoneksaLogo />
                     </Link>
-                    <nav class="hidden items-center gap-3 text-xs font-medium text-ink-secondary md:flex" aria-label="Breadcrumb">
+                    <nav class="hidden items-center gap-3 text-xs font-medium text-ink-muted md:flex" aria-label="Breadcrumb">
                         <Link href="/" class="transition hover:text-ink">Beranda</Link>
                         <span class="text-hairline">/</span>
                         <Link :href="route('programs.index')" class="transition hover:text-ink">Program Pemerintah</Link>
@@ -130,18 +110,12 @@ watch(
                 </div>
 
                 <div class="flex items-center gap-2 text-xs">
-                    <Link
-                        :href="route('programs.index')"
-                        class="inline-flex h-9 items-center rounded-xl border border-hairline bg-white px-3.5 font-medium text-ink-secondary hover:bg-canvas hover:text-ink"
-                    >
-                        ← Kembali ke Katalog
+                    <ThemeToggle />
+                    <Link :href="route('programs.index')">
+                        <SecondaryButton class="h-9 px-3.5 text-xs">← Katalog Program</SecondaryButton>
                     </Link>
-                    <Link
-                        v-if="$page.props.auth?.user && ['umkm', 'mitra'].includes($page.props.auth.user.role)"
-                        :href="route('program-applications.index')"
-                        class="inline-flex h-9 items-center rounded-xl bg-primary-50 px-3.5 font-semibold text-primary-700 hover:bg-primary-100"
-                    >
-                        Pendaftaran Saya
+                    <Link v-if="$page.props.auth?.user && ['umkm', 'mitra'].includes($page.props.auth.user.role)" :href="route('program-applications.index')">
+                        <PrimaryButton class="h-9 px-3.5 text-xs">Pendaftaran Saya</PrimaryButton>
                     </Link>
                 </div>
             </div>
@@ -151,22 +125,17 @@ watch(
             <div
                 v-if="status && feedbackVisible"
                 role="status"
-                class="mb-6 flex items-start justify-between gap-3 rounded-2xl border border-success/25 bg-success-light p-4 text-sm text-success-dark"
+                class="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-success/30 bg-lightsuccess p-4 text-sm font-medium text-success-emphasis"
             >
-                <p class="py-1 font-medium">{{ status }}</p>
-                <button
-                    type="button"
-                    class="min-h-9 rounded-lg px-3 font-semibold hover:bg-white/70"
-                    @click="feedbackVisible = false"
-                >
+                <span>{{ status }}</span>
+                <button type="button" class="rounded-full px-3 py-1 text-xs font-semibold hover:bg-card/60" @click="feedbackVisible = false">
                     Tutup
                 </button>
             </div>
 
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                <!-- Left Column: Detail Informasi Program -->
                 <div class="space-y-6 lg:col-span-8">
-                    <section class="rounded-2xl border border-hairline bg-white p-6 shadow-xs">
+                    <section class="rounded-2xl border border-hairline bg-card p-6 shadow-card">
                         <div class="flex flex-wrap items-center gap-2">
                             <StatusBadge tone="primary" size="md">{{ program.category || 'Umum' }}</StatusBadge>
                             <StatusBadge tone="secondary" size="md">Sasaran: {{ targetLabel }}</StatusBadge>
@@ -175,31 +144,29 @@ watch(
                             </StatusBadge>
                         </div>
 
-                        <h1 class="mt-4 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-                            {{ program.title }}
-                        </h1>
+                        <h1 class="mt-4 text-2xl font-bold tracking-tight text-ink sm:text-3xl">{{ program.title }}</h1>
 
                         <p class="mt-2 text-xs text-ink-muted">
-                            Diselenggarakan oleh <strong class="text-ink-secondary">{{ program.creator_name || 'Pemerintah Daerah' }}</strong>
+                            Diselenggarakan oleh <strong class="text-ink">{{ program.creator_name || 'Pemerintah Daerah' }}</strong>
                         </p>
 
                         <div class="mt-5 border-t border-hairline pt-5">
-                            <h2 class="text-sm font-semibold text-ink">Deskripsi Program</h2>
-                            <p class="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-secondary">
+                            <h2 class="text-sm font-bold text-ink">Deskripsi Program</h2>
+                            <p class="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-muted">
                                 {{ program.description }}
                             </p>
                         </div>
                     </section>
 
-                    <section class="rounded-2xl border border-hairline bg-white p-6 shadow-xs">
-                        <h2 class="text-base font-semibold text-ink">Persyaratan Peserta</h2>
-                        <p class="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-secondary">
+                    <section class="rounded-2xl border border-hairline bg-card p-6 shadow-card">
+                        <h2 class="text-base font-bold text-ink">Persyaratan Peserta</h2>
+                        <p class="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-muted">
                             {{ program.requirements || 'Tidak ada persyaratan khusus yang dicantumkan.' }}
                         </p>
                     </section>
 
-                    <section class="rounded-2xl border border-hairline bg-white p-6 shadow-xs">
-                        <h2 class="text-base font-semibold text-ink">Jadwal &amp; Lokasi Kegiatan</h2>
+                    <section class="rounded-2xl border border-hairline bg-card p-6 shadow-card">
+                        <h2 class="text-base font-bold text-ink">Jadwal &amp; Lokasi Kegiatan</h2>
                         <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
                             <div class="rounded-xl border border-hairline bg-canvas p-4">
                                 <dt class="text-xs font-semibold uppercase tracking-wide text-ink-muted">Buka Pendaftaran</dt>
@@ -225,31 +192,29 @@ watch(
                     </section>
                 </div>
 
-                <!-- Right Column: Kuota & Aksi Pendaftaran -->
                 <aside class="space-y-6 lg:col-span-4">
-                    <section class="rounded-2xl border border-hairline bg-white p-5 shadow-xs">
-                        <h2 class="text-base font-semibold text-ink">Kapasitas &amp; Kuota</h2>
+                    <section class="rounded-2xl border border-hairline bg-card p-5 shadow-card">
+                        <h2 class="text-base font-bold text-ink">Kapasitas &amp; Kuota</h2>
                         <div class="mt-3 flex items-baseline justify-between">
                             <span class="text-2xl font-bold text-ink tabular-nums">
                                 {{ program.remaining_quota }}
                                 <span class="text-sm font-normal text-ink-muted">kursi tersisa</span>
                             </span>
-                            <span class="font-mono text-xs text-ink-secondary">
+                            <span class="font-mono text-xs text-ink-muted">
                                 {{ program.accepted_count }} / {{ program.quota }}
                             </span>
                         </div>
                         <div class="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-canvas ring-1 ring-inset ring-hairline">
                             <div
-                                class="h-full rounded-full bg-gradient-to-r from-success to-secondary-500"
+                                class="h-full rounded-full bg-gradient-to-r from-success to-primary"
                                 :style="{ width: `${quotaPercent}%` }"
                             ></div>
                         </div>
                     </section>
 
-                    <section class="rounded-2xl border border-hairline bg-white p-5 shadow-xs">
-                        <h2 class="text-base font-semibold text-ink">Status Pendaftaran</h2>
+                    <section class="rounded-2xl border border-hairline bg-card p-5 shadow-card">
+                        <h2 class="text-base font-bold text-ink">Status Pendaftaran</h2>
 
-                        <!-- Sudah Terdaftar -->
                         <div v-if="myApplication" class="mt-4 space-y-4">
                             <div class="rounded-xl border border-hairline bg-canvas p-4">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -258,40 +223,36 @@ watch(
                                         {{ applicationBadge(myApplication.status).label }}
                                     </StatusBadge>
                                 </div>
-                                <p class="mt-2 text-xs text-ink-secondary">
-                                    Jalur: <strong>{{ myApplication.entry_type === 'vip_invitation' ? 'Undangan Khusus (VIP)' : 'Pendaftaran Umum' }}</strong>
+                                <p class="mt-2 text-xs text-ink-muted">
+                                    Jalur: <strong class="text-ink">{{ myApplication.entry_type === 'vip_invitation' ? 'Undangan Khusus (VIP)' : 'Pendaftaran Umum' }}</strong>
                                 </p>
                                 <p class="mt-1 text-xs text-ink-muted">
                                     Dikirim pada {{ formatWib(myApplication.created_at) }}
                                 </p>
-                                <p v-if="myApplication.application_note" class="mt-3 border-t border-hairline pt-2 text-xs text-ink-secondary">
+                                <p v-if="myApplication.application_note" class="mt-3 border-t border-hairline pt-2 text-xs text-ink-muted">
                                     <strong class="block text-ink">Catatan Anda:</strong>
                                     {{ myApplication.application_note }}
                                 </p>
-                                <p v-if="myApplication.review_note" class="mt-2 border-t border-hairline pt-2 text-xs text-ink-secondary">
+                                <p v-if="myApplication.review_note" class="mt-2 border-t border-hairline pt-2 text-xs text-ink-muted">
                                     <strong class="block text-ink">Catatan Peninjau Pemda:</strong>
                                     {{ myApplication.review_note }}
                                 </p>
                             </div>
 
-                            <Link
-                                v-if="myApplication.entry_type === 'vip_invitation'"
-                                :href="route('program-invitations.index')"
-                                class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-500"
-                            >
-                                {{ myApplication.status === 'pending' ? 'Konfirmasi / Tolak Undangan VIP' : 'Lihat di Undangan VIP' }}
+                            <Link v-if="myApplication.entry_type === 'vip_invitation'" :href="route('program-invitations.index')" class="block">
+                                <PrimaryButton type="button" class="w-full justify-center">
+                                    {{ myApplication.status === 'pending' ? 'Konfirmasi / Tolak Undangan VIP' : 'Lihat di Undangan VIP' }}
+                                </PrimaryButton>
                             </Link>
-                            <Link
-                                :href="route('program-applications.index')"
-                                class="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-hairline bg-canvas px-4 text-sm font-semibold text-primary-700 hover:bg-primary-50"
-                            >
-                                Pantau di Riwayat Pendaftaran
+                            <Link :href="route('program-applications.index')" class="block">
+                                <SecondaryButton type="button" class="w-full justify-center">
+                                    Pantau di Riwayat Pendaftaran
+                                </SecondaryButton>
                             </Link>
                         </div>
 
-                        <!-- Memenuhi Syarat & Bisa Mendaftar -->
                         <form v-else-if="eligibility.eligible" class="mt-4 space-y-4" @submit.prevent="submitApplication">
-                            <p class="text-xs leading-relaxed text-ink-secondary">
+                            <p class="text-xs leading-relaxed text-ink-muted">
                                 Organisasi Anda memenuhi syarat untuk mendaftar. Tambahkan catatan singkat atau kesiapan mengikuti program bila diperlukan.
                             </p>
 
@@ -303,48 +264,33 @@ watch(
                                     rows="3"
                                     maxlength="5000"
                                     placeholder="Contoh: Kami siap mengirimkan penanggung jawab usaha pada seluruh sesi pelatihan."
-                                    class="mt-1.5 block w-full rounded-xl border-hairline text-sm focus:border-primary-500 focus:ring-primary-500"
+                                    class="mt-1.5 block w-full rounded-xl border border-hairline bg-canvas p-3 text-sm text-ink focus:border-primary focus:ring-primary"
                                     :disabled="form.processing"
                                 />
                                 <InputError :message="form.errors.application_note || form.errors.program" class="mt-1.5" />
                             </div>
 
-                            <PrimaryButton
-                                type="submit"
-                                class="min-h-11 w-full justify-center rounded-xl bg-primary-600 hover:bg-primary-500 disabled:opacity-50"
-                                :disabled="form.processing"
-                            >
+                            <PrimaryButton type="submit" class="w-full justify-center" :disabled="form.processing">
                                 {{ form.processing ? 'Mengirim Pendaftaran…' : 'Daftar Program Sekarang' }}
                             </PrimaryButton>
                         </form>
 
-                        <!-- Tidak Memenuhi Syarat / Belum Login -->
                         <div v-else class="mt-4 space-y-4">
-                            <div class="rounded-xl border border-hairline bg-canvas p-4 text-sm text-ink-secondary">
+                            <div class="rounded-xl border border-hairline bg-canvas p-4 text-sm text-ink-muted">
                                 {{ eligibility.reason }}
                             </div>
 
                             <div v-if="eligibility.code === 'unauthenticated'" class="flex flex-col gap-2">
-                                <Link
-                                    :href="route('login')"
-                                    class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-500"
-                                >
-                                    Masuk untuk Mendaftar
+                                <Link :href="route('login')" class="block">
+                                    <PrimaryButton type="button" class="w-full justify-center">Masuk untuk Mendaftar</PrimaryButton>
                                 </Link>
-                                <Link
-                                    :href="route('register')"
-                                    class="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-hairline bg-white px-4 text-sm font-semibold text-ink hover:bg-canvas"
-                                >
-                                    Daftar Akun UMKM / Mitra
+                                <Link :href="route('register')" class="block">
+                                    <SecondaryButton type="button" class="w-full justify-center">Daftar Akun UMKM / Mitra</SecondaryButton>
                                 </Link>
                             </div>
 
-                            <Link
-                                v-else-if="eligibility.profile_route"
-                                :href="route(eligibility.profile_route)"
-                                class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-500"
-                            >
-                                Lengkapi Profil Terlebih Dahulu
+                            <Link v-else-if="eligibility.profile_route" :href="route(eligibility.profile_route)" class="block">
+                                <PrimaryButton type="button" class="w-full justify-center">Lengkapi Profil Terlebih Dahulu</PrimaryButton>
                             </Link>
                         </div>
                     </section>

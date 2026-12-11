@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { Link, useForm } from '@inertiajs/vue3';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -45,7 +45,7 @@ const form = useForm({
     attachment_path: '',
 });
 
-const displayedTotalCount = props.totalUpdatesCount ?? props.updates.length;
+const displayedTotalCount = computed(() => props.totalUpdatesCount ?? props.updates.length);
 
 async function openCreateModal() {
     form.clearErrors();
@@ -61,9 +61,7 @@ async function openCreateModal() {
 }
 
 function closeCreateModal() {
-    if (form.processing) {
-        return;
-    }
+    if (form.processing) return;
     showCreateModal.value = false;
 }
 
@@ -80,28 +78,27 @@ function submitUpdate() {
 </script>
 
 <template>
-    <div class="rounded-xl border border-hairline bg-canvas/50 p-4">
+    <div class="rounded-xl border border-hairline bg-canvas p-4 sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                    <h3 class="text-xs font-semibold tracking-wider text-ink-muted uppercase">
                         Linimasa Progres Kemitraan
                     </h3>
-                    <span class="rounded-full bg-white px-2.5 py-0.5 font-mono text-[11px] font-semibold text-primary-700 ring-1 ring-inset ring-hairline">
+                    <span class="rounded-full bg-lightprimary px-2.5 py-0.5 font-mono text-xs font-semibold text-primary tabular-nums">
                         {{ latestProgress }}%
                     </span>
                 </div>
 
-                <!-- Progress Bar -->
-                <div class="mt-2 flex items-center gap-3">
-                    <div class="h-2 w-full max-w-xs overflow-hidden rounded-full bg-white ring-1 ring-inset ring-hairline">
+                <div class="mt-2.5 flex items-center gap-3">
+                    <div class="h-2 w-full max-w-xs overflow-hidden rounded-full bg-muted">
                         <div
-                            class="h-full rounded-full bg-gradient-to-r from-secondary-500 to-primary-600 transition-all"
+                            class="h-full rounded-full bg-primary transition-all duration-500"
                             :style="{ width: `${Math.min(100, Math.max(0, latestProgress))}%` }"
-                        ></div>
+                        />
                     </div>
-                    <span class="text-[11px] text-ink-muted">
-                        {{ totalUpdatesCount ?? updates.length }} pembaruan tercatat
+                    <span class="text-xs text-ink-muted">
+                        {{ displayedTotalCount }} pembaruan tercatat
                     </span>
                 </div>
             </div>
@@ -110,14 +107,14 @@ function submitUpdate() {
                 <Link
                     v-if="compact"
                     :href="route('partnerships.updates.index', proposalId)"
-                    class="inline-flex min-h-9 items-center rounded-xl border border-hairline bg-white px-3 text-xs font-semibold text-ink-secondary transition hover:bg-canvas hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                    class="inline-flex h-9 items-center rounded-full border border-hairline bg-card px-4 text-xs font-semibold text-ink transition hover:border-primary hover:text-primary"
                 >
                     Lihat Linimasa Lengkap
                 </Link>
                 <PrimaryButton
                     v-if="canAddUpdate"
                     type="button"
-                    class="min-h-9 rounded-xl bg-secondary-600 px-3 text-xs hover:bg-secondary-700 focus:bg-secondary-700"
+                    class="h-9 px-4 text-xs"
                     @click="openCreateModal"
                 >
                     + Catat Progres
@@ -128,34 +125,38 @@ function submitUpdate() {
         <div
             v-if="localSuccess"
             role="status"
-            class="mt-3 rounded-xl border border-success/25 bg-success-light px-3 py-2 text-xs font-medium text-success-dark"
+            class="mt-3 rounded-xl border border-success/25 bg-lightsuccess px-4 py-2.5 text-xs font-medium text-success-emphasis"
         >
             {{ localSuccess }}
         </div>
 
-        <!-- Timeline Content -->
-        <div v-if="updates.length" class="mt-4">
-            <ol class="relative ml-2 space-y-4 border-l-2 border-hairline pl-5">
+        <div v-if="updates.length" class="mt-5">
+            <ol class="relative ml-2 space-y-4 border-l-2 border-hairline pl-6">
                 <li
                     v-for="(item, idx) in updates"
                     :key="item.id"
-                    class="relative rounded-xl border border-hairline bg-white p-3.5 shadow-xs"
+                    class="relative rounded-xl border border-hairline bg-card p-4 shadow-card"
                 >
                     <span
                         aria-hidden="true"
-                        class="absolute -left-[27px] top-4 h-3 w-3 rounded-full ring-4 ring-canvas"
-                        :class="idx === 0 ? 'bg-primary-600' : 'bg-secondary-500'"
-                    ></span>
+                        class="absolute top-4 -left-[33px] flex size-4 items-center justify-center rounded-full bg-card ring-2"
+                        :class="idx === 0 ? 'ring-primary' : 'ring-secondary'"
+                    >
+                        <span
+                            class="size-1.5 rounded-full"
+                            :class="idx === 0 ? 'bg-primary' : 'bg-secondary'"
+                        />
+                    </span>
 
                     <div class="flex flex-wrap items-start justify-between gap-2">
                         <div class="min-w-0">
                             <h4 class="text-sm font-semibold text-ink">
                                 {{ item.activity_title }}
                             </h4>
-                            <p class="mt-0.5 text-[11px] text-ink-muted">
-                                <span class="font-semibold text-ink-secondary">{{ item.author?.name }}</span>
+                            <p class="mt-0.5 text-xs text-ink-muted">
+                                <span class="font-medium text-ink">{{ item.author?.name }}</span>
                                 <span class="mx-1">·</span>
-                                <span class="rounded bg-canvas px-1.5 py-0.5 font-medium text-ink-secondary">
+                                <span class="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-ink-muted">
                                     {{ item.author?.role_label }}
                                 </span>
                                 <span class="mx-1">·</span>
@@ -163,40 +164,39 @@ function submitUpdate() {
                             </p>
                         </div>
 
-                        <span class="shrink-0 rounded-full bg-primary-50 px-2.5 py-0.5 font-mono text-xs font-semibold text-primary-700">
+                        <span class="shrink-0 rounded-full bg-lightprimary px-2.5 py-0.5 font-mono text-xs font-semibold text-primary tabular-nums">
                             {{ item.progress_percentage }}%
                         </span>
                     </div>
 
-                    <p class="mt-2 whitespace-pre-line break-words text-xs leading-relaxed text-ink-secondary">
+                    <p class="mt-2.5 text-sm leading-relaxed whitespace-pre-line break-words text-ink-muted">
                         {{ item.progress_note }}
                     </p>
 
-                    <p v-if="item.attachment_path" class="mt-2 text-[11px] text-ink-muted">
+                    <p v-if="item.attachment_path" class="mt-2 text-xs text-ink-subtle">
                         Lampiran/Referensi:
-                        <span class="font-medium text-primary-700 break-all">{{ item.attachment_path }}</span>
+                        <span class="font-medium break-all text-primary">{{ item.attachment_path }}</span>
                     </p>
                 </li>
             </ol>
 
             <p v-if="compact && displayedTotalCount > updates.length" class="mt-3 text-center text-xs text-ink-muted">
                 Menampilkan {{ updates.length }} pembaruan terbaru.
-                <Link :href="route('partnerships.updates.index', proposalId)" class="font-semibold text-primary-700 underline">
+                <Link :href="route('partnerships.updates.index', proposalId)" class="font-semibold text-primary underline">
                     Lihat semua {{ displayedTotalCount }} catatan
                 </Link>
             </p>
         </div>
 
-        <p v-else class="mt-3 rounded-xl border border-dashed border-hairline bg-white p-4 text-center text-xs text-ink-muted">
+        <p v-else class="mt-4 rounded-xl border border-dashed border-hairline bg-card p-4 text-center text-xs text-ink-muted">
             Belum ada catatan perkembangan aktivitas untuk kemitraan ini.
         </p>
 
-        <!-- Modal Tambah Catatan Perkembangan (FR-25.1) -->
         <Modal :show="showCreateModal" max-width="lg" @close="closeCreateModal">
-            <form class="p-6" @submit.prevent="submitUpdate">
+            <form class="flex flex-col gap-4 p-6" @submit.prevent="submitUpdate">
                 <div class="flex items-start justify-between gap-4 border-b border-hairline pb-4">
                     <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-secondary-700">
+                        <p class="text-xs font-semibold tracking-wider text-primary uppercase">
                             Pembaruan Progres Kemitraan
                         </p>
                         <h2 class="mt-1 text-lg font-semibold text-ink">
@@ -205,108 +205,72 @@ function submitUpdate() {
                     </div>
                     <button
                         type="button"
-                        class="min-h-9 rounded-lg px-2.5 text-sm font-medium text-ink-muted hover:bg-canvas"
+                        class="rounded-full p-1.5 text-ink-muted hover:bg-muted hover:text-ink"
                         @click="closeCreateModal"
                     >
-                        Tutup
+                        ✕
                     </button>
                 </div>
 
-                <div
-                    v-if="form.errors.collaboration_update"
-                    role="alert"
-                    class="mt-4 rounded-xl border border-danger/25 bg-danger-light p-3 text-xs font-medium text-danger-dark"
-                >
-                    {{ form.errors.collaboration_update }}
+                <div>
+                    <InputLabel :for="`update-title-${proposalId}`" value="Judul Aktivitas / Milestone" />
+                    <TextInput
+                        :id="`update-title-${proposalId}`"
+                        v-model="form.activity_title"
+                        type="text"
+                        class="mt-1.5"
+                        placeholder="Contoh: Pengiriman Batch Pertama ke Toko Ritel"
+                        required
+                    />
+                    <InputError :message="form.errors.activity_title" class="mt-1" />
                 </div>
 
-                <div class="mt-5 space-y-4">
-                    <div>
-                        <InputLabel :for="`update-title-${proposalId}`" value="Judul Aktivitas / Milestone" />
-                        <TextInput
-                            :id="`update-title-${proposalId}`"
-                            v-model="form.activity_title"
-                            type="text"
-                            maxlength="200"
-                            required
-                            placeholder="Contoh: Instalasi perangkat POS & pelatihan kasir sesi 1"
-                            class="mt-1.5 block w-full"
-                        />
-                        <InputError class="mt-1.5" :message="form.errors.activity_title" />
+                <div>
+                    <div class="flex items-center justify-between">
+                        <InputLabel :for="`update-pct-${proposalId}`" value="Persentase Progres (%)" />
+                        <span class="font-mono text-xs font-semibold text-primary tabular-nums">{{ form.progress_percentage }}%</span>
                     </div>
-
-                    <div>
-                        <div class="flex items-center justify-between">
-                            <InputLabel :for="`update-progress-${proposalId}`" value="Persentase Progres (%)" />
-                            <span class="font-mono text-sm font-bold text-primary-700">
-                                {{ form.progress_percentage }}%
-                            </span>
-                        </div>
-                        <div class="mt-1.5 flex items-center gap-3">
-                            <input
-                                :id="`update-progress-${proposalId}`"
-                                v-model.number="form.progress_percentage"
-                                type="range"
-                                min="0"
-                                max="100"
-                                step="5"
-                                class="h-2 flex-1 cursor-pointer accent-primary-600"
-                            />
-                            <input
-                                v-model.number="form.progress_percentage"
-                                type="number"
-                                min="0"
-                                max="100"
-                                aria-label="Nilai persentase progres"
-                                class="h-10 w-20 rounded-xl border-hairline text-center font-mono text-sm focus:border-primary-500 focus:ring-primary-500"
-                            />
-                        </div>
-                        <InputError class="mt-1.5" :message="form.errors.progress_percentage" />
-                    </div>
-
-                    <div>
-                        <InputLabel :for="`update-note-${proposalId}`" value="Catatan Perkembangan" />
-                        <textarea
-                            :id="`update-note-${proposalId}`"
-                            v-model="form.progress_note"
-                            rows="4"
-                            maxlength="5000"
-                            required
-                            placeholder="Jelaskan kegiatan yang telah dilakukan, kendala lapangan jika ada, serta langkah tindak lanjut berikutnya (min. 10 karakter)..."
-                            class="mt-1.5 block w-full rounded-xl border-hairline bg-white text-sm shadow-xs focus:border-primary-500 focus:ring-primary-500"
-                        ></textarea>
-                        <InputError class="mt-1.5" :message="form.errors.progress_note" />
-                    </div>
-
-                    <div>
-                        <InputLabel :for="`update-attachment-${proposalId}`" value="Referensi / Tautan Bukti (Opsional)" />
-                        <TextInput
-                            :id="`update-attachment-${proposalId}`"
-                            v-model="form.attachment_path"
-                            type="text"
-                            maxlength="255"
-                            placeholder="Contoh: https://drive.google.com/... atau Berita Acara #01"
-                            class="mt-1.5 block w-full"
-                        />
-                        <InputError class="mt-1.5" :message="form.errors.attachment_path" />
-                    </div>
+                    <input
+                        :id="`update-pct-${proposalId}`"
+                        v-model.number="form.progress_percentage"
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="5"
+                        class="mt-2 w-full accent-primary"
+                    />
+                    <InputError :message="form.errors.progress_percentage" class="mt-1" />
                 </div>
 
-                <div class="mt-6 flex justify-end gap-2.5 border-t border-hairline pt-4">
-                    <SecondaryButton
-                        type="button"
-                        class="min-h-11"
-                        :disabled="form.processing"
-                        @click="closeCreateModal"
-                    >
-                        Batal
-                    </SecondaryButton>
-                    <PrimaryButton
-                        type="submit"
-                        class="min-h-11 rounded-xl bg-secondary-600 hover:bg-secondary-700"
-                        :disabled="form.processing"
-                    >
-                        {{ form.processing ? 'Menyimpan…' : 'Simpan Catatan Progres' }}
+                <div>
+                    <InputLabel :for="`update-note-${proposalId}`" value="Catatan Perkembangan" />
+                    <textarea
+                        :id="`update-note-${proposalId}`"
+                        v-model="form.progress_note"
+                        rows="3"
+                        class="mt-1.5 w-full rounded-lg border border-input bg-card px-3.5 py-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/15"
+                        placeholder="Jelaskan progres realisasi, kendala, atau hasil sementara..."
+                        required
+                    />
+                    <InputError :message="form.errors.progress_note" class="mt-1" />
+                </div>
+
+                <div>
+                    <InputLabel :for="`update-attach-${proposalId}`" value="Tautan / Referensi Lampiran (Opsional)" />
+                    <TextInput
+                        :id="`update-attach-${proposalId}`"
+                        v-model="form.attachment_path"
+                        type="text"
+                        class="mt-1.5"
+                        placeholder="https://... atau nama berkas bukti"
+                    />
+                    <InputError :message="form.errors.attachment_path" class="mt-1" />
+                </div>
+
+                <div class="flex justify-end gap-2 border-t border-hairline pt-4">
+                    <SecondaryButton @click="closeCreateModal">Batal</SecondaryButton>
+                    <PrimaryButton type="submit" :disabled="form.processing">
+                        {{ form.processing ? 'Menyimpan...' : 'Simpan Pembaruan' }}
                     </PrimaryButton>
                 </div>
             </form>
