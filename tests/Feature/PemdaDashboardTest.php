@@ -155,11 +155,6 @@ class PemdaDashboardTest extends TestCase
             );
 
         $this->actingAs($pemda)
-            ->get('/dashboard')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('Pemda/Dashboard'));
-
-        $this->actingAs($pemda)
             ->getJson('/pemda/monitoring')
             ->assertOk()
             ->assertJsonPath('status', 'monitoring_data_ok')

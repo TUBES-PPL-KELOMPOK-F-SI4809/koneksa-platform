@@ -113,14 +113,10 @@ Route::get('/direktori/{business}', [PublicBusinessProfileController::class, 'sh
 Route::get('/programs', [PublicProgramController::class, 'index'])->name('programs.index');
 Route::get('/programs/{program}', [PublicProgramController::class, 'show'])->name('programs.show');
 
-Route::get('/dashboard', function (Request $request, StockDashboardController $stockDashboard, PemdaDashboardController $pemdaDashboard) {
+Route::get('/dashboard', function (Request $request, StockDashboardController $stockDashboard) {
     $user = $request->user();
     if ($user->isUmkm()) {
         return $stockDashboard($request);
-    }
-
-    if ($user->isPemda()) {
-        return $pemdaDashboard->index($request);
     }
 
     $pendingVipInvitationsCount = ($user->isMitra() && $user->partnerProfile)
