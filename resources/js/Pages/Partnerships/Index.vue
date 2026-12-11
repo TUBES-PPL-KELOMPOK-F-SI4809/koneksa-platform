@@ -24,9 +24,13 @@ const props = defineProps({
         type: Object,
         required: true,
     },
+    cooperation_types: {
+        type: Array,
+        default: () => [],
+    },
     filters: {
         type: Object,
-        default: () => ({ status: 'all', search: '' }),
+        default: () => ({ status: 'all', search: '', cooperation_type_id: '', period_from: '', period_to: '' }),
     },
     user_role: {
         type: String,
@@ -40,6 +44,9 @@ const props = defineProps({
 
 const statusFilter = ref(props.filters.status ?? 'all');
 const search = ref(props.filters.search ?? '');
+const cooperationTypeFilter = ref(props.filters.cooperation_type_id ?? '');
+const periodFrom = ref(props.filters.period_from ?? '');
+const periodTo = ref(props.filters.period_to ?? '');
 const searchInput = ref(null);
 const feedbackVisible = ref(true);
 
@@ -77,7 +84,15 @@ const respondForm = useForm({
     note: '',
 });
 
-const hasActiveFilters = computed(() => Boolean(search.value.trim() || statusFilter.value !== 'all'));
+const hasActiveFilters = computed(() =>
+    Boolean(
+        search.value.trim() ||
+        statusFilter.value !== 'all' ||
+        cooperationTypeFilter.value ||
+        periodFrom.value ||
+        periodTo.value,
+    ),
+);
 
 function applyFilters() {
     router.get(
@@ -85,6 +100,9 @@ function applyFilters() {
         {
             status: statusFilter.value !== 'all' ? statusFilter.value : undefined,
             search: search.value.trim() || undefined,
+            cooperation_type_id: cooperationTypeFilter.value || undefined,
+            period_from: periodFrom.value || undefined,
+            period_to: periodTo.value || undefined,
         },
         { preserveState: true, preserveScroll: true, replace: true },
     );
@@ -93,6 +111,9 @@ function applyFilters() {
 function resetFilters() {
     statusFilter.value = 'all';
     search.value = '';
+    cooperationTypeFilter.value = '';
+    periodFrom.value = '';
+    periodTo.value = '';
     applyFilters();
 }
 
@@ -297,6 +318,37 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                     <option value="pending">Menunggu Respon Proposal</option>
                                     <option value="rejected">Ditolak</option>
                                 </select>
+                            </label>
+                            <label v-if="cooperation_types.length">
+                                <span class="sr-only">Filter jenis kerja sama</span>
+                                <select
+                                    v-model="cooperationTypeFilter"
+                                    class="h-10 rounded-full border border-hairline bg-canvas px-4 text-xs font-medium text-ink focus:border-primary focus:ring-primary"
+                                    @change="applyFilters"
+                                >
+                                    <option value="">Semua jenis kerja sama</option>
+                                    <option v-for="ct in cooperation_types" :key="ct.id" :value="String(ct.id)">
+                                        {{ ct.name }}
+                                    </option>
+                                </select>
+                            </label>
+                            <label class="flex items-center gap-1.5 text-xs text-ink-muted">
+                                <span class="sr-only">Periode mulai</span>
+                                <input
+                                    v-model="periodFrom"
+                                    type="date"
+                                    title="Periode mulai"
+                                    class="h-10 rounded-full border border-hairline bg-canvas px-3 text-xs text-ink focus:border-primary focus:ring-primary"
+                                />
+                            </label>
+                            <label class="flex items-center gap-1.5 text-xs text-ink-muted">
+                                <span class="sr-only">Periode akhir</span>
+                                <input
+                                    v-model="periodTo"
+                                    type="date"
+                                    title="Periode akhir"
+                                    class="h-10 rounded-full border border-hairline bg-canvas px-3 text-xs text-ink focus:border-primary focus:ring-primary"
+                                />
                             </label>
                         </div>
 
