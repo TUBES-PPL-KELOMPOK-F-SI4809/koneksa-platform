@@ -4,7 +4,7 @@ Mulai dari [AGENTS.md](../AGENTS.md) untuk workflow lintas agent di semua perang
 Setiap developer & AI coding agent wajib mematuhi **alur kerja 3-tahap**:
 1. **Aturan AI & Pragmatisme**: Baca `AGENTS.md` dan `.ai/rules/index.md`. Terapkan prinsip `ponytail` (solusi paling sederhana, anti-overengineering, minimalkan diff).
 2. **Dokumentasi Terkait**: Baca spesifikasi fitur di PRD dan rancangan data di ERD kanonis sebelum menulis kode.
-3. **Contoh UI Frontend**: Wajib merujuk ke [FRONTEND-UI-EXAMPLES.md](design-system/FRONTEND-UI-EXAMPLES.md) dan cetak biru konkret di [`docs/design-system/examples/`](design-system/examples/) setiap kali mengimplementasikan UI.
+3. **Contoh UI Frontend**: Wajib merujuk ke [FRONTEND-UI-EXAMPLES.md](design-system/FRONTEND-UI-EXAMPLES.md) (peta berkas produksi) setiap kali mengimplementasikan UI.
 
 | Kebutuhan | Acuan |
 |---|---|
@@ -14,7 +14,7 @@ Setiap developer & AI coding agent wajib mematuhi **alur kerja 3-tahap**:
 | Pengarah skema dan pemeriksaan implementasi | [Skema](analysis/DATABASE-SCHEMA.md) |
 | Analisis/use case | [Analisis sistem](analysis/SYSTEM-ANALYST-GUIDELINES.md) |
 | Batas Inertia dan REST | [API](analysis/API-SPECIFICATION-GUIDE.md) |
-| UI, token, dan contoh konkret | [Baseline](design-system/BASELINE-DESIGN.md), [Tokens](design-system/DESIGN-TOKENS.md), [Contoh UI Frontend](design-system/FRONTEND-UI-EXAMPLES.md) di `docs/design-system/examples/` |
+| UI, token, dan contoh konkret | [Baseline](design-system/BASELINE-DESIGN.md), [Tokens](design-system/DESIGN-TOKENS.md), [Contoh UI Frontend](design-system/FRONTEND-UI-EXAMPLES.md) |
 | Status styling Vue / styled-components | [Styling](design-system/STYLED-COMPONENTS.md) |
 | Struktur fitur | [Pengembangan](guidelines/FEATURE-DEVELOPMENT-GUIDE.md), [Clean Code](guidelines/CLEAN-CODE.md) |
 | Verifikasi | [Testing](guidelines/AGENT-UNIT-TESTING.md) |
