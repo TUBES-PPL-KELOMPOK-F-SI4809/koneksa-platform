@@ -112,7 +112,7 @@ function resetFilters() {
 
 <template>
     <div class="public-surface min-h-screen bg-canvas font-sans text-ink antialiased">
-        <Head title="Program & Event Pemerintah — KONEKSA" />
+        <Head title="Program & Event Pemerintah" />
         <EvaluatorHeaderBar />
 
         <header class="sticky top-0 z-40 border-b border-hairline bg-card/90 backdrop-blur-md">

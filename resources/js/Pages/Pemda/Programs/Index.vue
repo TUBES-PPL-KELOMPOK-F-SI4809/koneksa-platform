@@ -201,7 +201,7 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
 
 <template>
     <div>
-        <Head title="Kelola Program & Event — KONEKSA" />
+        <Head title="Kelola Program & Event" />
 
         <PemdaLayout
             title="Program & Event Pemberdayaan"

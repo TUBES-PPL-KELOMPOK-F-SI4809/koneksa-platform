@@ -136,7 +136,7 @@ watch(
 
 <template>
     <div>
-        <Head title="Undangan Khusus (VIP) — KONEKSA" />
+        <Head title="Undangan Khusus (VIP)" />
 
         <component
             :is="layoutComponent"

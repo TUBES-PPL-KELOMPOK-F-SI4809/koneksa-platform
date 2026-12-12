@@ -212,7 +212,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
 
 <template>
     <div>
-        <Head title="Riwayat & Status Kemitraan — KONEKSA" />
+        <Head title="Riwayat & Status Kemitraan" />
 
         <component
             :is="activeLayout"

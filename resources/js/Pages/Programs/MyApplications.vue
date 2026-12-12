@@ -108,7 +108,7 @@ watch(
 
 <template>
     <div>
-        <Head title="Riwayat Pendaftaran Program — KONEKSA" />
+        <Head title="Riwayat Pendaftaran Program" />
 
         <component
             :is="layoutComponent"

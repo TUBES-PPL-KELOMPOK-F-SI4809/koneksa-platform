@@ -97,7 +97,7 @@ function initials(name) {
 
 <template>
     <div class="public-surface min-h-dvh bg-canvas font-sans text-ink antialiased">
-        <Head title="Direktori Publik UMKM — KONEKSA" />
+        <Head title="Direktori Publik UMKM" />
         <EvaluatorHeaderBar />
 
         <header class="sticky top-0 z-40 px-3 pt-3 sm:px-6">

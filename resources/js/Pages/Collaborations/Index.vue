@@ -44,7 +44,7 @@ const stats = computed(() => ({
 
 <template>
     <AuthenticatedLayout>
-        <Head title="Kemitraan & Kesepakatan Berjalan — KONEKSA" />
+        <Head title="Kemitraan & Kesepakatan Berjalan" />
 
         <div class="space-y-6">
             <PageHeader

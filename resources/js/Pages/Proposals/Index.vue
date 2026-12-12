@@ -191,7 +191,7 @@ function submitCreateProposal() {
 
 <template>
     <AuthenticatedLayout>
-        <Head title="Proposal Kolaborasi — KONEKSA" />
+        <Head title="Proposal Kolaborasi" />
 
         <div class="space-y-6">
             <div
