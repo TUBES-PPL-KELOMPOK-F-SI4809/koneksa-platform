@@ -17,6 +17,7 @@ use App\Http\Controllers\Mitra\DigitalOfferingController as MitraDigitalOffering
 use App\Http\Controllers\PartnerProfile\PartnerProfileController;
 use App\Http\Controllers\PartnershipController;
 use App\Http\Controllers\Pemda\PemdaDashboardController;
+use App\Http\Controllers\Pemda\PemdaUmkmRecapController;
 use App\Http\Controllers\Product\ProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Program\ProgramApplicationController;
@@ -272,6 +273,8 @@ Route::middleware(['auth', 'role:pemda'])
         Route::get('/monitoring', [PemdaDashboardController::class, 'monitoring'])->name('monitoring');
 
         Route::get('/partnership-results', [CollaborationResultController::class, 'recap'])->name('partnership-results.index');
+        Route::get('/umkm-recap', [PemdaUmkmRecapController::class, 'index'])->name('umkm-recap.index');
+        Route::get('/umkm-recap/export', [PemdaUmkmRecapController::class, 'export'])->name('umkm-recap.export');
         Route::get('/umkm/{business}', fn (Business $business) => response()->json($business))
             ->can('view', 'business')
             ->name('umkm.show');
