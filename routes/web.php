@@ -16,6 +16,9 @@ use App\Http\Controllers\Mediation\MediationController;
 use App\Http\Controllers\Mitra\DigitalOfferingController as MitraDigitalOfferingController;
 use App\Http\Controllers\PartnerProfile\PartnerProfileController;
 use App\Http\Controllers\PartnershipController;
+use App\Http\Controllers\Pemda\PemdaDashboardController;
+use App\Http\Controllers\Pemda\PemdaUmkmRecapController;
+use App\Http\Controllers\Pemda\PemdaVerificationController;
 use App\Http\Controllers\Product\ProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Program\ProgramApplicationController;
@@ -28,6 +31,7 @@ use App\Http\Controllers\PublicBusinessProfileController;
 use App\Http\Controllers\Sale\SaleController;
 use App\Http\Controllers\Sale\SalesReportController;
 use App\Http\Controllers\Umkm\DigitalOfferingCatalogController;
+use App\Http\Controllers\Umkm\VerificationRequestController;
 use App\Models\Business;
 use App\Models\BusinessCategory;
 use App\Models\ProgramApplication;
@@ -207,6 +211,8 @@ Route::middleware(['auth', 'role:umkm'])
         Route::put('/products/{product}', [ProductController::class, 'update'])->name('products.update');
         Route::post('/products/{product}/archive', [ProductController::class, 'archive'])->name('products.archive');
         Route::get('/offerings', [DigitalOfferingCatalogController::class, 'index'])->name('offerings.index');
+        Route::get('/verification', [VerificationRequestController::class, 'index'])->name('verification.index');
+        Route::post('/verification', [VerificationRequestController::class, 'store'])->name('verification.store');
         Route::post('/inventory/{variant}/restocks', [RestockController::class, 'store'])->name('inventory.restocks.store');
         Route::get('/business/{business}', [BusinessProfileController::class, 'show'])
             ->can('view', 'business')
@@ -266,13 +272,15 @@ Route::middleware(['auth', 'role:pemda'])
     ->prefix('pemda')
     ->name('pemda.')
     ->group(function () {
-        Route::get('/dashboard', fn (Request $request) => Inertia::render('Dashboard', [
-            'role' => $request->user()->role,
-        ]))->name('dashboard');
+        Route::get('/dashboard', [PemdaDashboardController::class, 'index'])->name('dashboard');
 
-        Route::get('/monitoring', fn () => response()->json(['status' => 'monitoring_data_ok']))->name('monitoring');
+        Route::get('/monitoring', [PemdaDashboardController::class, 'monitoring'])->name('monitoring');
 
         Route::get('/partnership-results', [CollaborationResultController::class, 'recap'])->name('partnership-results.index');
+        Route::get('/umkm-recap', [PemdaUmkmRecapController::class, 'index'])->name('umkm-recap.index');
+        Route::get('/umkm-recap/export', [PemdaUmkmRecapController::class, 'export'])->name('umkm-recap.export');
+        Route::get('/verifications', [PemdaVerificationController::class, 'index'])->name('verifications.index');
+        Route::patch('/verifications/{verificationRequest}', [PemdaVerificationController::class, 'decide'])->name('verifications.decide');
         Route::get('/umkm/{business}', fn (Business $business) => response()->json($business))
             ->can('view', 'business')
             ->name('umkm.show');
