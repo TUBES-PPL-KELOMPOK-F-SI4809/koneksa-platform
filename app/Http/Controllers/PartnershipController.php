@@ -7,6 +7,7 @@ use App\Http\Requests\Partnership\TransitionPartnershipStatusRequest;
 use App\Models\CollaborationProposal;
 use App\Models\CollaborationResult;
 use App\Models\CollaborationUpdate;
+use App\Models\CooperationType;
 use App\Services\PartnershipStatusService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -41,6 +42,9 @@ class PartnershipController extends Controller
             ? (string) $request->input('status')
             : 'all';
         $search = trim((string) $request->input('search', ''));
+        $cooperationTypeId = $request->input('cooperation_type_id') ? (int) $request->input('cooperation_type_id') : null;
+        $periodFrom = trim((string) $request->input('period_from', ''));
+        $periodTo = trim((string) $request->input('period_to', ''));
 
         $scopedQuery = CollaborationProposal::query()
             ->with([
@@ -86,6 +90,9 @@ class PartnershipController extends Controller
 
         $filtered = (clone $scopedQuery)
             ->when($statusFilter !== 'all', fn (Builder $q): Builder => $q->where('status', $statusFilter))
+            ->when($cooperationTypeId, fn (Builder $q): Builder => $q->where('cooperation_type_id', $cooperationTypeId))
+            ->when($periodFrom !== '', fn (Builder $q): Builder => $q->whereDate('period_end', '>=', $periodFrom))
+            ->when($periodTo !== '', fn (Builder $q): Builder => $q->whereDate('period_start', '<=', $periodTo))
             ->when($search !== '', fn (Builder $q): Builder => $q->where(function (Builder $inner) use ($search): void {
                 $inner->where('title', 'like', "%{$search}%")
                     ->orWhereHas('business', fn (Builder $bq): Builder => $bq->where('name', 'like', "%{$search}%"))
@@ -219,9 +226,13 @@ class PartnershipController extends Controller
         $payload = [
             'partnerships' => $filtered,
             'counts' => $counts,
+            'cooperation_types' => CooperationType::query()->orderBy('name')->get(['id', 'name']),
             'filters' => [
                 'status' => $statusFilter,
                 'search' => $search,
+                'cooperation_type_id' => $cooperationTypeId ? (string) $cooperationTypeId : '',
+                'period_from' => $periodFrom,
+                'period_to' => $periodTo,
             ],
             'user_role' => $user->role,
             'status' => $request->session()->get('status'),
