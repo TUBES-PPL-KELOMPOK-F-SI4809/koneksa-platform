@@ -34,6 +34,10 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
+            ],
             'evaluator' => [
                 'enabled' => (bool) config('app.evaluator') && ! app()->isProduction(),
                 'current_role' => $request->user()?->role ?? 'guest',
