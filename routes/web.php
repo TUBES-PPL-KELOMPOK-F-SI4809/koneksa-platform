@@ -16,6 +16,7 @@ use App\Http\Controllers\Mediation\MediationController;
 use App\Http\Controllers\Mitra\DigitalOfferingController as MitraDigitalOfferingController;
 use App\Http\Controllers\PartnerProfile\PartnerProfileController;
 use App\Http\Controllers\PartnershipController;
+use App\Http\Controllers\Pemda\PemdaDashboardController;
 use App\Http\Controllers\Product\ProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Program\ProgramApplicationController;
@@ -266,11 +267,9 @@ Route::middleware(['auth', 'role:pemda'])
     ->prefix('pemda')
     ->name('pemda.')
     ->group(function () {
-        Route::get('/dashboard', fn (Request $request) => Inertia::render('Dashboard', [
-            'role' => $request->user()->role,
-        ]))->name('dashboard');
+        Route::get('/dashboard', [PemdaDashboardController::class, 'index'])->name('dashboard');
 
-        Route::get('/monitoring', fn () => response()->json(['status' => 'monitoring_data_ok']))->name('monitoring');
+        Route::get('/monitoring', [PemdaDashboardController::class, 'monitoring'])->name('monitoring');
 
         Route::get('/partnership-results', [CollaborationResultController::class, 'recap'])->name('partnership-results.index');
         Route::get('/umkm/{business}', fn (Business $business) => response()->json($business))
