@@ -64,7 +64,7 @@ function toggleBusinessPublication(business) {
 
 <template>
     <AuthenticatedLayout>
-        <Head title="Panel Supervisi Sistem — KONEKSA" />
+        <Head title="Panel Supervisi Sistem" />
 
         <div class="space-y-6">
             <PageHeader

@@ -118,7 +118,7 @@ function roleTone(role) {
 
 <template>
     <AuthenticatedLayout>
-        <Head title="Manajemen Pengguna & Pemda — KONEKSA" />
+        <Head title="Manajemen Pengguna & Pemda" />
 
         <div class="space-y-6">
             <PageHeader

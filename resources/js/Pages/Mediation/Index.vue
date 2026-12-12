@@ -119,7 +119,7 @@ watch(
 
 <template>
     <div>
-        <Head title="Fasilitasi & Mediasi Kemitraan — KONEKSA" />
+        <Head title="Fasilitasi & Mediasi Kemitraan" />
 
         <PemdaLayout
             title="Fasilitasi & Mediasi Kemitraan"

@@ -20,6 +20,13 @@ class PemdaDashboardTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_generic_dashboard_redirects_pemda_to_monitoring_dashboard(): void
+    {
+        $pemda = User::factory()->create(['role' => User::ROLE_PEMDA]);
+
+        $this->actingAs($pemda)->get('/dashboard')->assertRedirect(route('pemda.dashboard'));
+    }
+
     public function test_guest_and_non_pemda_roles_cannot_access_pemda_dashboard_or_monitoring(): void
     {
         $this->get('/pemda/dashboard')->assertRedirect(route('login'));

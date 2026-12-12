@@ -44,7 +44,7 @@ function submit() {
 
 <template>
     <AuthenticatedLayout>
-        <Head title="Catat Kesepakatan Kemitraan — KONEKSA" />
+        <Head title="Catat Kesepakatan Kemitraan" />
 
         <div class="mx-auto max-w-4xl space-y-6">
             <PageHeader

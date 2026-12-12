@@ -191,7 +191,7 @@ onUnmounted(() => document.removeEventListener('keydown', focusSearch));
                     >
                         <div>
                             <p class="font-medium text-ink">
-                                {{ m.variant?.product?.name || 'Produk' }} · {{ m.variant ? variantLabel(m.variant) : '' }}
+                                {{ m.product_variant?.product?.name || 'Produk' }} · {{ m.product_variant ? variantLabel(m.product_variant) : '' }}
                             </p>
                             <p class="text-xs text-ink-muted">
                                 {{ formatDate(m.created_at) }}
@@ -200,7 +200,7 @@ onUnmounted(() => document.removeEventListener('keydown', focusSearch));
                         </div>
                         <div class="flex items-center gap-2">
                             <StatusBadge :tone="m.quantity_delta >= 0 ? 'success' : 'warning'">
-                                {{ movementLabels[m.movement_type] ?? m.movement_type }}
+                                {{ movementLabels[m.type] ?? m.type }}
                             </StatusBadge>
                             <span class="font-mono font-bold tabular-nums" :class="m.quantity_delta >= 0 ? 'text-success-emphasis' : 'text-error-emphasis'">
                                 {{ m.quantity_delta >= 0 ? `+${m.quantity_delta}` : m.quantity_delta }}

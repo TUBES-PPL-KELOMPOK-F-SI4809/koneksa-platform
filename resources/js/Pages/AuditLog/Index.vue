@@ -79,7 +79,7 @@ function formatDate(dateStr) {
 
 <template>
     <AuthenticatedLayout>
-        <Head title="Audit Trail Sistem — KONEKSA" />
+        <Head title="Audit Trail Sistem" />
 
         <div class="space-y-6">
             <PageHeader

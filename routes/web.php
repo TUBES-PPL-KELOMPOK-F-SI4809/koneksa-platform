@@ -122,6 +122,10 @@ Route::get('/dashboard', function (Request $request, StockDashboardController $s
         return $stockDashboard($request);
     }
 
+    if ($user->isPemda()) {
+        return redirect()->route('pemda.dashboard');
+    }
+
     $pendingVipInvitationsCount = ($user->isMitra() && $user->partnerProfile)
         ? ProgramApplication::query()
             ->where('partner_profile_id', $user->partnerProfile->id)
