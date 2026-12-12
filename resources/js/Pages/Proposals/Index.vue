@@ -194,14 +194,6 @@ function submitCreateProposal() {
         <Head title="Proposal Kolaborasi" />
 
         <div class="space-y-6">
-            <div
-                v-if="$page.props.flash?.success"
-                role="status"
-                class="rounded-2xl border border-success/30 bg-lightsuccess px-4 py-3 text-xs font-semibold text-success-emphasis"
-            >
-                {{ $page.props.flash.success }}
-            </div>
-
             <PageHeader
                 badge="FR-12 · Kolaborasi B2B"
                 title="Proposal Kolaborasi Bisnis"

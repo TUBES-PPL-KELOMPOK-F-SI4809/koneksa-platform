@@ -36,7 +36,6 @@ const props = defineProps({
 });
 
 const showCreateModal = ref(false);
-const localSuccess = ref('');
 
 const form = useForm({
     activity_title: '',
@@ -53,7 +52,6 @@ async function openCreateModal() {
     form.progress_note = '';
     form.attachment_path = '';
     form.progress_percentage = props.latestProgress ?? 0;
-    localSuccess.value = '';
     showCreateModal.value = true;
 
     await nextTick();
@@ -71,7 +69,6 @@ function submitUpdate() {
         onSuccess: () => {
             showCreateModal.value = false;
             form.reset();
-            localSuccess.value = 'Catatan perkembangan progres berhasil ditambahkan.';
         },
     });
 }
@@ -122,13 +119,6 @@ function submitUpdate() {
             </div>
         </div>
 
-        <div
-            v-if="localSuccess"
-            role="status"
-            class="mt-3 rounded-xl border border-success/25 bg-lightsuccess px-4 py-2.5 text-xs font-medium text-success-emphasis"
-        >
-            {{ localSuccess }}
-        </div>
 
         <div v-if="updates.length" class="mt-5">
             <ol class="relative ml-2 space-y-4 border-l-2 border-hairline pl-6">

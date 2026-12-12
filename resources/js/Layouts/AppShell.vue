@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
@@ -43,6 +43,25 @@ const page = usePage();
 const collapsed = ref(false);
 const mobileOpen = ref(false);
 const showGuide = ref(false);
+
+// Pesan flash global dari server (kunci `success` / `error`); halaman yang punya banner sendiri memakai prop `status`.
+const flashMessage = computed(() => {
+    const flash = page.props.flash ?? {};
+
+    return flash.error ? { type: 'error', text: flash.error } : flash.success ? { type: 'success', text: flash.success } : null;
+});
+const flashVisible = ref(false);
+let flashTimer = null;
+watch(
+    flashMessage,
+    (message) => {
+        clearTimeout(flashTimer);
+        flashVisible.value = Boolean(message);
+        if (message) flashTimer = setTimeout(() => (flashVisible.value = false), 7000);
+    },
+    { immediate: true },
+);
+onBeforeUnmount(() => clearTimeout(flashTimer));
 
 const user = computed(() => page.props.auth?.user ?? { name: 'Pengguna', email: '', role: 'umkm' });
 const initials = computed(() =>
@@ -254,6 +273,29 @@ function itemHref(item) {
                         </Dropdown>
                     </div>
                 </header>
+
+                <Transition
+                    enter-active-class="transition duration-200 ease-out"
+                    enter-from-class="translate-y-2 opacity-0"
+                    leave-active-class="transition duration-150 ease-in"
+                    leave-to-class="opacity-0"
+                >
+                    <div
+                        v-if="flashVisible && flashMessage"
+                        :role="flashMessage.type === 'error' ? 'alert' : 'status'"
+                        class="fixed inset-x-4 top-20 z-50 mx-auto flex max-w-md items-start gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-raised sm:inset-x-auto sm:right-6"
+                        :class="
+                            flashMessage.type === 'error'
+                                ? 'border-error/30 bg-lighterror text-error-emphasis'
+                                : 'border-success/30 bg-lightsuccess text-success-emphasis'
+                        "
+                    >
+                        <span class="min-w-0 flex-1">{{ flashMessage.text }}</span>
+                        <button type="button" class="shrink-0 text-xs font-semibold underline-offset-2 hover:underline" @click="flashVisible = false">
+                            Tutup
+                        </button>
+                    </div>
+                </Transition>
 
                 <main class="min-w-0 flex-1">
                     <slot />
