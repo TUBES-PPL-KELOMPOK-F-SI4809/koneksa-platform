@@ -1,9 +1,8 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import KoneksaLogo from '@/Components/KoneksaLogo.vue';
-import ThemeToggle from '@/Components/ThemeToggle.vue';
 import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
+import PublicNavbar from '@/Components/PublicNavbar.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -94,32 +93,7 @@ watch(
         <Head :title="`${program.title} — Program Pemerintah`" />
         <EvaluatorHeaderBar />
 
-        <header class="sticky top-0 z-40 border-b border-hairline bg-card/90 backdrop-blur-md">
-            <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-                <div class="flex items-center gap-4">
-                    <Link href="/" class="flex items-center gap-2">
-                        <KoneksaLogo />
-                    </Link>
-                    <nav class="hidden items-center gap-3 text-xs font-medium text-ink-muted md:flex" aria-label="Breadcrumb">
-                        <Link href="/" class="transition hover:text-ink">Beranda</Link>
-                        <span class="text-hairline">/</span>
-                        <Link :href="route('programs.index')" class="transition hover:text-ink">Program Pemerintah</Link>
-                        <span class="text-hairline">/</span>
-                        <span class="max-w-xs truncate font-semibold text-ink">{{ program.title }}</span>
-                    </nav>
-                </div>
-
-                <div class="flex items-center gap-2 text-xs">
-                    <ThemeToggle />
-                    <Link :href="route('programs.index')">
-                        <SecondaryButton class="h-9 px-3.5 text-xs">← Katalog Program</SecondaryButton>
-                    </Link>
-                    <Link v-if="$page.props.auth?.user && ['umkm', 'mitra'].includes($page.props.auth.user.role)" :href="route('program-applications.index')" class="hidden sm:block">
-                        <PrimaryButton class="h-9 px-3.5 text-xs">Pendaftaran Saya</PrimaryButton>
-                    </Link>
-                </div>
-            </div>
-        </header>
+        <PublicNavbar active="programs" />
 
         <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
             <div
