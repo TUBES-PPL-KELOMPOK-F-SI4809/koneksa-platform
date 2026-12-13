@@ -17,6 +17,7 @@ Jaga implementasi tetap sederhana: pakai komponen Vue dan token Tailwind yang ad
 
 1. **`Layouts/AppShell.vue`** adalah shell tunggal. `UmkmLayout`, `MitraLayout`, `PemdaLayout`, dan `AuthenticatedLayout` hanya mengirim grup menu, judul, dan panduan ke `AppShell`.
    - Desktop (`lg+`): sidebar kartu melayang (bisa diciutkan lewat tombol "Kecilkan menu"), header ringkas berisi judul ruang kerja, label role, `ThemeToggle`, dan menu profil.
+   - Slot `header-actions` tampil di header pada `sm+`; di mobile dipindah ke baris di bawah header agar tidak meluap. Isinya hanya boleh tombol/tautan (slot dirender dua kali).
    - Mobile: tombol menu membuka drawer, dan navigasi bawah tetap (`pb-safe`) menampilkan item bertanda `mobile: true`.
    - Item menu aktif memakai latar `bg-lightprimary`/`text-primary`; ikon memakai ukuran `size-5`. Tailwind v3 tidak punya `size-4.5`, jadi hanya pakai skala bawaan.
 2. **Umpan balik (toast global)**: flash `success` dan `error` dari server dibagikan oleh `HandleInertiaRequests` sebagai `flash.success` / `flash.error`. `AppShell` menampilkannya sebagai toast kanan atas (`role="status"` untuk sukses, `role="alert"` untuk galat), hilang otomatis setelah 7 detik, dan bisa ditutup. Halaman tidak perlu membuat banner flash sendiri; cukup `->with('success', '...')` di controller. Hindari menampilkan pesan yang sama dua kali.

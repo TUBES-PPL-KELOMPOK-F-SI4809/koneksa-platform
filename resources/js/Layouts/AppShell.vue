@@ -238,7 +238,9 @@ function itemHref(item) {
                     </div>
 
                     <div class="flex shrink-0 items-center gap-2">
-                        <slot name="header-actions" />
+                        <div v-if="$slots['header-actions']" class="hidden items-center gap-2 sm:flex">
+                            <slot name="header-actions" />
+                        </div>
 
                         <button
                             v-if="guideSteps.length"
@@ -277,6 +279,10 @@ function itemHref(item) {
                         </Dropdown>
                     </div>
                 </header>
+
+                <div v-if="$slots['header-actions']" class="mb-4 flex flex-wrap items-center gap-2 sm:hidden">
+                    <slot name="header-actions" />
+                </div>
 
                 <Transition
                     enter-active-class="transition duration-200 ease-out"

@@ -114,7 +114,7 @@ watch(
                     <Link :href="route('programs.index')">
                         <SecondaryButton class="h-9 px-3.5 text-xs">← Katalog Program</SecondaryButton>
                     </Link>
-                    <Link v-if="$page.props.auth?.user && ['umkm', 'mitra'].includes($page.props.auth.user.role)" :href="route('program-applications.index')">
+                    <Link v-if="$page.props.auth?.user && ['umkm', 'mitra'].includes($page.props.auth.user.role)" :href="route('program-applications.index')" class="hidden sm:block">
                         <PrimaryButton class="h-9 px-3.5 text-xs">Pendaftaran Saya</PrimaryButton>
                     </Link>
                 </div>
