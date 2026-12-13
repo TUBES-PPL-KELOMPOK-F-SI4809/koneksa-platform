@@ -94,7 +94,7 @@ function initials(name) {
 </script>
 
 <template>
-    <PublicAwareLayout active="businesses">
+    <PublicAwareLayout active="businesses" title="Direktori UMKM">
         <Head title="Direktori Publik UMKM" />
 
         <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">

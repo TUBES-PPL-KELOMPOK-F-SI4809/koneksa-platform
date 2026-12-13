@@ -76,7 +76,7 @@ const durationInMonths = computed(() => {
 </script>
 
 <template>
-    <AuthenticatedLayout>
+    <AuthenticatedLayout title="Detail Kesepakatan">
         <Head :title="`Detail Kesepakatan Kemitraan: ${collaboration.proposal?.title || 'Kolaborasi'}`" />
 
         <div class="space-y-6">
@@ -165,7 +165,7 @@ const durationInMonths = computed(() => {
                                     Disetujui:
                                     {{
                                         collaboration.proposal.responded_at
-                                            ? new Date(collaboration.proposal.responded_at).toLocaleDateString('id-ID')
+                                            ? new Date(collaboration.proposal.responded_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
                                             : '-'
                                     }}
                                 </span>

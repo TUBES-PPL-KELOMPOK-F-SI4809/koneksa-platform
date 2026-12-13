@@ -109,10 +109,10 @@ function resetFilters() {
 </script>
 
 <template>
-    <PublicAwareLayout active="programs">
+    <PublicAwareLayout active="programs" title="Program Pemda">
         <Head title="Program & Event Pemerintah" />
 
-        <section class="border-b border-hairline bg-card py-10 sm:py-12">
+        <section class="mt-2 rounded-2xl border border-hairline bg-card py-8 shadow-card sm:py-10">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                     <div class="max-w-2xl">

@@ -78,7 +78,7 @@ function formatDate(dateStr) {
 </script>
 
 <template>
-    <AuthenticatedLayout>
+    <AuthenticatedLayout title="Audit Trail">
         <Head title="Audit Trail Sistem" />
 
         <div class="space-y-6">

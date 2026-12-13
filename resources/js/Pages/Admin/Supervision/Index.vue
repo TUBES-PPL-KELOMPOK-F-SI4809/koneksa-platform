@@ -63,7 +63,7 @@ function toggleBusinessPublication(business) {
 </script>
 
 <template>
-    <AuthenticatedLayout>
+    <AuthenticatedLayout title="Panel Supervisi">
         <Head title="Panel Supervisi Sistem" />
 
         <div class="space-y-6">

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\SupervisionController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\AuditLogController;
@@ -130,7 +131,7 @@ Route::get('/dashboard', function (Request $request, StockDashboardController $s
         return app(MitraDashboardController::class)($request);
     }
 
-    return Inertia::render('Dashboard', ['role' => $user->role]);
+    return app(AdminDashboardController::class)($request);
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
@@ -293,9 +294,7 @@ Route::middleware(['auth', 'role:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
-        Route::get('/dashboard', fn (Request $request) => Inertia::render('Dashboard', [
-            'role' => $request->user()->role,
-        ]))->name('dashboard');
+        Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
 
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit_logs.index');
 

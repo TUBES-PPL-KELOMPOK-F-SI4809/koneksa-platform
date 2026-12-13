@@ -190,7 +190,7 @@ function submitCreateProposal() {
 </script>
 
 <template>
-    <AuthenticatedLayout>
+    <AuthenticatedLayout title="Proposal Kolaborasi">
         <Head title="Proposal Kolaborasi" />
 
         <div class="space-y-6">
