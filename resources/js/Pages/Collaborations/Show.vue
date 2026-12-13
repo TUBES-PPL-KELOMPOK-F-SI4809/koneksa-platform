@@ -107,7 +107,7 @@ const durationInMonths = computed(() => {
                 </StatusBadge>
                 <span
                     v-if="collaboration.cooperation_type"
-                    class="rounded-full bg-card px-3 py-0.5 font-semibold text-primary"
+                    class="rounded-full bg-card px-3 py-0.5 font-semibold text-brand-ink"
                 >
                     {{ collaboration.cooperation_type.name }}
                 </span>
@@ -187,7 +187,7 @@ const durationInMonths = computed(() => {
 
                             <div v-if="durationInMonths" class="rounded-xl border border-hairline bg-canvas p-3">
                                 <span class="block text-[11px] font-medium text-ink-muted">Estimasi Durasi</span>
-                                <span class="mt-0.5 block text-xs font-semibold text-primary sm:text-sm">{{ durationInMonths }}</span>
+                                <span class="mt-0.5 block text-xs font-semibold text-brand-ink sm:text-sm">{{ durationInMonths }}</span>
                             </div>
 
                             <div class="rounded-xl border border-hairline bg-canvas p-3">
@@ -204,7 +204,7 @@ const durationInMonths = computed(() => {
 
                         <div class="space-y-3">
                             <div class="space-y-1 rounded-xl border border-hairline bg-canvas p-3.5">
-                                <span class="inline-flex rounded-full bg-lightprimary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+                                <span class="inline-flex rounded-full bg-lightprimary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-ink">
                                     UMKM Daerah
                                 </span>
                                 <p class="pt-1 text-sm font-bold text-ink">{{ collaboration.business?.name || 'Usaha UMKM' }}</p>
@@ -218,7 +218,7 @@ const durationInMonths = computed(() => {
                             </div>
 
                             <div class="space-y-1 rounded-xl border border-hairline bg-canvas p-3.5">
-                                <span class="inline-flex rounded-full bg-lightsecondary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-secondary">
+                                <span class="inline-flex rounded-full bg-lightsecondary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-secondary-ink">
                                     Mitra Industri
                                 </span>
                                 <p class="pt-1 text-sm font-bold text-ink">

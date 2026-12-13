@@ -239,7 +239,7 @@ watch(
                             <div class="grid items-center gap-4 lg:grid-cols-12">
                                 <div class="min-w-0 lg:col-span-5">
                                     <h3 class="text-sm font-semibold text-ink">
-                                        <Link v-if="item.program" :href="route('programs.show', item.program.id)" class="hover:text-primary">
+                                        <Link v-if="item.program" :href="route('programs.show', item.program.id)" class="hover:text-brand-ink">
                                             {{ item.program.title }}
                                         </Link>
                                     </h3>
@@ -291,7 +291,7 @@ watch(
                                 </div>
                                 <div v-if="item.program" class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3 text-xs">
                                     <span>Lokasi: {{ item.program.location || 'Akan diinformasikan' }}</span>
-                                    <Link :href="route('programs.show', item.program.id)" class="font-semibold text-primary underline">
+                                    <Link :href="route('programs.show', item.program.id)" class="font-semibold text-brand-ink underline">
                                         Buka Detail Program →
                                     </Link>
                                 </div>
@@ -307,7 +307,7 @@ watch(
                         <Link
                             v-if="applications.prev_page_url"
                             :href="applications.prev_page_url"
-                            class="rounded-full px-3 py-2 font-semibold text-primary hover:bg-lightprimary"
+                            class="rounded-full px-3 py-2 font-semibold text-brand-ink hover:bg-lightprimary"
                         >
                             ← Sebelumnya
                         </Link>
@@ -318,7 +318,7 @@ watch(
                         <Link
                             v-if="applications.next_page_url"
                             :href="applications.next_page_url"
-                            class="rounded-full px-3 py-2 font-semibold text-primary hover:bg-lightprimary"
+                            class="rounded-full px-3 py-2 font-semibold text-brand-ink hover:bg-lightprimary"
                         >
                             Berikutnya →
                         </Link>

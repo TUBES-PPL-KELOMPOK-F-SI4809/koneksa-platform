@@ -21,7 +21,7 @@ class UpdateBusinessProfileRequest extends FormRequest
             'address' => ['nullable', 'string', 'max:10000'],
             'district' => ['nullable', 'string', 'max:100'],
             'subdistrict' => ['nullable', 'string', 'max:100'],
-            'contact_phone' => ['nullable', 'string', 'max:30'],
+            'contact_phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{8,30}$/'],
             'business_needs' => ['nullable', 'string', 'max:10000'],
             'is_published' => ['sometimes', 'required', 'boolean'],
             'public_performance_config' => ['nullable', 'array'],
@@ -40,6 +40,7 @@ class UpdateBusinessProfileRequest extends FormRequest
             'integer' => ':attribute tidak valid.',
             'exists' => ':attribute yang dipilih tidak valid.',
             'boolean' => ':attribute harus berupa pilihan publik atau draft.',
+            'contact_phone.regex' => 'Format telepon usaha tidak valid. Gunakan angka 8–30 karakter (contoh: 081223344551 atau +6281223344551).',
             'business_needs.max' => 'Kebutuhan pengembangan usaha tidak boleh lebih dari :max karakter.',
         ];
     }

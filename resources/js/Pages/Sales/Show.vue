@@ -23,7 +23,7 @@ const formatDate = (value) =>
         <template #header-actions>
             <Link
                 :href="route('umkm.sales.index')"
-                class="inline-flex h-10 items-center rounded-full border border-hairline bg-card px-4 text-xs font-semibold text-ink hover:border-primary hover:text-primary"
+                class="inline-flex h-10 items-center rounded-full border border-hairline bg-card px-4 text-xs font-semibold text-ink hover:border-primary hover:text-brand-ink"
             >
                 ← Kembali
             </Link>
@@ -71,7 +71,7 @@ const formatDate = (value) =>
 
             <div class="mt-4 flex items-center justify-between border-t border-hairline pt-4">
                 <span class="text-base font-semibold text-ink">Total Penjualan</span>
-                <span class="text-xl font-bold text-primary tabular-nums">{{ formatCurrency(sale.total_amount) }}</span>
+                <span class="text-xl font-bold text-brand-ink tabular-nums">{{ formatCurrency(sale.total_amount) }}</span>
             </div>
         </section>
     </UmkmLayout>

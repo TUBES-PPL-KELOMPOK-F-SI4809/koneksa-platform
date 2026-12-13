@@ -237,7 +237,7 @@ function resetFilters() {
                 <div v-if="hasActiveFilters" class="mt-3">
                     <button
                         type="button"
-                        class="text-xs font-semibold text-primary underline hover:text-primary-emphasis"
+                        class="text-xs font-semibold text-brand-ink underline hover:text-primary-emphasis"
                         @click="resetFilters"
                     >
                         Reset semua filter
@@ -286,7 +286,7 @@ function resetFilters() {
                         </div>
 
                         <h2 class="mt-3 text-base font-bold text-ink">
-                            <Link :href="route('programs.show', program.id)" class="block rounded-lg hover:text-primary">
+                            <Link :href="route('programs.show', program.id)" class="block rounded-lg hover:text-brand-ink">
                                 {{ program.title }}
                             </Link>
                         </h2>
@@ -347,7 +347,7 @@ function resetFilters() {
                 <Link
                     v-if="programs.prev_page_url"
                     :href="programs.prev_page_url"
-                    class="rounded-full px-4 py-2 font-medium text-primary hover:bg-lightprimary"
+                    class="rounded-full px-4 py-2 font-medium text-brand-ink hover:bg-lightprimary"
                 >
                     ← Sebelumnya
                 </Link>
@@ -358,7 +358,7 @@ function resetFilters() {
                 <Link
                     v-if="programs.next_page_url"
                     :href="programs.next_page_url"
-                    class="rounded-full px-4 py-2 font-medium text-primary hover:bg-lightprimary"
+                    class="rounded-full px-4 py-2 font-medium text-brand-ink hover:bg-lightprimary"
                 >
                     Berikutnya →
                 </Link>

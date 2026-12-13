@@ -16,6 +16,17 @@ class SalesReportTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_umkm_without_business_is_redirected_to_business_profile_from_report(): void
+    {
+        $user = User::factory()->umkm()->create();
+
+        $this->actingAs($user)->get(route('umkm.sales.report'))
+            ->assertRedirect(route('business-profile.edit'))
+            ->assertSessionHas('error');
+        $this->get(route('umkm.sales.report.export'))
+            ->assertRedirect(route('business-profile.edit'));
+    }
+
     public function test_sales_report_page_renders_with_summary_and_date_filters(): void
     {
         [$owner, $business, $variant] = $this->setupUmkmWithSale(

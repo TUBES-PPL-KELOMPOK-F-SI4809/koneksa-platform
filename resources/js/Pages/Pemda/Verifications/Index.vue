@@ -124,7 +124,7 @@ function statusBadge(status) {
                     </select>
                     <button
                         type="submit"
-                        class="inline-flex h-10 items-center justify-center rounded-xl bg-primary px-5 text-xs font-semibold text-white transition hover:bg-primary-emphasis"
+                        class="inline-flex h-10 items-center justify-center rounded-xl bg-primary px-5 text-xs font-semibold text-primary-foreground transition hover:bg-primary-emphasis"
                     >
                         Filter
                     </button>
@@ -169,7 +169,7 @@ function statusBadge(status) {
                         <button
                             type="submit"
                             :disabled="decisionForm.processing"
-                            class="inline-flex h-9 items-center rounded-full px-4 text-xs font-semibold text-white transition"
+                            class="inline-flex h-9 items-center rounded-full px-4 text-xs font-semibold text-pop-ink transition"
                             :class="decisionForm.decision === 'approved' ? 'bg-success hover:opacity-90' : 'bg-error hover:opacity-90'"
                         >
                             {{ decisionForm.processing ? 'Menyimpan...' : 'Konfirmasi Keputusan' }}
@@ -217,14 +217,14 @@ function statusBadge(status) {
                                             <template v-if="item.status === 'pending'">
                                                 <button
                                                     type="button"
-                                                    class="rounded-lg bg-success px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90"
+                                                    class="rounded-lg bg-success px-2.5 py-1 text-[11px] font-semibold text-pop-ink hover:opacity-90"
                                                     @click="openDecision(item, 'approved')"
                                                 >
                                                     Setujui
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    class="rounded-lg bg-error px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90"
+                                                    class="rounded-lg bg-error px-2.5 py-1 text-[11px] font-semibold text-pop-ink hover:opacity-90"
                                                     @click="openDecision(item, 'rejected')"
                                                 >
                                                     Tolak
@@ -274,7 +274,7 @@ function statusBadge(status) {
                                 v-if="link.url"
                                 :href="link.url"
                                 class="rounded-lg border px-2.5 py-1 transition"
-                                :class="link.active ? 'border-primary bg-primary text-white' : 'border-hairline bg-card text-ink hover:bg-muted'"
+                                :class="link.active ? 'border-primary bg-primary text-primary-foreground' : 'border-hairline bg-card text-ink hover:bg-muted'"
                             >
                                 <span v-html="link.label" />
                             </Link>

@@ -48,7 +48,7 @@ function submit() {
                         class="h-11 rounded-xl border text-sm font-semibold transition"
                         :class="
                             form.role === opt.value
-                                ? 'border-primary bg-lightprimary text-primary'
+                                ? 'border-primary bg-lightprimary text-brand-ink'
                                 : 'border-input bg-card text-ink-muted hover:text-ink'
                         "
                         @click="form.role = opt.value"
@@ -88,7 +88,8 @@ function submit() {
                     />
                     <button
                         type="button"
-                        class="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-subtle hover:bg-lightprimary hover:text-primary"
+                        :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'"
+                        class="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-subtle hover:bg-lightprimary hover:text-brand-ink"
                         @click="showPassword = !showPassword"
                     >
                         {{ showPassword ? '🙈' : '👁' }}
@@ -117,7 +118,7 @@ function submit() {
 
         <p class="mt-6 text-center text-sm text-ink-muted">
             Sudah punya akun?
-            <Link :href="route('login')" class="font-semibold text-primary hover:underline">
+            <Link :href="route('login')" class="font-semibold text-brand-ink hover:underline">
                 Masuk
             </Link>
         </p>

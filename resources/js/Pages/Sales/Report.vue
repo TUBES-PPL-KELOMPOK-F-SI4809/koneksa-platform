@@ -52,14 +52,14 @@ function exportCsv() {
         <template #header-actions>
             <button
                 type="button"
-                class="inline-flex h-10 items-center gap-2 rounded-full bg-success px-4 text-xs font-semibold text-white hover:bg-success-emphasis"
+                class="inline-flex h-10 items-center gap-2 rounded-full bg-success px-4 text-xs font-semibold text-pop-ink hover:bg-success-emphasis"
                 @click="exportCsv"
             >
                 Ekspor CSV
             </button>
             <Link
                 :href="route('umkm.sales.create')"
-                class="inline-flex h-10 items-center rounded-full bg-primary px-4 text-xs font-semibold text-white hover:bg-primary-emphasis"
+                class="inline-flex h-10 items-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-emphasis"
             >
                 + Catat Penjualan
             </Link>
@@ -112,7 +112,7 @@ function exportCsv() {
                             <p class="text-base font-bold text-ink tabular-nums">{{ formatCurrency(sale.total_amount) }}</p>
                             <button
                                 type="button"
-                                class="rounded-full border border-hairline px-3 py-1 text-xs font-semibold text-primary"
+                                class="rounded-full border border-hairline px-3 py-1 text-xs font-semibold text-brand-ink"
                                 @click="expandedId = expandedId === sale.id ? null : sale.id"
                             >
                                 {{ expandedId === sale.id ? 'Tutup ▴' : 'Rincian ▾' }}

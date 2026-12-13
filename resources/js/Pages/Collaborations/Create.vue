@@ -77,7 +77,7 @@ function submit() {
                     </div>
                     <div v-if="proposal.cooperation_type">
                         <span>Bentuk Awal:</span>
-                        <span class="ml-1 font-semibold text-primary">{{ proposal.cooperation_type.name }}</span>
+                        <span class="ml-1 font-semibold text-brand-ink">{{ proposal.cooperation_type.name }}</span>
                     </div>
                 </div>
             </section>

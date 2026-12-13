@@ -252,7 +252,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                     role="status"
                     class="rounded-2xl border border-secondary/30 bg-lightsecondary px-4 py-3 text-sm text-ink"
                 >
-                    <span class="font-semibold text-secondary">
+                    <span class="font-semibold text-secondary-ink">
                         Ada {{ counts.awaiting_my_confirmation }} permintaan perubahan status kemitraan
                     </span>
                     yang menunggu konfirmasi persetujuan dari Anda.
@@ -357,7 +357,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                             <button
                                 v-if="hasActiveFilters"
                                 type="button"
-                                class="rounded-full px-3 py-2 text-xs font-semibold text-primary hover:bg-lightprimary"
+                                class="rounded-full px-3 py-2 text-xs font-semibold text-brand-ink hover:bg-lightprimary"
                                 @click="resetFilters"
                             >
                                 Reset
@@ -403,7 +403,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                     </StatusBadge>
                                     <span
                                         v-if="item.cooperation_type"
-                                        class="rounded-full bg-lightprimary px-2.5 py-0.5 text-[11px] font-semibold text-primary"
+                                        class="rounded-full bg-lightprimary px-2.5 py-0.5 text-[11px] font-semibold text-brand-ink"
                                     >
                                         {{ item.cooperation_type.name }}
                                     </span>
@@ -465,14 +465,14 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                         <Link
                                             v-if="item.collaboration_id"
                                             :href="route('collaborations.show', item.collaboration_id)"
-                                            class="inline-flex h-8 items-center rounded-full border border-primary/30 bg-lightprimary px-3 text-xs font-semibold text-primary transition hover:opacity-90"
+                                            class="inline-flex h-8 items-center rounded-full border border-primary/30 bg-lightprimary px-3 text-xs font-semibold text-brand-ink transition hover:opacity-90"
                                         >
                                             Lihat Detail Kesepakatan
                                         </Link>
                                         <Link
                                             v-else-if="item.can_record_agreement"
                                             :href="route('collaborations.create', { proposal_id: item.id })"
-                                            class="inline-flex h-8 items-center rounded-full bg-primary px-3 text-xs font-semibold text-white transition hover:bg-primary-emphasis"
+                                            class="inline-flex h-8 items-center rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground transition hover:bg-primary-emphasis"
                                         >
                                             Catat Kesepakatan &amp; Target
                                         </Link>
@@ -544,7 +544,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                         </div>
 
                                         <div v-else-if="item.bilateral.requested_by_me" class="flex flex-wrap items-center justify-between gap-2">
-                                            <span class="font-medium text-secondary">
+                                            <span class="font-medium text-secondary-ink">
                                                 Menunggu persetujuan pihak mitra terkait…
                                             </span>
                                             <SecondaryButton
@@ -569,8 +569,8 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                                 type="button"
                                                 class="inline-flex h-9 items-center rounded-full px-3.5 text-xs font-semibold transition"
                                                 :class="{
-                                                    'bg-primary text-white hover:bg-primary-emphasis': action.tone === 'primary',
-                                                    'bg-success text-white hover:opacity-90': action.tone === 'success',
+                                                    'bg-primary text-primary-foreground hover:bg-primary-emphasis': action.tone === 'primary',
+                                                    'bg-success text-pop-ink hover:opacity-90': action.tone === 'success',
                                                     'border border-error/30 bg-lighterror text-error-emphasis hover:opacity-90': action.tone === 'danger',
                                                 }"
                                                 @click="openTransitionModal(item, action)"
@@ -651,7 +651,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                     item.result
                                         ? 'border border-hairline bg-card text-ink hover:bg-muted'
                                         : item.can_record_result
-                                            ? 'bg-primary text-white hover:bg-primary-emphasis'
+                                            ? 'bg-primary text-primary-foreground hover:bg-primary-emphasis'
                                             : 'border border-hairline bg-card text-ink-muted'
                                 "
                             >
@@ -676,7 +676,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                     class="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full border px-3 font-medium transition"
                                     :class="
                                         link.active
-                                            ? 'border-primary bg-primary text-white'
+                                            ? 'border-primary bg-primary text-primary-foreground'
                                             : 'border-hairline bg-card text-ink-muted hover:bg-muted'
                                     "
                                 >
@@ -697,7 +697,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                 <form class="p-6" @submit.prevent="submitTransition">
                     <div class="flex items-start justify-between gap-4 border-b border-hairline pb-4">
                         <div>
-                            <p class="text-xs font-semibold uppercase tracking-wider text-primary">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-brand-ink">
                                 Konfirmasi Bilateral Kemitraan
                             </p>
                             <h2 class="mt-1 text-lg font-semibold text-ink">{{ transitionModal?.action.label }}</h2>
@@ -744,7 +744,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                 <form class="p-6" @submit.prevent="submitRespond">
                     <div class="flex items-start justify-between gap-4 border-b border-hairline pb-4">
                         <div>
-                            <p class="text-xs font-semibold uppercase tracking-wider text-secondary">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-secondary-ink">
                                 Persetujuan Pihak Kedua
                             </p>
                             <h2 class="mt-1 text-lg font-semibold text-ink">

@@ -97,7 +97,7 @@ const guideSteps = [
         <template #header-actions>
             <Link
                 :href="route('pemda.programs.index')"
-                class="inline-flex h-9 items-center rounded-full bg-primary px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-primary-emphasis"
+                class="inline-flex h-9 items-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs transition hover:bg-primary-emphasis"
             >
                 Kelola Program
             </Link>
@@ -153,7 +153,7 @@ const guideSteps = [
                             <div class="flex items-center justify-between text-xs">
                                 <span class="font-medium text-ink">{{ cat.name }}</span>
                                 <span class="font-mono text-ink-muted">
-                                    <strong class="text-ink">{{ cat.verified_businesses }}</strong> terverifikasi / {{ cat.total_businesses }} UMKM ({{ cat.share_percentage }}%)
+                                    <strong class="text-ink">{{ cat.verified_businesses }}</strong>/{{ cat.total_businesses }} terverifikasi · {{ cat.share_percentage }}% total
                                 </span>
                             </div>
                             <div class="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-canvas ring-1 ring-inset ring-hairline">
@@ -186,7 +186,7 @@ const guideSteps = [
                         </div>
                         <Link
                             :href="route('pemda.programs.index')"
-                            class="text-xs font-semibold text-primary hover:underline"
+                            class="text-xs font-semibold text-brand-ink hover:underline"
                         >
                             Semua →
                         </Link>
@@ -249,7 +249,7 @@ const guideSteps = [
                         </div>
                         <Link
                             :href="route('partnerships.index')"
-                            class="text-xs font-semibold text-primary hover:underline"
+                            class="text-xs font-semibold text-brand-ink hover:underline"
                         >
                             Pantau Kemitraan →
                         </Link>
@@ -270,7 +270,7 @@ const guideSteps = [
                         </div>
                         <div class="rounded-xl border border-hairline bg-canvas p-3.5">
                             <p class="text-xs text-ink-muted">Kemitraan Berjalan</p>
-                            <p class="mt-1 font-mono text-xl font-bold text-primary">{{ partnerships.ongoing }}</p>
+                            <p class="mt-1 font-mono text-xl font-bold text-brand-ink">{{ partnerships.ongoing }}</p>
                         </div>
                         <div class="rounded-xl border border-hairline bg-canvas p-3.5">
                             <p class="text-xs text-ink-muted">Kemitraan Selesai</p>
@@ -278,7 +278,7 @@ const guideSteps = [
                         </div>
                         <div class="rounded-xl border border-hairline bg-canvas p-3.5">
                             <p class="text-xs text-ink-muted">Mediasi Terbuka</p>
-                            <p class="mt-1 font-mono text-xl font-bold text-secondary">{{ partnerships.mediations_open }}</p>
+                            <p class="mt-1 font-mono text-xl font-bold text-secondary-ink">{{ partnerships.mediations_open }}</p>
                         </div>
                     </div>
                 </section>
@@ -297,28 +297,28 @@ const guideSteps = [
                             class="flex items-center justify-between rounded-xl border border-hairline bg-canvas px-4 py-3 text-xs font-medium text-ink transition hover:border-primary/40 hover:bg-lightprimary/40"
                         >
                             <span>Program & Seleksi Peserta</span>
-                            <span class="text-primary">→</span>
+                            <span class="text-brand-ink">→</span>
                         </Link>
                         <Link
                             :href="route('pemda.mediation.index')"
                             class="flex items-center justify-between rounded-xl border border-hairline bg-canvas px-4 py-3 text-xs font-medium text-ink transition hover:border-primary/40 hover:bg-lightprimary/40"
                         >
                             <span>Fasilitasi & Mediasi ({{ partnerships.mediations_open }} terbuka)</span>
-                            <span class="text-primary">→</span>
+                            <span class="text-brand-ink">→</span>
                         </Link>
                         <Link
                             :href="route('pemda.partnership-results.index')"
                             class="flex items-center justify-between rounded-xl border border-hairline bg-canvas px-4 py-3 text-xs font-medium text-ink transition hover:border-primary/40 hover:bg-lightprimary/40"
                         >
                             <span>Rekap Hasil Kemitraan</span>
-                            <span class="text-primary">→</span>
+                            <span class="text-brand-ink">→</span>
                         </Link>
                         <Link
                             :href="route('businesses.index')"
                             class="flex items-center justify-between rounded-xl border border-hairline bg-canvas px-4 py-3 text-xs font-medium text-ink transition hover:border-primary/40 hover:bg-lightprimary/40"
                         >
                             <span>Direktori UMKM Terpublikasi</span>
-                            <span class="text-primary">→</span>
+                            <span class="text-brand-ink">→</span>
                         </Link>
                     </div>
                 </section>

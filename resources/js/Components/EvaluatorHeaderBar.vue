@@ -51,7 +51,7 @@ function switchRole(roleKey) {
     >
         <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-2 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
             <div class="flex flex-wrap items-center gap-2.5">
-                <span class="inline-flex items-center gap-1.5 rounded-full bg-lightprimary px-2.5 py-0.5 font-mono text-[11px] font-semibold text-primary">
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-lightprimary px-2.5 py-0.5 font-mono text-[11px] font-semibold text-brand-ink">
                     <span class="size-1.5 rounded-full bg-primary" aria-hidden="true" />
                     EVALUATOR
                 </span>
@@ -74,7 +74,7 @@ function switchRole(roleKey) {
                         class="inline-flex h-7 items-center rounded-full px-3 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60"
                         :class="
                             currentRole === item.key
-                                ? 'bg-primary text-white shadow-sm'
+                                ? 'bg-primary text-primary-foreground shadow-sm'
                                 : 'text-ink-muted hover:bg-muted hover:text-ink'
                         "
                         @click="switchRole(item.key)"
@@ -88,14 +88,14 @@ function switchRole(roleKey) {
                 <nav class="flex items-center gap-1" aria-label="Tautan Cepat Evaluator">
                     <Link
                         :href="route('landing')"
-                        class="inline-flex h-7 items-center rounded-full border border-hairline bg-canvas px-3 text-xs font-medium text-ink-muted transition hover:border-primary hover:text-primary"
+                        class="inline-flex h-7 items-center rounded-full border border-hairline bg-canvas px-3 text-xs font-medium text-ink-muted transition hover:border-primary hover:text-brand-ink"
                     >
                         Landing
                     </Link>
                     <Link
                         v-if="currentRole === 'guest'"
                         :href="route('login')"
-                        class="inline-flex h-7 items-center rounded-full border border-hairline bg-canvas px-3 text-xs font-medium text-ink-muted transition hover:border-primary hover:text-primary"
+                        class="inline-flex h-7 items-center rounded-full border border-hairline bg-canvas px-3 text-xs font-medium text-ink-muted transition hover:border-primary hover:text-brand-ink"
                     >
                         Login
                     </Link>

@@ -45,6 +45,18 @@ class BusinessProfileTest extends TestCase
         $this->assertDatabaseCount('businesses', 1);
     }
 
+    public function test_business_phone_must_be_a_valid_phone_number(): void
+    {
+        $owner = User::factory()->umkm()->create();
+        $category = BusinessCategory::create(['name' => 'Kuliner']);
+        $data = ['name' => 'Usaha Saya', 'business_category_id' => $category->id];
+
+        $this->actingAs($owner)->put(route('business-profile.update'), [...$data, 'contact_phone' => 'abc'])
+            ->assertSessionHasErrors('contact_phone');
+        $this->put(route('business-profile.update'), [...$data, 'contact_phone' => '+6281223344551'])
+            ->assertSessionHasNoErrors();
+    }
+
     public function test_new_business_can_be_published_on_first_save(): void
     {
         $owner = User::factory()->umkm()->create();

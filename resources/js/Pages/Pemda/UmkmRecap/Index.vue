@@ -97,7 +97,7 @@ function verificationBadge(status) {
         <template #header-actions>
             <a
                 :href="exportUrl"
-                class="inline-flex h-9 items-center rounded-full bg-primary px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-primary-emphasis"
+                class="inline-flex h-9 items-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs transition hover:bg-primary-emphasis"
             >
                 Ekspor CSV
             </a>
@@ -158,7 +158,7 @@ function verificationBadge(status) {
                     <div class="flex items-center gap-2">
                         <button
                             type="submit"
-                            class="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-primary px-4 text-xs font-semibold text-white transition hover:bg-primary-emphasis"
+                            class="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground transition hover:bg-primary-emphasis"
                         >
                             Terapkan
                         </button>
@@ -230,7 +230,7 @@ function verificationBadge(status) {
                                 v-if="link.url"
                                 :href="link.url"
                                 class="rounded-lg border px-2.5 py-1 transition"
-                                :class="link.active ? 'border-primary bg-primary text-white' : 'border-hairline bg-card text-ink hover:bg-muted'"
+                                :class="link.active ? 'border-primary bg-primary text-primary-foreground' : 'border-hairline bg-card text-ink hover:bg-muted'"
                             >
                                 <span v-html="link.label" />
                             </Link>

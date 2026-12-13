@@ -99,13 +99,13 @@ const guideSteps = [
                         </StatusBadge>
                         <span
                             v-if="partnership.cooperation_type"
-                            class="rounded-full bg-lightprimary px-2.5 py-0.5 text-[11px] font-semibold text-primary"
+                            class="rounded-full bg-lightprimary px-2.5 py-0.5 text-[11px] font-semibold text-brand-ink"
                         >
                             {{ partnership.cooperation_type.name }}
                         </span>
                         <span
                             v-if="partnership.digital_offering"
-                            class="rounded-full bg-lightsecondary px-2.5 py-0.5 text-[11px] font-semibold text-secondary"
+                            class="rounded-full bg-lightsecondary px-2.5 py-0.5 text-[11px] font-semibold text-secondary-ink"
                         >
                             Solusi: {{ partnership.digital_offering.title }}
                         </span>

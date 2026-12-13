@@ -138,7 +138,7 @@ function toggleBusinessPublication(business) {
                                             <button
                                                 type="button"
                                                 class="font-semibold underline"
-                                                :class="biz.published_at ? 'text-warning-emphasis' : 'text-primary'"
+                                                :class="biz.published_at ? 'text-warning-emphasis' : 'text-brand-ink'"
                                                 @click="toggleBusinessPublication(biz)"
                                             >
                                                 {{ biz.published_at ? 'Tangguhkan' : 'Publikasikan' }}
@@ -214,7 +214,7 @@ function toggleBusinessPublication(business) {
                 <section class="overflow-hidden rounded-2xl border border-hairline bg-card shadow-card">
                     <div class="flex items-center justify-between border-b border-hairline px-5 py-4">
                         <h3 class="text-base font-bold text-ink">Jejak Audit Terbaru</h3>
-                        <Link :href="route('admin.audit_logs.index')" class="text-xs font-semibold text-primary hover:underline">
+                        <Link :href="route('admin.audit_logs.index')" class="text-xs font-semibold text-brand-ink hover:underline">
                             Lihat Semua ({{ metrics.audit_logs_total ?? 0 }})
                         </Link>
                     </div>
@@ -222,7 +222,7 @@ function toggleBusinessPublication(business) {
                         <template v-if="recentAudits.length > 0">
                             <div v-for="audit in recentAudits" :key="audit.id" class="py-2.5">
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="font-semibold uppercase text-primary">{{ audit.module }} • {{ audit.action }}</span>
+                                    <span class="font-semibold uppercase text-brand-ink">{{ audit.module }} • {{ audit.action }}</span>
                                     <span class="text-ink-muted">{{ audit.actor?.name || 'Sistem' }} ({{ audit.actor_role || '-' }})</span>
                                 </div>
                                 <div class="mt-0.5 text-ink">{{ audit.description }}</div>
