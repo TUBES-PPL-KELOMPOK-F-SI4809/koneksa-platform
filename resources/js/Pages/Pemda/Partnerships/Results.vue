@@ -61,7 +61,7 @@ const guideSteps = [
     },
     {
         title: '3. Buka rincian secara hanya-baca',
-        description: 'Klik Rincian ▾ atau Detail Hasil untuk membaca realisasi kegiatan dan kendala tanpa mengakses data finansial privat (BR-13).',
+        description: 'Klik Rincian ▾ atau Detail Hasil untuk membaca realisasi kegiatan dan kendala tanpa mengakses data finansial privat.',
     },
 ];
 
@@ -114,7 +114,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
 
         <PemdaLayout
             title="Rekap Hasil Kemitraan"
-            subtitle="Evaluasi pemberdayaan UMKM berdasarkan realisasi kegiatan dan pencapaian target kolaborasi lintas kemitraan."
+            subtitle="Evaluasi hanya-baca atas kemitraan resmi dan laporan hasil non-keuangan."
             guide-title="Panduan evaluasi hasil"
             guide-description="Tiga langkah meninjau rekap hasil kolaborasi untuk evaluasi pembinaan UMKM."
             :guide-steps="guideSteps"
@@ -126,13 +126,6 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
             </template>
 
             <div class="space-y-6">
-                <div
-                    role="status"
-                    class="rounded-2xl border border-primary/30 bg-lightprimary px-4 py-3 text-xs font-medium text-ink"
-                >
-                    Kewenangan Monitoring Pemda (FR-30.2 / BR-13): Rekap ini hanya menampilkan kemitraan resmi dan laporan hasil non-keuangan secara hanya-baca sebagai bahan evaluasi pemberdayaan UMKM.
-                </div>
-
                 <section aria-label="Ringkasan evaluasi hasil kemitraan" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <StatCard
                         label="Kemitraan Resmi"

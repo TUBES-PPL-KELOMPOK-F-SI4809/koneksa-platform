@@ -122,7 +122,7 @@ function roleTone(role) {
 
         <div class="space-y-6">
             <PageHeader
-                badge="KSA-38 · Administrasi Akun"
+                badge="Administrasi Akun"
                 title="Manajemen Pengguna & Akun Pemda"
                 subtitle="Kelola status aktif/nonaktif akun pengguna dan sediakan akun resmi Pemerintah Daerah."
             >

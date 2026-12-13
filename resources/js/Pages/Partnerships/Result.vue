@@ -164,7 +164,7 @@ function submit() {
                     role="status"
                     class="rounded-2xl border border-primary/30 bg-lightprimary px-4 py-3 text-xs font-medium text-ink"
                 >
-                    Mode Evaluasi ({{ user_role === 'pemda' ? 'Pemerintah Daerah' : 'Superadmin' }}): Data hasil kolaborasi ditampilkan secara hanya-baca sesuai kewenangan monitoring (BR-13).
+                    Mode Evaluasi ({{ user_role === 'pemda' ? 'Pemerintah Daerah' : 'Superadmin' }}): Data hasil kolaborasi ditampilkan secara hanya-baca sesuai kewenangan monitoring.
                 </div>
 
                 <section class="rounded-2xl border border-hairline bg-card p-6 shadow-card">
@@ -234,7 +234,7 @@ function submit() {
                     <div class="flex flex-wrap items-start justify-between gap-3 border-b border-hairline pb-4">
                         <div>
                             <p class="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                                Laporan Hasil Kolaborasi (FR-30)
+                                Laporan Hasil Kolaborasi
                             </p>
                             <div class="mt-2 flex flex-wrap items-center gap-2.5">
                                 <StatusBadge :tone="result.achievement_tone" dot size="md">
@@ -296,7 +296,7 @@ function submit() {
                     </p>
                     <p class="mt-1 text-xs text-ink-muted">
                         <template v-if="partnership.status === 'accepted'">
-                            Kemitraan masih berstatus Diterima. Hasil kolaborasi dapat dicatat setelah kemitraan berstatus Sedang Berjalan atau Selesai (BR-06).
+                            Kemitraan masih berstatus Diterima. Hasil kolaborasi dapat dicatat setelah kemitraan berstatus Sedang Berjalan atau Selesai.
                         </template>
                         <template v-else-if="partnership.status === 'terminated'">
                             Kemitraan telah dihentikan sebelum pencatatan hasil kolaborasi dilakukan.
@@ -318,7 +318,7 @@ function submit() {
                                 {{ result ? 'Perbarui Hasil Kolaborasi' : 'Catat Hasil Kolaborasi & Pencapaian Target' }}
                             </h3>
                             <p class="mt-0.5 text-xs text-ink-muted">
-                                Dokumentasikan realisasi kegiatan dan pencapaian target non-keuangan (tanpa pencatatan transaksi pembayaran atau bagi hasil otomatis, BR-07).
+                                Dokumentasikan realisasi kegiatan dan pencapaian target non-keuangan (tanpa pencatatan transaksi pembayaran atau bagi hasil otomatis).
                             </p>
                         </div>
                         <SecondaryButton v-if="result" type="button" @click="cancelEdit">Batal</SecondaryButton>

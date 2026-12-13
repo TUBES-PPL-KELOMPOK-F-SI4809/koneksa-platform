@@ -74,6 +74,9 @@ const toneMap = {
     },
 };
 
+// Lencana hanya ditampilkan bila memuat angka (informasi tambahan), bukan label generik.
+const showBadge = computed(() => /\d/.test(props.badge));
+
 const cfg = computed(() => toneMap[props.tone] ?? toneMap.primary);
 </script>
 
@@ -81,17 +84,12 @@ const cfg = computed(() => toneMap[props.tone] ?? toneMap.primary);
     <component
         :is="href ? Link : 'article'"
         :href="href || undefined"
-        class="group relative block h-full overflow-hidden rounded-xl p-5 transition-all duration-200"
+        class="group relative block h-full overflow-hidden rounded-xl p-4 transition-all duration-200"
         :class="[cfg.surface, href ? 'hover:-translate-y-0.5 hover:shadow-raised' : '']"
     >
-        <div
-            aria-hidden="true"
-            class="absolute -top-6 -right-6 size-24 rounded-full bg-white/45 dark:bg-white/5"
-        />
-
-        <div class="relative flex items-center justify-between gap-2">
+        <div class="relative flex items-center gap-3">
             <span
-                class="flex size-11 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition-transform duration-200 group-hover:scale-105"
+                class="flex size-10 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition-transform duration-200 group-hover:scale-105"
                 :class="cfg.iconBg"
                 aria-hidden="true"
             >
@@ -100,23 +98,19 @@ const cfg = computed(() => toneMap[props.tone] ?? toneMap.primary);
                 </svg>
             </span>
 
-            <span
-                v-if="badge"
-                class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                :class="cfg.pill"
-            >
-                {{ badge }}
-            </span>
+            <div class="min-w-0 flex-1">
+                <p class="text-2xl font-bold leading-tight tracking-tight text-ink tabular-nums">
+                    {{ value }}
+                </p>
+                <p class="truncate text-sm font-medium text-ink-muted" :title="label">
+                    {{ label }}
+                </p>
+            </div>
         </div>
 
-        <p class="relative mt-5 text-2xl font-bold tracking-tight text-ink tabular-nums">
-            {{ value }}
-        </p>
-        <p class="relative mt-0.5 text-sm font-medium text-ink-muted">
-            {{ label }}
-        </p>
-        <p v-if="delta" class="relative mt-2 text-xs text-ink-subtle">
-            {{ delta }}
+        <p v-if="delta || showBadge" class="relative mt-2 flex flex-wrap items-center gap-x-2 text-xs text-ink-subtle">
+            <span v-if="delta">{{ delta }}</span>
+            <span v-if="showBadge" class="rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="cfg.pill">{{ badge }}</span>
         </p>
     </component>
 </template>

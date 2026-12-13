@@ -81,7 +81,7 @@ const durationInMonths = computed(() => {
 
         <div class="space-y-6">
             <PageHeader
-                badge="FR-24 · Dokumen Kesepakatan"
+                badge="Dokumen Kesepakatan"
                 :title="collaboration.proposal?.title || 'Kesepakatan Kemitraan'"
                 subtitle="Rincian klausul kesepakatan, durasi periode kemitraan, dan target capaian KPI kedua pihak."
             >
@@ -126,9 +126,6 @@ const durationInMonths = computed(() => {
                                     Ketentuan umum, bentuk pembagian kerja, dan kesepakatan operasional
                                 </p>
                             </div>
-                            <span class="rounded-full bg-lightsuccess px-2.5 py-0.5 text-[11px] font-semibold text-success-emphasis">
-                                FR-24.1
-                            </span>
                         </div>
 
                         <div class="whitespace-pre-line rounded-xl border border-hairline bg-canvas p-4 text-xs leading-relaxed text-ink-secondary sm:text-sm">
@@ -156,7 +153,7 @@ const durationInMonths = computed(() => {
 
                     <section v-if="collaboration.proposal" class="space-y-3 rounded-2xl border border-hairline bg-card p-6 shadow-card">
                         <h3 class="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                            Referensi Proposal Asal (FR-12)
+                            Referensi Proposal Asal
                         </h3>
                         <div class="space-y-2 rounded-xl border border-hairline bg-canvas p-4">
                             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -237,7 +234,7 @@ const durationInMonths = computed(() => {
 
         <Modal :show="showEditModal" @close="showEditModal = false">
             <form class="space-y-4 p-6" @submit.prevent="submitEdit">
-                <h2 class="text-base font-bold text-ink">Perbarui Kesepakatan &amp; Target (FR-24)</h2>
+                <h2 class="text-base font-bold text-ink">Perbarui Kesepakatan &amp; Target</h2>
 
                 <div class="space-y-1.5">
                     <InputLabel for="edit-cooperation-type" value="Bentuk Kerja Sama" />

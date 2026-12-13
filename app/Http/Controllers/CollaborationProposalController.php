@@ -277,6 +277,13 @@ class CollaborationProposalController extends Controller
             ]);
         }
 
+        // Satu alur: proposal diterima langsung dilanjutkan ke pencatatan kesepakatan & target.
+        if ($newStatus === CollaborationProposal::STATUS_ACCEPTED) {
+            return redirect()
+                ->route('collaborations.create', ['proposal_id' => $proposal->id])
+                ->with('success', "{$message} Lanjutkan dengan mencatat kesepakatan dan target kerja sama.");
+        }
+
         return redirect()->back()->with('success', $message);
     }
 }

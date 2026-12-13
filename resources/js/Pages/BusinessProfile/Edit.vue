@@ -223,10 +223,10 @@ function save() {
                     </div>
                 </section>
 
-                <!-- Kebutuhan Kolaborasi (FR-23) -->
+                <!-- Kebutuhan Kolaborasi -->
                 <section class="rounded-2xl border border-hairline bg-card p-6 shadow-card">
                     <h2 class="border-b border-hairline pb-4 text-base font-semibold text-ink">
-                        Kebutuhan Kolaborasi Bisnis (FR-23)
+                        Kebutuhan Kolaborasi Bisnis
                     </h2>
                     <div class="mt-4">
                         <InputLabel for="business-business_needs" value="Rincian Kebutuhan Kerja Sama" />
@@ -241,10 +241,10 @@ function save() {
                     </div>
                 </section>
 
-                <!-- Publikasi & Privasi Performa (FR-22) -->
+                <!-- Publikasi & Privasi Performa -->
                 <section class="rounded-2xl border border-hairline bg-card p-6 shadow-card space-y-4">
                     <h2 class="border-b border-hairline pb-4 text-base font-semibold text-ink">
-                        Kontrol Publikasi &amp; Privasi Performa (FR-22)
+                        Kontrol Publikasi &amp; Privasi Performa
                     </h2>
 
                     <label class="flex items-start gap-3 rounded-xl bg-canvas p-4 cursor-pointer">
