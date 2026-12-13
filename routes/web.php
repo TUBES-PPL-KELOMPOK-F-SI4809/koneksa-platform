@@ -14,6 +14,7 @@ use App\Http\Controllers\Inventory\StockDashboardController;
 use App\Http\Controllers\Inventory\StockSaleController;
 use App\Http\Controllers\Mediation\MediationController;
 use App\Http\Controllers\Mitra\DigitalOfferingController as MitraDigitalOfferingController;
+use App\Http\Controllers\Mitra\MitraDashboardController;
 use App\Http\Controllers\PartnerProfile\PartnerProfileController;
 use App\Http\Controllers\PartnershipController;
 use App\Http\Controllers\Pemda\PemdaDashboardController;
@@ -34,7 +35,6 @@ use App\Http\Controllers\Umkm\DigitalOfferingCatalogController;
 use App\Http\Controllers\Umkm\VerificationRequestController;
 use App\Models\Business;
 use App\Models\BusinessCategory;
-use App\Models\ProgramApplication;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -126,18 +126,11 @@ Route::get('/dashboard', function (Request $request, StockDashboardController $s
         return redirect()->route('pemda.dashboard');
     }
 
-    $pendingVipInvitationsCount = ($user->isMitra() && $user->partnerProfile)
-        ? ProgramApplication::query()
-            ->where('partner_profile_id', $user->partnerProfile->id)
-            ->where('entry_type', ProgramApplication::ENTRY_VIP_INVITATION)
-            ->where('status', ProgramApplication::STATUS_PENDING)
-            ->count()
-        : 0;
+    if ($user->isMitra()) {
+        return app(MitraDashboardController::class)($request);
+    }
 
-    return Inertia::render('Dashboard', [
-        'role' => $user->role,
-        'pendingVipInvitationsCount' => $pendingVipInvitationsCount,
-    ]);
+    return Inertia::render('Dashboard', ['role' => $user->role]);
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
@@ -234,21 +227,7 @@ Route::middleware(['auth', 'role:mitra'])
     ->prefix('mitra')
     ->name('mitra.')
     ->group(function () {
-        Route::get('/dashboard', function (Request $request) {
-            $user = $request->user();
-            $pendingVipInvitationsCount = $user->partnerProfile
-                ? ProgramApplication::query()
-                    ->where('partner_profile_id', $user->partnerProfile->id)
-                    ->where('entry_type', ProgramApplication::ENTRY_VIP_INVITATION)
-                    ->where('status', ProgramApplication::STATUS_PENDING)
-                    ->count()
-                : 0;
-
-            return Inertia::render('Dashboard', [
-                'role' => $user->role,
-                'pendingVipInvitationsCount' => $pendingVipInvitationsCount,
-            ]);
-        })->name('dashboard');
+        Route::get('/dashboard', MitraDashboardController::class)->name('dashboard');
 
         // Profil Organisasi Mitra (FR-16 / KSA-72)
         Route::get('/profile', [PartnerProfileController::class, 'edit'])->name('profile.edit');
