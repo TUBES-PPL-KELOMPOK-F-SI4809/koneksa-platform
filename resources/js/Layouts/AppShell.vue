@@ -226,7 +226,7 @@ function itemHref(item) {
                                     <h1 v-if="title" class="truncate text-base font-bold text-ink sm:text-lg">
                                         {{ title }}
                                     </h1>
-                                    <span class="hidden shrink-0 whitespace-nowrap rounded-full bg-lightprimary px-2.5 py-0.5 text-[11px] font-semibold text-brand-ink sm:inline-flex">
+                                    <span class="hidden shrink-0 whitespace-nowrap rounded-full bg-lightprimary px-2.5 py-0.5 text-[11px] font-semibold text-brand-ink xl:inline-flex">
                                         {{ roleLabel }}
                                     </span>
                                 </div>
@@ -245,10 +245,15 @@ function itemHref(item) {
                         <button
                             v-if="guideSteps.length"
                             type="button"
-                            class="hidden items-center gap-1.5 rounded-full border border-hairline bg-canvas px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:border-primary hover:text-brand-ink sm:inline-flex"
+                            class="hidden size-10 items-center justify-center rounded-full text-ink-muted transition hover:bg-muted hover:text-brand-ink sm:inline-flex"
+                            aria-label="Buka panduan halaman"
+                            title="Panduan halaman"
                             @click="showGuide = true"
                         >
-                            Panduan
+                            <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="9" />
+                                <path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2 1-1.2 1.8M12 17h.01" />
+                            </svg>
                         </button>
 
                         <ThemeToggle />
@@ -262,7 +267,7 @@ function itemHref(item) {
                                     <span class="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                                         {{ initials }}
                                     </span>
-                                    <span class="hidden max-w-[140px] truncate sm:inline">{{ user.name }}</span>
+                                    <span class="hidden max-w-[140px] truncate xl:inline">{{ user.name }}</span>
                                 </button>
                             </template>
                             <template #content>

@@ -23,11 +23,9 @@ const groups = [
         items: [
             { label: 'Cari Peluang UMKM', mobileLabel: 'Cari UMKM', routeName: 'businesses.index', active: 'businesses.*|public.businesses.*', mobile: true, icon: 'm21 21-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z' },
             { label: 'Proposal', routeName: 'proposals.index', active: 'proposals.*', mobile: true, icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586l5.414 5.414V19a2 2 0 0 1-2 2Z' },
-            { label: 'Kemitraan', routeName: 'partnerships.index', active: 'partnerships.*', mobile: true, icon: 'M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z' },
-            { label: 'Kesepakatan', routeName: 'collaborations.index', active: 'collaborations.*|proposals.collaboration.*', icon: 'M16.5 6v.75m0 3v.75m0 3v.75m0 3V18M3.375 5.25h17.25v13.5H3.375Z' },
+            { label: 'Kemitraan', routeName: 'partnerships.index', active: 'partnerships.*|collaborations.*|proposals.collaboration.*', mobile: true, icon: 'M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z' },
             { label: 'Program Pemda', routeName: 'programs.index', active: 'programs.*', icon: 'M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25' },
-            { label: 'Pendaftaran Program', routeName: 'program-applications.index', active: 'program-applications.*', icon: 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2' },
-            { label: 'Undangan VIP', routeName: 'program-invitations.index', active: 'program-invitations.*', icon: 'M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75l9.75 6 9.75-6Z' },
+            { label: 'Program Saya', routeName: 'program-applications.index', active: 'program-applications.*|program-invitations.*', icon: 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2' },
         ],
     },
     {

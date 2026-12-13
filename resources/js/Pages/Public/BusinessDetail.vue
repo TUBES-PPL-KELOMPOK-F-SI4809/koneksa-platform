@@ -92,6 +92,10 @@ function submitProposal() {
         <Head :title="`${business.name} — Profil Publik UMKM`" />
 
         <main class="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+            <Link :href="route('businesses.index')" class="mb-4 inline-flex items-center gap-1 text-xs font-semibold text-ink-muted transition hover:text-brand-ink">
+                ← Direktori UMKM
+            </Link>
+
             <!-- Header Card -->
             <section class="rounded-2xl border border-hairline bg-card p-6 shadow-card sm:p-8">
                 <div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
@@ -141,7 +145,7 @@ function submitProposal() {
                             Kelola Profil Usaha
                         </Link>
                         <PrimaryButton
-                            v-else
+                            v-else-if="business.proposal_action?.can_submit_proposal || business.proposal_action?.requires_auth"
                             type="button"
                             data-testid="proposal-action-btn"
                             @click="openProposalAction"
@@ -252,7 +256,7 @@ function submitProposal() {
                     </div>
 
                     <p v-if="business.performance?.is_visible !== false" class="mt-4 rounded-xl bg-canvas p-3 text-[11px] text-ink-muted">
-                        Indikator dirangkum dari aktivitas operasional usaha dan bukan verifikasi keuangan resmi (BR-04).
+                        Indikator dirangkum dari aktivitas operasional usaha dan bukan verifikasi keuangan resmi.
                     </p>
                 </section>
             </div>

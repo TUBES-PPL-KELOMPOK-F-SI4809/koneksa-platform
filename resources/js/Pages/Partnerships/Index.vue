@@ -49,6 +49,18 @@ const periodFrom = ref(props.filters.period_from ?? '');
 const periodTo = ref(props.filters.period_to ?? '');
 const searchInput = ref(null);
 const feedbackVisible = ref(true);
+const showAdvancedFilters = ref(
+    Boolean(props.filters.cooperation_type_id || props.filters.period_from || props.filters.period_to),
+);
+const expanded = ref(
+    new Set(props.partnerships.data.filter((p) => p.bilateral?.awaiting_my_confirmation).map((p) => p.id)),
+);
+const isOpen = (id) => expanded.value.has(id);
+function toggleOpen(id) {
+    const next = new Set(expanded.value);
+    next.has(id) ? next.delete(id) : next.add(id);
+    expanded.value = next;
+}
 
 const activeLayout = computed(() => {
     if (props.user_role === 'umkm') return UmkmLayout;
@@ -216,7 +228,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
 
         <component
             :is="activeLayout"
-            title="Riwayat Proposal & Status Kemitraan"
+            title="Status Kemitraan"
             subtitle="Pantau ringkasan kesepakatan dan kelola perubahan status kemitraan secara bilateral."
             guide-title="Panduan status kemitraan"
             guide-description="Tiga langkah pengelolaan kemitraan bilateral antara UMKM dan Mitra Industri."
@@ -319,6 +331,15 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                     <option value="rejected">Ditolak</option>
                                 </select>
                             </label>
+                            <button
+                                type="button"
+                                class="inline-flex h-10 items-center gap-1.5 rounded-full border border-hairline bg-canvas px-4 text-xs font-medium text-ink-muted hover:text-ink"
+                                :aria-expanded="showAdvancedFilters"
+                                @click="showAdvancedFilters = !showAdvancedFilters"
+                            >
+                                Filter lanjutan {{ showAdvancedFilters ? '▴' : '▾' }}
+                            </button>
+                            <template v-if="showAdvancedFilters">
                             <label v-if="cooperation_types.length">
                                 <span class="sr-only">Filter jenis kerja sama</span>
                                 <select
@@ -350,6 +371,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                     class="h-10 rounded-full border border-hairline bg-canvas px-3 text-xs text-ink focus:border-primary focus:ring-primary"
                                 />
                             </label>
+                            </template>
                         </div>
 
                         <div class="flex items-center gap-2">
@@ -433,7 +455,37 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                             </div>
                         </div>
 
-                        <div class="mt-4 grid gap-4 lg:grid-cols-12">
+                        <div class="mt-3 flex flex-wrap items-center gap-3">
+                            <div
+                                v-if="['accepted', 'ongoing', 'completed', 'terminated'].includes(item.status)"
+                                class="flex min-w-[160px] flex-1 items-center gap-2"
+                                :title="`Progres terakhir ${item.latest_progress ?? 0}%`"
+                            >
+                                <div class="h-2 flex-1 overflow-hidden rounded-full bg-canvas ring-1 ring-inset ring-hairline">
+                                    <div class="h-full rounded-full bg-primary" :style="{ width: `${item.latest_progress ?? 0}%` }" />
+                                </div>
+                                <span class="font-mono text-xs font-semibold text-ink-muted">{{ item.latest_progress ?? 0 }}%</span>
+                            </div>
+                            <p v-else class="flex-1 text-xs text-ink-muted">Belum ada progres kerja sama.</p>
+                            <button
+                                v-if="item.bilateral.awaiting_my_confirmation && !isOpen(item.id)"
+                                type="button"
+                                class="inline-flex h-8 items-center rounded-full border border-secondary/40 bg-lightsecondary px-3 text-xs font-semibold text-secondary-ink hover:opacity-90"
+                                @click="toggleOpen(item.id)"
+                            >
+                                Tinjau permintaan
+                            </button>
+                            <button
+                                type="button"
+                                class="inline-flex h-8 items-center gap-1 rounded-full border border-hairline bg-canvas px-3 text-xs font-semibold text-ink-muted hover:text-ink"
+                                :aria-expanded="isOpen(item.id)"
+                                @click="toggleOpen(item.id)"
+                            >
+                                {{ isOpen(item.id) ? 'Sembunyikan rincian ▴' : 'Rincian ▾' }}
+                            </button>
+                        </div>
+
+                        <div v-if="isOpen(item.id)" class="mt-4 grid gap-4 lg:grid-cols-12">
                             <div class="space-y-3 lg:col-span-7">
                                 <div class="rounded-xl border border-hairline bg-canvas p-4 text-xs">
                                     <h3 class="font-semibold uppercase tracking-wider text-ink-muted">
@@ -582,7 +634,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
 
                                     <div v-else class="mt-3 text-xs text-ink-muted">
                                         <template v-if="item.status === 'pending' || item.status === 'rejected'">
-                                            Kemitraan hanya dapat dilanjutkan setelah proposal diterima (BR-06).
+                                            Kemitraan hanya dapat dilanjutkan setelah proposal diterima.
                                         </template>
                                         <template v-else-if="item.status === 'completed'">
                                             Kemitraan telah selesai atas persetujuan kedua pihak.
@@ -599,7 +651,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                         </div>
 
                         <div
-                            v-if="['accepted', 'ongoing', 'completed', 'terminated'].includes(item.status)"
+                            v-if="isOpen(item.id) && ['accepted', 'ongoing', 'completed', 'terminated'].includes(item.status)"
                             class="mt-4 border-t border-hairline pt-4"
                         >
                             <CollaborationProgressTimeline
@@ -613,13 +665,13 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                         </div>
 
                         <div
-                            v-if="['ongoing', 'completed'].includes(item.status) || item.result"
+                            v-if="isOpen(item.id) && (['ongoing', 'completed'].includes(item.status) || item.result)"
                             class="mt-4 flex flex-col gap-3 rounded-xl border border-hairline bg-canvas p-4 text-xs sm:flex-row sm:items-center sm:justify-between"
                         >
                             <div class="space-y-1">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="font-semibold uppercase tracking-wider text-ink-muted">
-                                        Hasil Kolaborasi (FR-30)
+                                        Hasil Kolaborasi
                                     </span>
                                     <StatusBadge
                                         v-if="item.result"

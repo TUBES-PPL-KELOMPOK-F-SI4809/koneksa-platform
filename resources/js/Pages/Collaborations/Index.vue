@@ -50,7 +50,7 @@ const stats = computed(() => ({
 
         <div class="space-y-6">
             <PageHeader
-                badge="FR-24 · Kesepakatan Kerja Sama"
+                badge="Kesepakatan Kerja Sama"
                 title="Kemitraan & Kesepakatan Berjalan"
                 subtitle="Daftar kesepakatan kolaborasi bisnis yang telah disetujui dan aktif berjalan."
             >

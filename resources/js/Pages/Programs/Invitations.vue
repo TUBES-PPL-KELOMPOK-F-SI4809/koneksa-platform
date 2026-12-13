@@ -1,4 +1,5 @@
 <script setup>
+import ProgramTabs from '@/Components/ProgramTabs.vue';
 import { computed, nextTick, ref, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import UmkmLayout from '@/Layouts/UmkmLayout.vue';
@@ -153,6 +154,8 @@ watch(
             </template>
 
             <div class="space-y-6">
+                <ProgramTabs active="invitations" />
+
                 <div
                     v-if="status && feedbackVisible"
                     role="status"

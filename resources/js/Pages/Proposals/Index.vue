@@ -79,7 +79,9 @@ const filteredProposals = computed(() => {
     const sf = statusFilter.value;
 
     return activeList.value.filter((item) => {
-        const matchesStatus = sf === 'all' || item.status === sf;
+        const matchesStatus =
+            sf === 'all' ||
+            (sf === 'accepted' ? ['accepted', 'ongoing', 'completed'].includes(item.status) : item.status === sf);
         const targetName =
             props.user_role === 'umkm' ? item.partner?.organization_name : item.business?.name;
 
@@ -103,7 +105,17 @@ const stats = computed(() => {
     };
 });
 
+const statusChips = computed(() => [
+    { value: 'all', label: 'Semua', count: stats.value.total },
+    { value: 'pending', label: 'Menunggu respon', count: stats.value.pending },
+    { value: 'accepted', label: 'Diterima / aktif', count: stats.value.accepted },
+    { value: 'rejected', label: 'Ditolak', count: stats.value.rejected },
+]);
+
+const showMediation = ref(false);
+
 function openReviewModal(proposal) {
+    showMediation.value = false;
     reviewingProposal.value = proposal;
     responseForm.reset();
     responseForm.clearErrors();
@@ -195,7 +207,7 @@ function submitCreateProposal() {
 
         <div class="space-y-6">
             <PageHeader
-                badge="FR-12 · Kolaborasi B2B"
+                badge="Kolaborasi B2B"
                 title="Proposal Kolaborasi Bisnis"
                 subtitle="Kelola proposal kerja sama masuk, pantau penawaran terkirim, catat kesepakatan, atau ajukan mediasi ke Pemda."
             >
@@ -208,37 +220,6 @@ function submitCreateProposal() {
                     </PrimaryButton>
                 </template>
             </PageHeader>
-
-            <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <StatCard
-                    :label="activeTab === 'incoming' ? 'Total Masuk' : 'Total Terkirim'"
-                    :value="stats.total"
-                    badge="Semua"
-                    tone="primary"
-                    delta="Proposal di tab aktif"
-                />
-                <StatCard
-                    label="Menunggu Respon"
-                    :value="stats.pending"
-                    badge="Pending"
-                    tone="warning"
-                    delta="Perlu tindak lanjut"
-                />
-                <StatCard
-                    label="Diterima / Aktif"
-                    :value="stats.accepted"
-                    badge="Disetujui"
-                    tone="success"
-                    delta="Siap atau sedang berjalan"
-                />
-                <StatCard
-                    label="Ditolak"
-                    :value="stats.rejected"
-                    badge="Selesai"
-                    tone="danger"
-                    delta="Arsip penawaran"
-                />
-            </section>
 
             <section class="rounded-2xl border border-hairline bg-card p-5 shadow-card space-y-5">
                 <div class="flex flex-col gap-3 border-b border-hairline pb-4 lg:flex-row lg:items-center lg:justify-between">
@@ -276,15 +257,6 @@ function submitCreateProposal() {
                     </div>
 
                     <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                        <select
-                            v-model="statusFilter"
-                            class="h-10 rounded-full border border-hairline bg-canvas px-4 text-xs font-medium text-ink focus:border-primary focus:ring-primary"
-                        >
-                            <option value="all">Semua Status</option>
-                            <option value="pending">Menunggu Respon</option>
-                            <option value="accepted">Diterima</option>
-                            <option value="rejected">Ditolak</option>
-                        </select>
                         <input
                             v-model="searchQuery"
                             type="search"
@@ -292,6 +264,21 @@ function submitCreateProposal() {
                             class="h-10 w-full rounded-full border border-hairline bg-canvas px-4 text-xs text-ink placeholder:text-ink-muted focus:border-primary focus:ring-primary sm:w-64"
                         />
                     </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter status proposal">
+                    <button
+                        v-for="chip in statusChips"
+                        :key="chip.value"
+                        type="button"
+                        class="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition"
+                        :class="statusFilter === chip.value ? 'border-primary bg-lightprimary text-brand-ink' : 'border-hairline bg-canvas text-ink-muted hover:text-ink'"
+                        :aria-pressed="statusFilter === chip.value"
+                        @click="statusFilter = chip.value"
+                    >
+                        {{ chip.label }}
+                        <span class="rounded-full bg-card px-1.5 text-[11px] tabular-nums">{{ chip.count }}</span>
+                    </button>
                 </div>
 
                 <div v-if="filteredProposals.length > 0" class="space-y-3">
@@ -333,16 +320,9 @@ function submitCreateProposal() {
                                     <span>{{ item.created_at_human }}</span>
                                 </p>
 
-                                <p class="line-clamp-2 max-w-3xl text-xs leading-relaxed text-ink-muted">
+                                <p class="line-clamp-1 max-w-3xl text-xs text-ink-muted">
                                     {{ item.description }}
                                 </p>
-
-                                <div
-                                    v-if="item.response_note"
-                                    class="rounded-xl border border-hairline bg-card p-3 text-xs text-ink-muted"
-                                >
-                                    <span class="font-semibold text-ink">Catatan Tanggapan:</span> {{ item.response_note }}
-                                </div>
                             </div>
 
                             <div class="flex shrink-0 flex-wrap items-center gap-2">
@@ -491,12 +471,22 @@ function submitCreateProposal() {
                     v-if="user_role === 'umkm' || user_role === 'mitra'"
                     class="space-y-3 border-t border-hairline pt-4"
                 >
-                    <div>
-                        <h4 class="text-sm font-semibold text-ink">Fasilitasi &amp; Mediasi Pemda (FR-28)</h4>
-                        <p class="mt-0.5 text-xs text-ink-muted">
-                            Ajukan bantuan kepada Pemda apabila terdapat kendala dalam proses kerja sama.
-                        </p>
-                    </div>
+                    <button
+                        type="button"
+                        class="flex w-full items-center justify-between gap-3 rounded-xl border border-hairline bg-canvas px-4 py-3 text-left transition hover:border-primary/40"
+                        :aria-expanded="showMediation"
+                        @click="showMediation = !showMediation"
+                    >
+                        <span>
+                            <span class="block text-sm font-semibold text-ink">Ada kendala? Ajukan mediasi ke Pemda</span>
+                            <span class="block text-xs text-ink-muted">
+                                {{ reviewingProposal.mediation_requests?.length ? `${reviewingProposal.mediation_requests.length} pengajuan tercatat` : 'Belum ada pengajuan mediasi' }}
+                            </span>
+                        </span>
+                        <span class="text-xs text-ink-muted">{{ showMediation ? '▴' : '▾' }}</span>
+                    </button>
+
+                    <div v-if="showMediation" class="space-y-3">
 
                     <p
                         v-if="!['accepted', 'ongoing'].includes(reviewingProposal.status)"
@@ -557,6 +547,7 @@ function submitCreateProposal() {
                     <p v-else class="rounded-xl bg-canvas p-3 text-xs text-ink-muted">
                         Belum ada pengajuan mediasi untuk proposal ini.
                     </p>
+                    </div>
                 </div>
             </div>
         </Modal>

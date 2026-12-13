@@ -1,4 +1,5 @@
 <script setup>
+import ProgramTabs from '@/Components/ProgramTabs.vue';
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import UmkmLayout from '@/Layouts/UmkmLayout.vue';
@@ -125,6 +126,8 @@ watch(
             </template>
 
             <div class="space-y-6">
+                <ProgramTabs active="applications" />
+
                 <div
                     v-if="status && feedbackVisible"
                     role="status"

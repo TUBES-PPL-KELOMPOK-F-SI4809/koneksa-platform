@@ -126,7 +126,7 @@ const quickActions = computed(() => {
                 </section>
 
                 <div class="grid gap-6 lg:grid-cols-12">
-                    <section class="rounded-2xl border border-hairline bg-card p-5 shadow-card lg:col-span-7">
+                    <section class="min-w-0 rounded-2xl border border-hairline bg-card p-5 shadow-card lg:col-span-7">
                         <div class="flex items-start justify-between gap-2">
                             <div>
                                 <h2 class="text-base font-semibold text-ink">Proposal Terbaru</h2>
@@ -152,7 +152,7 @@ const quickActions = computed(() => {
                         </div>
                     </section>
 
-                    <section class="rounded-2xl border border-hairline bg-card p-5 shadow-card lg:col-span-5">
+                    <section class="min-w-0 rounded-2xl border border-hairline bg-card p-5 shadow-card lg:col-span-5">
                         <div class="flex items-start justify-between gap-2">
                             <div>
                                 <h2 class="text-base font-semibold text-ink">Program Pemda Dibuka</h2>

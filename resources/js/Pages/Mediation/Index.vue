@@ -153,7 +153,7 @@ watch(
                     <StatCard
                         label="Total pengajuan terfilter"
                         :value="mediationRequests.total"
-                        badge="FR-28"
+                        badge="Mediasi"
                         tone="primary"
                         delta="Permintaan fasilitasi kemitraan"
                     />

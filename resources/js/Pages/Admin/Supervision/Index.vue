@@ -68,7 +68,7 @@ function toggleBusinessPublication(business) {
 
         <div class="space-y-6">
             <PageHeader
-                badge="FR-31 · Supervisi Lintas Modul"
+                badge="Supervisi Lintas Modul"
                 title="Panel Supervisi Administratif Lintas Modul"
                 subtitle="Pemantauan entitas usaha UMKM, profil organisasi Mitra, referensi master, dan tindakan administratif lintas modul."
             >

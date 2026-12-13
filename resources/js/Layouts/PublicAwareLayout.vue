@@ -16,7 +16,10 @@ const isAuthenticated = computed(() => Boolean(usePage().props.auth?.user));
 <template>
     <!-- Pengguna login tetap berada di shell role (sidebar sama); tamu memakai navbar publik. -->
     <AuthenticatedLayout v-if="isAuthenticated" :title="title">
-        <slot />
+        <!-- Di dalam shell, padding/lebar halaman publik dilonggarkan agar tidak ganda. -->
+        <div class="[&_main]:max-w-none [&_main]:px-0 [&_main]:py-2 [&>section]:mb-4 [&>section>div]:max-w-none [&>section>div]:px-6 lg:[&>section>div]:px-8">
+            <slot />
+        </div>
     </AuthenticatedLayout>
     <div v-else class="public-surface min-h-dvh bg-canvas font-sans text-ink antialiased">
         <EvaluatorHeaderBar />

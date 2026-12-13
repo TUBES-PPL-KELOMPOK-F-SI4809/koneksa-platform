@@ -89,7 +89,7 @@ const guideSteps = [
                     role="status"
                     class="rounded-2xl border border-primary/30 bg-lightprimary px-4 py-3 text-xs font-medium text-ink"
                 >
-                    Mode Pemantauan ({{ user_role === 'pemda' ? 'Pemerintah Daerah' : 'Superadmin' }}): Anda dapat melihat seluruh riwayat perkembangan kemitraan secara hanya-baca sesuai kewenangan akses (BR-13).
+                    Mode Pemantauan ({{ user_role === 'pemda' ? 'Pemerintah Daerah' : 'Superadmin' }}): Anda dapat melihat seluruh riwayat perkembangan kemitraan secara hanya-baca sesuai kewenangan akses.
                 </div>
 
                 <section class="rounded-2xl border border-hairline bg-card p-6 shadow-card">
