@@ -1,8 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
-import PublicNavbar from '@/Components/PublicNavbar.vue';
+import PublicAwareLayout from '@/Layouts/PublicAwareLayout.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
@@ -110,11 +109,8 @@ function resetFilters() {
 </script>
 
 <template>
-    <div class="public-surface min-h-screen bg-canvas font-sans text-ink antialiased">
+    <PublicAwareLayout active="programs">
         <Head title="Program & Event Pemerintah" />
-        <EvaluatorHeaderBar />
-
-        <PublicNavbar active="programs" />
 
         <section class="border-b border-hairline bg-card py-10 sm:py-12">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -329,5 +325,5 @@ function resetFilters() {
                 <span v-else class="px-4 py-2 text-ink-muted">Berikutnya →</span>
             </nav>
         </main>
-    </div>
+    </PublicAwareLayout>
 </template>

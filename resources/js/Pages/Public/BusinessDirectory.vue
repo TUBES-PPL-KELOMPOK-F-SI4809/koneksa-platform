@@ -2,8 +2,7 @@
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import EmptyState from '@/Components/EmptyState.vue';
-import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
-import PublicNavbar from '@/Components/PublicNavbar.vue';
+import PublicAwareLayout from '@/Layouts/PublicAwareLayout.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 
 const props = defineProps({
@@ -95,11 +94,8 @@ function initials(name) {
 </script>
 
 <template>
-    <div class="public-surface min-h-dvh bg-canvas font-sans text-ink antialiased">
+    <PublicAwareLayout active="businesses">
         <Head title="Direktori Publik UMKM" />
-        <EvaluatorHeaderBar />
-
-        <PublicNavbar active="businesses" />
 
         <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
             <div class="mb-6">
@@ -271,5 +267,5 @@ function initials(name) {
                 </template>
             </nav>
         </main>
-    </div>
+    </PublicAwareLayout>
 </template>

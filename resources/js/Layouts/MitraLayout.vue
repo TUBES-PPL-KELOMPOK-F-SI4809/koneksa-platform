@@ -21,7 +21,7 @@ const groups = [
     {
         title: 'Kolaborasi & Program',
         items: [
-            { label: 'Cari Peluang UMKM', mobileLabel: 'Cari UMKM', routeName: 'businesses.index', active: 'businesses.*|direktori.*', mobile: true, icon: 'm21 21-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z' },
+            { label: 'Cari Peluang UMKM', mobileLabel: 'Cari UMKM', routeName: 'businesses.index', active: 'businesses.*|public.businesses.*', mobile: true, icon: 'm21 21-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z' },
             { label: 'Proposal', routeName: 'proposals.index', active: 'proposals.*', mobile: true, icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586l5.414 5.414V19a2 2 0 0 1-2 2Z' },
             { label: 'Kemitraan', routeName: 'partnerships.index', active: 'partnerships.*', mobile: true, icon: 'M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z' },
             { label: 'Kesepakatan', routeName: 'collaborations.index', active: 'collaborations.*|proposals.collaboration.*', icon: 'M16.5 6v.75m0 3v.75m0 3v.75m0 3V18M3.375 5.25h17.25v13.5H3.375Z' },

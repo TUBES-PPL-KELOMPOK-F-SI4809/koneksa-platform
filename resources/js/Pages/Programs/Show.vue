@@ -1,8 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
-import PublicNavbar from '@/Components/PublicNavbar.vue';
+import PublicAwareLayout from '@/Layouts/PublicAwareLayout.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -89,11 +88,8 @@ watch(
 </script>
 
 <template>
-    <div class="public-surface min-h-screen bg-canvas font-sans text-ink antialiased">
+    <PublicAwareLayout active="programs">
         <Head :title="`${program.title} — Program Pemerintah`" />
-        <EvaluatorHeaderBar />
-
-        <PublicNavbar active="programs" />
 
         <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
             <div
@@ -271,5 +267,5 @@ watch(
                 </aside>
             </div>
         </main>
-    </div>
+    </PublicAwareLayout>
 </template>
