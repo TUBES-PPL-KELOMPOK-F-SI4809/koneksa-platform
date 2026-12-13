@@ -132,7 +132,7 @@ function resetFilters() {
 
                 <div class="flex items-center gap-2 text-xs sm:gap-3">
                     <ThemeToggle />
-                    <Link v-if="userContext.can_apply_role" :href="route('program-applications.index')">
+                    <Link v-if="userContext.can_apply_role" :href="route('program-applications.index')" class="hidden sm:block">
                         <SecondaryButton class="h-9 px-3.5 text-xs">Pendaftaran Saya</SecondaryButton>
                     </Link>
                     <template v-if="$page.props.auth?.user">
