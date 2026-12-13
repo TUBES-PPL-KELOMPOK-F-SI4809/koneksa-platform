@@ -43,7 +43,7 @@ function submit() {
 </script>
 
 <template>
-    <AuthenticatedLayout>
+    <AuthenticatedLayout title="Buat Kesepakatan">
         <Head title="Catat Kesepakatan Kemitraan" />
 
         <div class="mx-auto max-w-4xl space-y-6">

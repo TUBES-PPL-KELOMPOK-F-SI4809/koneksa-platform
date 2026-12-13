@@ -19,7 +19,7 @@ const activeTab = ref(page.props.auth.user?.must_change_password ? 'security' : 
 <template>
     <Head title="Pengaturan Profil" />
 
-    <AuthenticatedLayout>
+    <AuthenticatedLayout title="Pengaturan Akun">
         <div class="space-y-6">
             <PageHeader
                 title="Pengaturan Profil &amp; Keamanan"

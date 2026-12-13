@@ -14,6 +14,8 @@ Dokumen ini memetakan berkas **produksi** yang menjadi acuan implementasi UI. Di
 | Token warna, radius, bayangan, mode gelap, `.public-surface` | `resources/css/app.css`, `tailwind.config.js` |
 | Root HTML Inertia | `resources/views/app.blade.php` |
 | Shell dashboard (sidebar, header, drawer mobile, navigasi bawah, toast flash) | `resources/js/Layouts/AppShell.vue` |
+| Navbar halaman publik (landing, direktori, program) | `resources/js/Components/PublicNavbar.vue` |
+| Halaman yang dipakai tamu dan pengguna login (direktori UMKM, program): shell role bila login, navbar publik bila tamu | `resources/js/Layouts/PublicAwareLayout.vue` |
 | Layout per role (hanya grup menu + panduan) | `UmkmLayout.vue`, `MitraLayout.vue`, `PemdaLayout.vue`, `AuthenticatedLayout.vue` |
 | Layout autentikasi/tamu | `resources/js/Layouts/GuestLayout.vue`, `Pages/Auth/*` |
 | Landing & halaman publik | `resources/js/Pages/Landing/`, `Pages/Welcome.vue`, `Pages/Programs/`, `Pages/Businesses/` |

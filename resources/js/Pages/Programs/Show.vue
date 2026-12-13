@@ -88,7 +88,7 @@ watch(
 </script>
 
 <template>
-    <PublicAwareLayout active="programs">
+    <PublicAwareLayout active="programs" title="Detail Program">
         <Head :title="`${program.title} — Program Pemerintah`" />
 
         <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">

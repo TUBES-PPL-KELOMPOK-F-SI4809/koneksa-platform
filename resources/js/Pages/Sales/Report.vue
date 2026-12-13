@@ -7,6 +7,8 @@ import SecondaryButton from '@/Components/SecondaryButton.vue';
 import StatCard from '@/Components/StatCard.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 
+const fmtDay = (v) => (v ? new Date(`${v}T00:00:00`).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-');
+
 const props = defineProps({
     sales: { type: Object, required: true },
     summary: { type: Object, required: true },
@@ -94,7 +96,7 @@ function exportCsv() {
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h2 class="text-base font-semibold text-ink">Daftar Transaksi Periode Ini</h2>
-                        <p class="text-xs text-ink-muted">{{ filters.start_date }} s.d. {{ filters.end_date }}</p>
+                        <p class="text-xs text-ink-muted">{{ fmtDay(filters.start_date) }} s.d. {{ fmtDay(filters.end_date) }}</p>
                     </div>
                     <StatusBadge tone="primary">{{ formatNumber(sales.total) }} transaksi</StatusBadge>
                 </div>

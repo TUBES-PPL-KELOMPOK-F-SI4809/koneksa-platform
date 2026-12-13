@@ -117,7 +117,7 @@ function roleTone(role) {
 </script>
 
 <template>
-    <AuthenticatedLayout>
+    <AuthenticatedLayout title="Manajemen Pengguna">
         <Head title="Manajemen Pengguna & Pemda" />
 
         <div class="space-y-6">

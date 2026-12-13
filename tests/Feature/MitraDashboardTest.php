@@ -39,4 +39,17 @@ class MitraDashboardTest extends TestCase
             ->where('mitra.has_profile', false)
             ->where('mitra.stats.total', 0));
     }
+
+    public function test_admin_dashboard_shows_system_summary(): void
+    {
+        $admin = User::factory()->admin()->create();
+        User::factory()->mitra()->create();
+
+        foreach (['/dashboard', '/admin/dashboard'] as $url) {
+            $this->actingAs($admin)->get($url)->assertInertia(fn (Assert $page) => $page
+                ->component('Dashboard')
+                ->where('admin.stats.users_total', 2)
+                ->has('admin.recent_audits'));
+        }
+    }
 }

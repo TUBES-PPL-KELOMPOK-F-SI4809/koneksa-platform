@@ -7,6 +7,8 @@ import StatCard from '@/Components/StatCard.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 
+const fmtDay = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v ?? '') ? new Date(`${v}T00:00:00`).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : (v ?? '-'));
+
 const props = defineProps({
     businesses: {
         type: Object,
@@ -204,7 +206,7 @@ function verificationBadge(status) {
                                         {{ verificationBadge(row.verification_status).label }}
                                     </StatusBadge>
                                 </td>
-                                <td class="px-4 py-3 font-mono text-ink-muted">{{ row.registered_at }}</td>
+                                <td class="px-4 py-3 font-mono text-ink-muted">{{ fmtDay(row.registered_at) }}</td>
                             </tr>
                         </tbody>
                     </table>

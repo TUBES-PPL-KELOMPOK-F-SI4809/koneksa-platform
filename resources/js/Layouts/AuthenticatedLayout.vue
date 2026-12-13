@@ -6,6 +6,10 @@ import UmkmLayout from '@/Layouts/UmkmLayout.vue';
 import MitraLayout from '@/Layouts/MitraLayout.vue';
 import PemdaLayout from '@/Layouts/PemdaLayout.vue';
 
+const props = defineProps({
+    title: { type: String, default: '' },
+});
+
 const page = usePage();
 const role = computed(() => page.props.auth?.user?.role ?? 'admin');
 
@@ -30,19 +34,19 @@ const adminGroups = [
 </script>
 
 <template>
-    <UmkmLayout v-if="role === 'umkm'" title="Ruang Kerja UMKM">
+    <UmkmLayout v-if="role === 'umkm'" :title="title || 'Ruang Kerja UMKM'">
         <template v-if="$slots.header" #header><slot name="header" /></template>
         <slot />
     </UmkmLayout>
-    <MitraLayout v-else-if="role === 'mitra'" title="Ruang Kerja Mitra">
+    <MitraLayout v-else-if="role === 'mitra'" :title="title || 'Ruang Kerja Mitra'">
         <template v-if="$slots.header" #header><slot name="header" /></template>
         <slot />
     </MitraLayout>
-    <PemdaLayout v-else-if="role === 'pemda'" title="Monitoring Pemda">
+    <PemdaLayout v-else-if="role === 'pemda'" :title="title || 'Monitoring Pemda'">
         <template v-if="$slots.header" #header><slot name="header" /></template>
         <slot />
     </PemdaLayout>
-    <AppShell v-else title="Panel Superadmin" role-label="Superadmin" :groups="adminGroups">
+    <AppShell v-else :title="title || 'Panel Superadmin'" role-label="Superadmin" :groups="adminGroups">
         <template v-if="$slots.header" #header><slot name="header" /></template>
         <slot />
     </AppShell>

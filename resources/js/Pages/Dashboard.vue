@@ -11,6 +11,7 @@ const props = defineProps({
     role: { type: String, default: '' },
     pendingVipInvitationsCount: { type: Number, default: 0 },
     mitra: { type: Object, default: null },
+    admin: { type: Object, default: null },
 });
 
 const proposalStatus = {
@@ -21,6 +22,17 @@ const proposalStatus = {
     completed: { label: 'Selesai', tone: 'success' },
     terminated: { label: 'Dihentikan', tone: 'neutral' },
 };
+
+const adminKpis = computed(() => {
+    const st = props.admin?.stats;
+    if (!st) return [];
+    return [
+        { label: 'Total Akun', value: st.users_total, delta: `${st.users_disabled} nonaktif · ${st.pemda_total} petugas Pemda`, tone: 'primary', href: route('admin.users.index') },
+        { label: 'UMKM Terdaftar', value: st.businesses_total, delta: `${st.businesses_published} terpublikasi`, tone: 'secondary', href: route('admin.supervision.index') },
+        { label: 'Antrean Verifikasi', value: st.verifications_pending, delta: 'menunggu keputusan Pemda', tone: 'warning', href: route('admin.supervision.index') },
+        { label: 'Kemitraan Aktif', value: st.partnerships_active, delta: `${st.programs_published} program tayang`, tone: 'success', href: route('partnerships.index') },
+    ];
+});
 
 const mitraKpis = computed(() => {
     const st = props.mitra?.stats;
@@ -67,7 +79,7 @@ const quickActions = computed(() => {
 <template>
     <Head title="Dashboard" />
 
-    <AuthenticatedLayout>
+    <AuthenticatedLayout title="Dashboard">
         <div class="space-y-6">
             <PageHeader
                 :title="`Halo, ${firstName}!`"
@@ -159,6 +171,33 @@ const quickActions = computed(() => {
                         </div>
                     </section>
                 </div>
+
+                <h2 class="text-sm font-semibold text-ink-muted">Akses cepat</h2>
+            </template>
+
+            <template v-if="admin">
+                <section aria-label="Ringkasan Sistem" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <StatCard v-for="k in adminKpis" :key="k.label" :label="k.label" :value="k.value" :delta="k.delta" :tone="k.tone" :href="k.href" />
+                </section>
+
+                <section class="rounded-2xl border border-hairline bg-card p-5 shadow-card">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-semibold text-ink">Aktivitas Sistem Terbaru</h2>
+                            <p class="mt-0.5 text-xs text-ink-muted">Enam entri audit trail terakhir lintas modul.</p>
+                        </div>
+                        <Link :href="route('admin.audit_logs.index')" class="text-xs font-semibold text-brand-ink hover:underline">Semua →</Link>
+                    </div>
+                    <ul v-if="admin.recent_audits.length" class="mt-4 divide-y divide-hairline">
+                        <li v-for="a in admin.recent_audits" :key="a.id" class="flex flex-col gap-0.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                            <p class="min-w-0 text-sm text-ink">{{ a.description }}</p>
+                            <p class="shrink-0 text-xs text-ink-muted">{{ a.actor }} · {{ a.created_at }}</p>
+                        </li>
+                    </ul>
+                    <div v-else class="mt-4">
+                        <EmptyState title="Belum ada aktivitas" description="Aktivitas penting sistem akan tercatat di sini." />
+                    </div>
+                </section>
 
                 <h2 class="text-sm font-semibold text-ink-muted">Akses cepat</h2>
             </template>

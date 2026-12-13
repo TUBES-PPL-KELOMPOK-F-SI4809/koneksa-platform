@@ -8,6 +8,8 @@ import StatusBadge from '@/Components/StatusBadge.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 
+const fmtDate = (v) => (v ? new Date(v).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-');
+
 const props = defineProps({
     collaborations: {
         type: Array,
@@ -43,7 +45,7 @@ const stats = computed(() => ({
 </script>
 
 <template>
-    <AuthenticatedLayout>
+    <AuthenticatedLayout title="Kesepakatan Kemitraan">
         <Head title="Kemitraan & Kesepakatan Berjalan" />
 
         <div class="space-y-6">
@@ -123,7 +125,7 @@ const stats = computed(() => ({
                     </div>
 
                     <div class="flex items-center justify-between border-t border-hairline pt-3 text-xs">
-                        <span class="text-ink-muted">Periode: {{ c.period_start }} s/d {{ c.period_end }}</span>
+                        <span class="text-ink-muted">Periode: {{ fmtDate(c.period_start) }} s/d {{ fmtDate(c.period_end) }}</span>
                         <Link
                             :href="route('collaborations.show', c.id)"
                             class="font-semibold text-brand-ink transition hover:text-primary-emphasis"
