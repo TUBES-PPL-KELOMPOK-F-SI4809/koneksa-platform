@@ -3,9 +3,8 @@ import { computed, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import EmptyState from '@/Components/EmptyState.vue';
 import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
-import KoneksaLogo from '@/Components/KoneksaLogo.vue';
+import PublicNavbar from '@/Components/PublicNavbar.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
-import ThemeToggle from '@/Components/ThemeToggle.vue';
 
 const props = defineProps({
     businesses: { type: Object, required: true },
@@ -100,39 +99,7 @@ function initials(name) {
         <Head title="Direktori Publik UMKM" />
         <EvaluatorHeaderBar />
 
-        <header class="sticky top-0 z-40 px-3 pt-3 sm:px-6">
-            <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 rounded-2xl border border-hairline bg-card/90 px-4 backdrop-blur-md">
-                <div class="flex items-center gap-5">
-                    <Link href="/" class="rounded-lg">
-                        <KoneksaLogo />
-                    </Link>
-                    <nav class="hidden items-center gap-2 text-sm font-medium text-ink-muted md:flex">
-                        <Link href="/" class="rounded-full px-3 py-1.5 hover:bg-muted hover:text-ink">Beranda</Link>
-                        <span class="rounded-full bg-muted px-3 py-1.5 font-semibold text-ink">Direktori UMKM</span>
-                        <Link :href="route('programs.index')" class="rounded-full px-3 py-1.5 hover:bg-muted hover:text-ink">Program Pemda</Link>
-                    </nav>
-                </div>
-
-                <div class="flex items-center gap-2">
-                    <ThemeToggle />
-                    <Link
-                        v-if="$page.props.auth?.user"
-                        :href="route('dashboard')"
-                        class="inline-flex h-10 items-center rounded-full bg-ink px-4 text-sm font-medium text-canvas hover:bg-ink/85"
-                    >
-                        Dashboard
-                    </Link>
-                    <template v-else>
-                        <Link :href="route('login')" class="hidden h-10 items-center rounded-full px-4 text-sm font-medium text-ink-muted hover:bg-muted sm:inline-flex">
-                            Masuk
-                        </Link>
-                        <Link :href="route('register')" class="inline-flex h-10 items-center rounded-full bg-ink px-4 text-sm font-medium text-canvas hover:bg-ink/85">
-                            Daftar
-                        </Link>
-                    </template>
-                </div>
-            </div>
-        </header>
+        <PublicNavbar active="businesses" />
 
         <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
             <div class="mb-6">
