@@ -105,7 +105,7 @@ function exportCsv() {
                     <li v-for="sale in sales.data" :key="sale.id" class="py-4">
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <div class="min-w-0 flex-1">
-                                <p class="font-semibold text-ink">{{ sale.invoice_number }}</p>
+                                <p class="truncate font-semibold text-ink">{{ sale.invoice_number }}</p>
                                 <time :datetime="sale.sold_at" class="text-xs text-ink-muted">{{ formatDate(sale.sold_at) }}</time>
                             </div>
                             <StatusBadge :tone="sale.status === 'recorded' ? 'success' : 'neutral'">

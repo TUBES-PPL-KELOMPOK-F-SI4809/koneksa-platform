@@ -124,7 +124,7 @@ function submit() {
                     >
                         <div>
                             <div class="flex items-start justify-between gap-2">
-                                <p class="font-semibold text-ink">{{ v.product?.name }}</p>
+                                <p class="line-clamp-2 break-words font-semibold text-ink">{{ v.product?.name }}</p>
                                 <StatusBadge :tone="v.stock_quantity > 0 ? 'success' : 'error'" size="sm">
                                     Stok: {{ v.stock_quantity }}
                                 </StatusBadge>

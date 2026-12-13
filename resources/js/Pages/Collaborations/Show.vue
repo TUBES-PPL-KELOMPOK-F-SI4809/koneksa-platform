@@ -157,7 +157,7 @@ const durationInMonths = computed(() => {
                         </h3>
                         <div class="space-y-2 rounded-xl border border-hairline bg-canvas p-4">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <h4 class="text-sm font-semibold text-ink">{{ collaboration.proposal.title }}</h4>
+                                <h4 class="line-clamp-2 break-words text-sm font-semibold text-ink">{{ collaboration.proposal.title }}</h4>
                                 <span class="text-[11px] text-ink-muted">
                                     Disetujui:
                                     {{
@@ -204,7 +204,7 @@ const durationInMonths = computed(() => {
                                 <span class="inline-flex rounded-full bg-lightprimary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-ink">
                                     UMKM Daerah
                                 </span>
-                                <p class="pt-1 text-sm font-bold text-ink">{{ collaboration.business?.name || 'Usaha UMKM' }}</p>
+                                <p class="line-clamp-2 break-words pt-1 text-sm font-bold text-ink">{{ collaboration.business?.name || 'Usaha UMKM' }}</p>
                                 <p class="text-xs text-ink-muted">Kategori: {{ collaboration.business?.category_name || 'Umum' }}</p>
                                 <p v-if="collaboration.business?.district" class="text-xs text-ink-muted">
                                     Wilayah: Kec. {{ collaboration.business.district }}

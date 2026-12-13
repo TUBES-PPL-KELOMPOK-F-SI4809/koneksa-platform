@@ -337,7 +337,7 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
                         <article v-for="program in programs.data" :key="program.id" class="py-5">
                             <div class="grid items-start gap-4 lg:grid-cols-12">
                                 <div class="min-w-0 lg:col-span-4">
-                                    <h3 class="break-words text-sm font-bold text-ink">{{ program.title }}</h3>
+                                    <h3 class="line-clamp-2 break-words text-sm font-bold text-ink">{{ program.title }}</h3>
                                     <div class="mt-2 flex flex-wrap items-center gap-2">
                                         <StatusBadge tone="primary">{{ program.category || 'Umum' }}</StatusBadge>
                                         <StatusBadge tone="secondary">Sasaran: {{ targetLabel(program.target_participant) }}</StatusBadge>

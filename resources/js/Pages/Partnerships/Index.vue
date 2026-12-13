@@ -431,7 +431,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                     </span>
                                 </div>
 
-                                <h2 class="text-base font-bold text-ink sm:text-lg">{{ item.title }}</h2>
+                                <h2 class="line-clamp-2 break-words text-base font-bold text-ink sm:text-lg">{{ item.title }}</h2>
 
                                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
                                     <span>UMKM: <strong class="text-ink">{{ item.business?.name || '-' }}</strong></span>
