@@ -294,7 +294,7 @@ function submitProposal() {
                                 <span v-else class="text-xs font-medium text-ink-subtle">Katalog {{ product.unit || 'Unit' }}</span>
                             </div>
                             <div>
-                                <h3 class="text-base font-semibold text-ink">{{ product.name }}</h3>
+                                <h3 class="line-clamp-2 break-words text-base font-semibold text-ink">{{ product.name }}</h3>
                                 <p class="mt-1 line-clamp-2 text-xs text-ink-muted">
                                     {{ product.description || 'Tidak ada deskripsi tambahan.' }}
                                 </p>

@@ -290,7 +290,7 @@ function submitCreateProposal() {
                         <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                             <div class="min-w-0 space-y-2">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <h3 class="text-sm font-bold text-ink sm:text-base">
+                                    <h3 class="line-clamp-2 break-words text-sm font-bold text-ink sm:text-base">
                                         {{ item.title }}
                                     </h3>
                                     <StatusBadge :tone="item.status_tone" dot size="sm">

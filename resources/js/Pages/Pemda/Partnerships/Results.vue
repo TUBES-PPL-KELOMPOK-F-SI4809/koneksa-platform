@@ -175,7 +175,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                             :key="row.name"
                             class="rounded-xl border border-hairline bg-canvas p-3.5 text-xs"
                         >
-                            <p class="font-semibold text-ink">{{ row.name }}</p>
+                            <p class="line-clamp-2 break-words font-semibold text-ink">{{ row.name }}</p>
                             <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-ink-muted tabular-nums">
                                 <span>Kemitraan: <strong class="text-ink">{{ row.total_partnerships }}</strong></span>
                                 <span>Tercatat: <strong class="text-ink">{{ row.recorded_results }}</strong></span>
@@ -317,7 +317,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                     </span>
                                 </div>
 
-                                <h3 class="text-base font-bold text-ink">{{ item.title }}</h3>
+                                <h3 class="line-clamp-2 break-words text-base font-bold text-ink">{{ item.title }}</h3>
 
                                 <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
                                     <span>

@@ -190,7 +190,7 @@ const quickActions = computed(() => {
                     </div>
                     <ul v-if="admin.recent_audits.length" class="mt-4 divide-y divide-hairline">
                         <li v-for="a in admin.recent_audits" :key="a.id" class="flex flex-col gap-0.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                            <p class="min-w-0 text-sm text-ink">{{ a.description }}</p>
+                            <p class="line-clamp-2 min-w-0 break-words text-sm text-ink">{{ a.description }}</p>
                             <p class="shrink-0 text-xs text-ink-muted">{{ a.actor }} · {{ a.created_at }}</p>
                         </li>
                     </ul>

@@ -504,7 +504,7 @@ watch(
                                             class="mt-1 rounded border-hairline text-brand-ink focus:ring-primary"
                                         />
                                         <div class="min-w-0">
-                                            <h3 class="break-words text-sm font-bold text-ink">{{ app.organization_name }}</h3>
+                                            <h3 class="line-clamp-2 break-words text-sm font-bold text-ink">{{ app.organization_name }}</h3>
                                             <div class="mt-1.5 flex flex-wrap items-center gap-2">
                                                 <StatusBadge :tone="app.participant_type === 'umkm' ? 'primary' : 'secondary'">
                                                     {{ app.participant_type_label }}

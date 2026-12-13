@@ -162,7 +162,7 @@ function submitArchive() {
                                 {{ item.status === 'published' ? 'Dipublikasikan' : item.status === 'draft' ? 'Draft' : 'Diarsipkan' }}
                             </StatusBadge>
                         </div>
-                        <h3 class="mt-3 text-base font-bold text-ink">{{ item.title }}</h3>
+                        <h3 class="mt-3 line-clamp-2 break-words text-base font-bold text-ink">{{ item.title }}</h3>
                         <p class="mt-1.5 text-sm text-ink-muted whitespace-pre-line">{{ item.description }}</p>
                     </div>
 

@@ -160,7 +160,7 @@ onUnmounted(() => document.removeEventListener('keydown', focusSearch));
                         class="flex flex-wrap items-center justify-between gap-3 py-3.5"
                     >
                         <div class="min-w-0 flex-1">
-                            <p class="font-semibold text-ink">{{ v.product?.name }}</p>
+                            <p class="line-clamp-2 break-words font-semibold text-ink">{{ v.product?.name }}</p>
                             <p class="text-xs text-ink-muted">
                                 {{ variantLabel(v) }}
                                 <span v-if="v.sku" class="ml-1 font-mono">· {{ v.sku }}</span>
