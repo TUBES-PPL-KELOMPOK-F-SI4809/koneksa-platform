@@ -2,8 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import EmptyState from '@/Components/EmptyState.vue';
-import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
-import PublicNavbar from '@/Components/PublicNavbar.vue';
+import PublicAwareLayout from '@/Layouts/PublicAwareLayout.vue';
 import Modal from '@/Components/Modal.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
@@ -89,11 +88,8 @@ function submitProposal() {
 </script>
 
 <template>
-    <div class="public-surface min-h-dvh bg-canvas font-sans text-ink antialiased">
+    <PublicAwareLayout active="businesses">
         <Head :title="`${business.name} — Profil Publik UMKM`" />
-        <EvaluatorHeaderBar />
-
-        <PublicNavbar active="businesses" />
 
         <main class="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
             <!-- Header Card -->
@@ -479,5 +475,5 @@ function submitProposal() {
                 </template>
             </div>
         </Modal>
-    </div>
+    </PublicAwareLayout>
 </template>

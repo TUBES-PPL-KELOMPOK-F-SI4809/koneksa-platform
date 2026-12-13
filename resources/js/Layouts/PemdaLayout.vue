@@ -21,7 +21,7 @@ const groups = [
             { label: 'Rekap Hasil Kemitraan', mobileLabel: 'Evaluasi', routeName: 'pemda.partnership-results.index', active: 'pemda.partnership-results.*', mobile: true, icon: 'M6 9H4.5a2.5 2.5 0 0 1 0-5H6m12 5h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22m7-7.34V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z' },
             { label: 'Status & Progres Kemitraan', routeName: 'partnerships.index', active: 'partnerships.*', icon: 'M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z' },
             { label: 'Kesepakatan Kemitraan', routeName: 'collaborations.index', active: 'collaborations.*', icon: 'M16.5 6v.75m0 3v.75m0 3v.75m0 3V18M3.375 5.25h17.25v13.5H3.375Z' },
-            { label: 'Direktori UMKM', routeName: 'businesses.index', active: 'businesses.*|direktori.*', icon: 'm21 21-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z' },
+            { label: 'Direktori UMKM', routeName: 'businesses.index', active: 'businesses.*|public.businesses.*', icon: 'm21 21-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z' },
         ],
     },
     {
