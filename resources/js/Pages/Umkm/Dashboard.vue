@@ -105,27 +105,27 @@ const guideSteps = [
 
             <!-- Hero + KPIs -->
             <div class="grid gap-6 xl:grid-cols-[1.2fr_2fr]">
-                <div class="relative flex flex-col justify-between overflow-hidden rounded-xl bg-primary p-6 text-primary-foreground">
-                    <div aria-hidden="true" class="absolute -top-10 -right-10 size-40 rounded-full bg-primary-foreground/10" />
+                <div class="relative flex flex-col justify-between overflow-hidden rounded-xl bg-primary-emphasis p-6 text-white">
+                    <div aria-hidden="true" class="absolute -top-10 -right-10 size-40 rounded-full bg-white/15" />
                     <div>
-                        <p class="text-xs font-semibold tracking-wider text-primary-foreground/80 uppercase">Ringkasan Penjualan</p>
+                        <p class="text-xs font-semibold tracking-wider text-white/90 uppercase">Ringkasan Penjualan</p>
                         <p class="mt-2 text-3xl font-bold tracking-tight tabular-nums">
                             {{ formatCurrency(financials.totalRevenue) }}
                         </p>
-                        <p class="mt-1 text-sm text-primary-foreground/85">
+                        <p class="mt-1 text-sm text-white/90">
                             Dari {{ formatNumber(financials.totalSalesCount) }} transaksi tercatat
                         </p>
                     </div>
                     <div class="mt-6 flex flex-wrap gap-2">
                         <Link
                             :href="route('umkm.sales.create')"
-                            class="inline-flex h-9 items-center rounded-full bg-white px-4 text-xs font-semibold text-primary-foreground hover:bg-white/90"
+                            class="inline-flex h-9 items-center rounded-full bg-white px-4 text-xs font-semibold text-brand-ink hover:bg-white/90"
                         >
                             Buka Kasir
                         </Link>
                         <Link
                             :href="route('umkm.sales.report')"
-                            class="inline-flex h-9 items-center rounded-full bg-primary-foreground/15 px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-foreground/25"
+                            class="inline-flex h-9 items-center rounded-full bg-white/20 px-4 text-xs font-semibold text-white hover:bg-white/30"
                         >
                             Laporan &amp; CSV
                         </Link>
