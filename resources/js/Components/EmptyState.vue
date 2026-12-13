@@ -13,7 +13,7 @@ defineProps({
 
 <template>
     <div class="flex flex-col items-center justify-center rounded-xl border border-dashed border-hairline bg-card px-6 py-12 text-center shadow-card">
-        <span class="flex size-14 items-center justify-center rounded-full bg-lightprimary text-primary" aria-hidden="true">
+        <span class="flex size-14 items-center justify-center rounded-full bg-lightprimary text-brand-ink" aria-hidden="true">
             <slot name="icon">
                 <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />

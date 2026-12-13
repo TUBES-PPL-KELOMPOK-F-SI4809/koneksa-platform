@@ -26,7 +26,7 @@ defineProps({
                     <Link
                         v-if="c.href"
                         :href="c.href"
-                        class="transition hover:text-primary"
+                        class="transition hover:text-brand-ink"
                     >
                         {{ c.label }}
                     </Link>

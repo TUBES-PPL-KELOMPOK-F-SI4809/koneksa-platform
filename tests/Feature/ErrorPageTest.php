@@ -31,4 +31,13 @@ class ErrorPageTest extends TestCase
     {
         $this->getJson('/halaman-yang-tidak-ada')->assertNotFound()->assertJsonStructure(['message']);
     }
+
+    public function test_method_not_allowed_renders_branded_error_page(): void
+    {
+        $user = User::factory()->umkm()->create();
+
+        $this->actingAs($user)->get('/umkm/products/1')
+            ->assertStatus(405)
+            ->assertInertia(fn (Assert $page) => $page->component('Error')->where('status', 405));
+    }
 }

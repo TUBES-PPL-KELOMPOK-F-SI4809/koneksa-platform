@@ -85,7 +85,7 @@ function initials(name) {
                     <div class="mt-6 pt-4 border-t border-hairline">
                         <Link
                             :href="route(role.href)"
-                            class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+                            class="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-ink hover:underline"
                         >
                             {{ role.cta }} <span aria-hidden="true">→</span>
                         </Link>
@@ -134,7 +134,7 @@ function initials(name) {
                         />
                         <div
                             v-else
-                            class="flex size-full items-center justify-center bg-gradient-to-br from-lightprimary to-lightinfo text-4xl font-bold text-primary/40"
+                            class="flex size-full items-center justify-center bg-gradient-to-br from-lightprimary to-lightinfo text-4xl font-bold text-brand-ink/40"
                         >
                             {{ initials(b.name) }}
                         </div>
@@ -171,7 +171,7 @@ function initials(name) {
 
             <div v-else class="rounded-2xl border border-dashed border-hairline bg-card p-10 text-center">
                 <p class="text-sm text-ink-muted">Belum ada UMKM terpublikasi di direktori saat ini.</p>
-                <Link :href="route('businesses.index')" class="mt-3 inline-flex text-sm font-semibold text-primary hover:underline">
+                <Link :href="route('businesses.index')" class="mt-3 inline-flex text-sm font-semibold text-brand-ink hover:underline">
                     Buka halaman direktori →
                 </Link>
             </div>

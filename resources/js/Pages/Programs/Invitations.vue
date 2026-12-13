@@ -217,7 +217,7 @@ watch(
                             <div class="grid items-center gap-4 lg:grid-cols-12">
                                 <div class="min-w-0 lg:col-span-5">
                                     <h3 class="text-sm font-semibold text-ink">
-                                        <Link v-if="inv.program" :href="route('programs.show', inv.program.id)" class="hover:text-primary">
+                                        <Link v-if="inv.program" :href="route('programs.show', inv.program.id)" class="hover:text-brand-ink">
                                             {{ inv.program.title }}
                                         </Link>
                                     </h3>
@@ -298,7 +298,7 @@ watch(
                         <Link
                             v-if="invitations.prev_page_url"
                             :href="invitations.prev_page_url"
-                            class="rounded-full px-3 py-2 font-semibold text-primary hover:bg-lightprimary"
+                            class="rounded-full px-3 py-2 font-semibold text-brand-ink hover:bg-lightprimary"
                         >
                             ← Sebelumnya
                         </Link>
@@ -309,7 +309,7 @@ watch(
                         <Link
                             v-if="invitations.next_page_url"
                             :href="invitations.next_page_url"
-                            class="rounded-full px-3 py-2 font-semibold text-primary hover:bg-lightprimary"
+                            class="rounded-full px-3 py-2 font-semibold text-brand-ink hover:bg-lightprimary"
                         >
                             Berikutnya →
                         </Link>

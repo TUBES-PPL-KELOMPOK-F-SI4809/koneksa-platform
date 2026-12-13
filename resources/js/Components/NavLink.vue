@@ -15,7 +15,7 @@ const props = defineProps({
 
 const classes = computed(() =>
     props.active
-        ? 'inline-flex items-center rounded-full bg-lightprimary px-3.5 py-2 text-sm font-semibold text-primary transition'
+        ? 'inline-flex items-center rounded-full bg-lightprimary px-3.5 py-2 text-sm font-semibold text-brand-ink transition'
         : 'inline-flex items-center rounded-full px-3.5 py-2 text-sm font-medium text-ink-muted transition hover:bg-muted hover:text-ink',
 );
 </script>

@@ -343,11 +343,11 @@ watch(
                                 role="tab"
                                 :aria-selected="currentView === 'selection'"
                                 class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition"
-                                :class="currentView === 'selection' ? 'bg-card text-primary shadow-xs' : 'text-ink-muted hover:text-ink'"
+                                :class="currentView === 'selection' ? 'bg-card text-brand-ink shadow-xs' : 'text-ink-muted hover:text-ink'"
                                 @click="currentView = 'selection'"
                             >
                                 <span>Semua Peserta &amp; Seleksi</span>
-                                <span class="rounded-full bg-lightprimary px-2 py-0.5 font-mono text-[11px] font-bold text-primary tabular-nums">
+                                <span class="rounded-full bg-lightprimary px-2 py-0.5 font-mono text-[11px] font-bold text-brand-ink tabular-nums">
                                     {{ summary.registered ?? summary.total }}
                                 </span>
                             </button>
@@ -357,11 +357,11 @@ watch(
                                 role="tab"
                                 :aria-selected="currentView === 'attendance'"
                                 class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition"
-                                :class="currentView === 'attendance' ? 'bg-card text-primary shadow-xs' : 'text-ink-muted hover:text-ink'"
+                                :class="currentView === 'attendance' ? 'bg-card text-brand-ink shadow-xs' : 'text-ink-muted hover:text-ink'"
                                 @click="currentView = 'attendance'"
                             >
                                 <span>Daftar Hadir Gabungan</span>
-                                <span class="rounded-full bg-lightsecondary px-2 py-0.5 font-mono text-[11px] font-bold text-secondary tabular-nums">
+                                <span class="rounded-full bg-lightsecondary px-2 py-0.5 font-mono text-[11px] font-bold text-secondary-ink tabular-nums">
                                     {{ attendanceRoster.length }}
                                 </span>
                             </button>
@@ -405,7 +405,7 @@ watch(
                                     <span class="sr-only">Filter jalur peserta</span>
                                     <select
                                         v-model="entryType"
-                                        class="h-10 rounded-full border border-hairline bg-canvas px-4 text-xs text-ink focus:border-primary focus:ring-primary"
+                                        class="h-10 rounded-full border border-hairline bg-canvas pl-4 pr-9 text-xs text-ink focus:border-primary focus:ring-primary"
                                         @change="applyFilters"
                                     >
                                         <option value="all">Semua jalur masuk</option>
@@ -418,7 +418,7 @@ watch(
                                     <span class="sr-only">Filter jenis peserta</span>
                                     <select
                                         v-model="participantType"
-                                        class="h-10 rounded-full border border-hairline bg-canvas px-4 text-xs text-ink focus:border-primary focus:ring-primary"
+                                        class="h-10 rounded-full border border-hairline bg-canvas pl-4 pr-9 text-xs text-ink focus:border-primary focus:ring-primary"
                                         @change="applyFilters"
                                     >
                                         <option value="all">Semua jenis peserta</option>
@@ -431,7 +431,7 @@ watch(
                                     <span class="sr-only">Filter status seleksi</span>
                                     <select
                                         v-model="statusFilter"
-                                        class="h-10 rounded-full border border-hairline bg-canvas px-4 text-xs text-ink focus:border-primary focus:ring-primary"
+                                        class="h-10 rounded-full border border-hairline bg-canvas pl-4 pr-9 text-xs text-ink focus:border-primary focus:ring-primary"
                                         @change="applyFilters"
                                     >
                                         <option value="all">Semua status</option>
@@ -447,7 +447,7 @@ watch(
                                 <button
                                     v-if="hasActiveFilters"
                                     type="button"
-                                    class="rounded-full px-3 py-2 text-xs font-semibold text-primary hover:bg-lightprimary"
+                                    class="rounded-full px-3 py-2 text-xs font-semibold text-brand-ink hover:bg-lightprimary"
                                     @click="resetFilters"
                                 >
                                     Reset
@@ -474,7 +474,7 @@ watch(
                                 <label class="inline-flex cursor-pointer items-center gap-2 font-medium text-ink">
                                     <input
                                         type="checkbox"
-                                        class="rounded border-hairline text-primary focus:ring-primary"
+                                        class="rounded border-hairline text-brand-ink focus:ring-primary"
                                         :checked="allSelectableSelected"
                                         @change="toggleSelectAll"
                                     />
@@ -482,7 +482,7 @@ watch(
                                 </label>
 
                                 <div v-if="selectedIds.length > 0" class="flex flex-wrap items-center gap-2">
-                                    <span class="font-semibold text-primary">{{ selectedIds.length }} dipilih</span>
+                                    <span class="font-semibold text-brand-ink">{{ selectedIds.length }} dipilih</span>
                                     <PrimaryButton type="button" class="h-8 px-3 text-xs" :disabled="isQuotaFull" @click="openBulkModal('accepted')">
                                         Terima Massal
                                     </PrimaryButton>
@@ -501,7 +501,7 @@ watch(
                                             type="checkbox"
                                             :value="app.id"
                                             :aria-label="`Pilih ${app.organization_name}`"
-                                            class="mt-1 rounded border-hairline text-primary focus:ring-primary"
+                                            class="mt-1 rounded border-hairline text-brand-ink focus:ring-primary"
                                         />
                                         <div class="min-w-0">
                                             <h3 class="break-words text-sm font-bold text-ink">{{ app.organization_name }}</h3>
@@ -591,7 +591,7 @@ watch(
                             <Link
                                 v-if="applications.prev_page_url"
                                 :href="applications.prev_page_url"
-                                class="rounded-full px-3 py-2 font-semibold text-primary hover:bg-lightprimary"
+                                class="rounded-full px-3 py-2 font-semibold text-brand-ink hover:bg-lightprimary"
                             >
                                 ← Sebelumnya
                             </Link>
@@ -602,7 +602,7 @@ watch(
                             <Link
                                 v-if="applications.next_page_url"
                                 :href="applications.next_page_url"
-                                class="rounded-full px-3 py-2 font-semibold text-primary hover:bg-lightprimary"
+                                class="rounded-full px-3 py-2 font-semibold text-brand-ink hover:bg-lightprimary"
                             >
                                 Berikutnya →
                             </Link>

@@ -90,7 +90,7 @@ function submit() {
         <template #header-actions>
             <Link
                 :href="route('umkm.sales.index')"
-                class="inline-flex h-10 items-center rounded-full border border-hairline bg-card px-4 text-xs font-semibold text-ink hover:border-primary hover:text-primary"
+                class="inline-flex h-10 items-center rounded-full border border-hairline bg-card px-4 text-xs font-semibold text-ink hover:border-primary hover:text-brand-ink"
             >
                 Riwayat Penjualan
             </Link>
@@ -98,7 +98,7 @@ function submit() {
 
         <div v-if="!hasBusiness" class="rounded-2xl border border-warning/30 bg-lightwarning p-8 text-center">
             <p class="text-sm font-semibold text-ink">Lengkapi profil usaha untuk mulai mencatat penjualan.</p>
-            <Link :href="route('business-profile.edit')" class="mt-3 inline-flex h-10 items-center rounded-full bg-primary px-5 text-xs font-semibold text-white">
+            <Link :href="route('business-profile.edit')" class="mt-3 inline-flex h-10 items-center rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground">
                 Lengkapi Profil Usaha →
             </Link>
         </div>
@@ -130,7 +130,7 @@ function submit() {
                                 </StatusBadge>
                             </div>
                             <p class="mt-0.5 text-xs text-ink-muted">{{ variantLabel(v) }}</p>
-                            <p class="mt-2 text-sm font-bold text-primary tabular-nums">
+                            <p class="mt-2 text-sm font-bold text-brand-ink tabular-nums">
                                 {{ formatCurrency(v.selling_price) }}
                             </p>
                         </div>
@@ -201,7 +201,7 @@ function submit() {
 
                 <div class="flex items-center justify-between border-t border-hairline pt-4">
                     <span class="text-sm font-semibold text-ink-muted">Total Tagihan</span>
-                    <span class="text-xl font-bold text-primary tabular-nums">{{ formatCurrency(cartTotal) }}</span>
+                    <span class="text-xl font-bold text-brand-ink tabular-nums">{{ formatCurrency(cartTotal) }}</span>
                 </div>
 
                 <div class="flex gap-2">

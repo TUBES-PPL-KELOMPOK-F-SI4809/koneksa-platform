@@ -17,8 +17,8 @@ const props = defineProps({
 });
 
 const toneClasses = {
-    primary: 'bg-lightprimary text-primary',
-    secondary: 'bg-lightsecondary text-secondary',
+    primary: 'bg-lightprimary text-brand-ink',
+    secondary: 'bg-lightsecondary text-secondary-ink',
     success: 'bg-lightsuccess text-success-emphasis',
     warning: 'bg-lightwarning text-warning-emphasis',
     danger: 'bg-lighterror text-error-emphasis',

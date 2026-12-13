@@ -307,7 +307,7 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
                             <button
                                 v-if="hasActiveFilters"
                                 type="button"
-                                class="rounded-full px-3 py-2 text-xs font-semibold text-primary hover:bg-lightprimary"
+                                class="rounded-full px-3 py-2 text-xs font-semibold text-brand-ink hover:bg-lightprimary"
                                 @click="resetFilters"
                             >
                                 Reset
@@ -376,7 +376,7 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
                                     <div class="flex flex-wrap items-center gap-2">
                                         <Link
                                             :href="route('pemda.programs.applicants.index', program.id)"
-                                            class="inline-flex h-9 items-center rounded-full border border-primary/30 bg-lightprimary px-3.5 text-xs font-semibold text-primary transition hover:opacity-90"
+                                            class="inline-flex h-9 items-center rounded-full border border-primary/30 bg-lightprimary px-3.5 text-xs font-semibold text-brand-ink transition hover:opacity-90"
                                         >
                                             Peserta &amp; Seleksi ({{ program.applications_count }})
                                         </Link>
@@ -483,7 +483,7 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
                         <Link
                             v-if="programs.prev_page_url"
                             :href="programs.prev_page_url"
-                            class="rounded-full px-3 py-2 font-semibold text-primary hover:bg-lightprimary"
+                            class="rounded-full px-3 py-2 font-semibold text-brand-ink hover:bg-lightprimary"
                         >
                             ← Sebelumnya
                         </Link>
@@ -494,7 +494,7 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
                         <Link
                             v-if="programs.next_page_url"
                             :href="programs.next_page_url"
-                            class="rounded-full px-3 py-2 font-semibold text-primary hover:bg-lightprimary"
+                            class="rounded-full px-3 py-2 font-semibold text-brand-ink hover:bg-lightprimary"
                         >
                             Berikutnya →
                         </Link>

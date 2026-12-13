@@ -12,7 +12,9 @@ const props = defineProps({
 const titles = {
     403: 'Akses ditolak',
     404: 'Halaman tidak ditemukan',
+    405: 'Aksi tidak diizinkan',
     419: 'Sesi berakhir',
+    429: 'Terlalu banyak permintaan',
     500: 'Terjadi kesalahan',
     503: 'Sedang pemeliharaan',
 };
@@ -20,7 +22,9 @@ const titles = {
 const defaults = {
     403: 'Role Anda tidak memiliki izin untuk mengakses halaman ini.',
     404: 'Halaman yang Anda cari tidak ada atau sudah dipindahkan.',
+    405: 'Halaman ini tidak dapat dibuka dengan cara tersebut. Kembali lalu gunakan tombol di aplikasi.',
     419: 'Sesi Anda sudah berakhir. Muat ulang halaman lalu coba lagi.',
+    429: 'Anda terlalu sering mencoba. Tunggu sebentar lalu coba lagi.',
     500: 'Terjadi gangguan di sisi kami. Silakan coba lagi beberapa saat lagi.',
     503: 'Layanan sedang dipelihara. Silakan kembali beberapa saat lagi.',
 };
@@ -49,7 +53,7 @@ const goBack = () => (window.history.length > 1 ? window.history.back() : (windo
 
         <main class="flex flex-1 items-center justify-center px-4 pb-16">
             <div class="w-full max-w-md rounded-2xl border border-hairline bg-card p-8 text-center shadow-card">
-                <p class="font-mono text-5xl font-bold text-primary tabular-nums">{{ status }}</p>
+                <p class="font-mono text-5xl font-bold text-brand-ink tabular-nums">{{ status }}</p>
                 <h1 class="mt-3 text-xl font-bold text-ink">{{ title }}</h1>
                 <p class="mt-2 text-sm text-ink-muted">{{ description }}</p>
 

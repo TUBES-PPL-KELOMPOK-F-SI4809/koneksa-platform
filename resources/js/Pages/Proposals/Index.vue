@@ -248,13 +248,13 @@ function submitCreateProposal() {
                             class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition"
                             :class="
                                 activeTab === 'incoming'
-                                    ? 'bg-card text-primary shadow-xs'
+                                    ? 'bg-card text-brand-ink shadow-xs'
                                     : 'text-ink-muted hover:text-ink'
                             "
                             @click="activeTab = 'incoming'"
                         >
                             <span>Proposal Masuk</span>
-                            <span class="rounded-full bg-lightprimary px-2 py-0.5 text-[11px] font-bold text-primary">
+                            <span class="rounded-full bg-lightprimary px-2 py-0.5 text-[11px] font-bold text-brand-ink">
                                 {{ incoming.length }}
                             </span>
                         </button>
@@ -263,13 +263,13 @@ function submitCreateProposal() {
                             class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition"
                             :class="
                                 activeTab === 'outgoing'
-                                    ? 'bg-card text-primary shadow-xs'
+                                    ? 'bg-card text-brand-ink shadow-xs'
                                     : 'text-ink-muted hover:text-ink'
                             "
                             @click="activeTab = 'outgoing'"
                         >
                             <span>Proposal Terkirim</span>
-                            <span class="rounded-full bg-lightsecondary px-2 py-0.5 text-[11px] font-bold text-secondary">
+                            <span class="rounded-full bg-lightsecondary px-2 py-0.5 text-[11px] font-bold text-secondary-ink">
                                 {{ outgoing.length }}
                             </span>
                         </button>
@@ -309,12 +309,12 @@ function submitCreateProposal() {
                                     <StatusBadge :tone="item.status_tone" dot size="sm">
                                         {{ item.status_label }}
                                     </StatusBadge>
-                                    <span class="rounded-full bg-lightprimary px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                                    <span class="rounded-full bg-lightprimary px-2.5 py-0.5 text-[11px] font-semibold text-brand-ink">
                                         {{ item.cooperation_type?.name || 'Kolaborasi Bisnis' }}
                                     </span>
                                     <span
                                         v-if="item.digital_offering"
-                                        class="rounded-full bg-lightsecondary px-2.5 py-0.5 text-[11px] font-semibold text-secondary"
+                                        class="rounded-full bg-lightsecondary px-2.5 py-0.5 text-[11px] font-semibold text-secondary-ink"
                                     >
                                         Solusi: {{ item.digital_offering.title }}
                                     </span>
@@ -324,7 +324,7 @@ function submitCreateProposal() {
                                     <span class="font-semibold text-ink">
                                         {{ activeTab === 'incoming' ? 'Dari:' : 'Tujuan:' }}
                                     </span>
-                                    <span class="font-semibold text-primary">
+                                    <span class="font-semibold text-brand-ink">
                                         {{ user_role === 'umkm' ? (item.partner?.organization_name || 'Mitra Industri') : (item.business?.name || 'UMKM Daerah') }}
                                     </span>
                                     <span>·</span>
@@ -357,7 +357,7 @@ function submitCreateProposal() {
                                     <Link
                                         v-else
                                         :href="route('collaborations.create', { proposal_id: item.id })"
-                                        class="inline-flex h-9 items-center rounded-full bg-success px-3.5 text-xs font-semibold text-white transition hover:opacity-90"
+                                        class="inline-flex h-9 items-center rounded-full bg-success px-3.5 text-xs font-semibold text-pop-ink transition hover:opacity-90"
                                     >
                                         Catat Kesepakatan
                                     </Link>
@@ -565,7 +565,7 @@ function submitCreateProposal() {
             <div class="space-y-4 p-6">
                 <div class="flex items-start justify-between gap-3 border-b border-hairline pb-3">
                     <div>
-                        <span class="rounded-full bg-lightprimary px-2.5 py-0.5 text-xs font-semibold text-primary">
+                        <span class="rounded-full bg-lightprimary px-2.5 py-0.5 text-xs font-semibold text-brand-ink">
                             Pengajuan Kolaborasi
                         </span>
                         <h3 class="mt-2 text-base font-bold text-ink">Buat Proposal Kolaborasi Baru</h3>

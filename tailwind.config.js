@@ -55,6 +55,7 @@ export default {
             },
             colors: {
                 'brand-ink': token('--brand-ink'),
+                'secondary-ink': token('--secondary-ink'),
                 'pop-yellow': token('--pop-yellow'),
                 'pop-lilac': token('--pop-lilac'),
                 'pop-lime': token('--pop-lime'),

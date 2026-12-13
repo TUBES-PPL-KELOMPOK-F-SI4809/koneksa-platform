@@ -126,7 +126,7 @@ const stats = computed(() => ({
                         <span class="text-ink-muted">Periode: {{ c.period_start }} s/d {{ c.period_end }}</span>
                         <Link
                             :href="route('collaborations.show', c.id)"
-                            class="font-semibold text-primary transition hover:text-primary-emphasis"
+                            class="font-semibold text-brand-ink transition hover:text-primary-emphasis"
                         >
                             Detail Kesepakatan →
                         </Link>

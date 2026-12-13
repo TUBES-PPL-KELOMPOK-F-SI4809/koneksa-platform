@@ -166,7 +166,7 @@ function confirmDelete() {
                                 v-model="form.cooperation_type_ids"
                                 type="checkbox"
                                 :value="Number(ctype.id)"
-                                class="size-4 rounded border-input text-primary"
+                                class="size-4 rounded border-input text-brand-ink"
                             />
                             <span>{{ ctype.name }}</span>
                         </label>

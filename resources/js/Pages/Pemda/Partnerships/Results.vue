@@ -205,7 +205,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                         />
                         <button
                             type="submit"
-                            class="absolute right-1.5 top-1 inline-flex h-8 items-center rounded-full bg-primary px-3.5 text-xs font-semibold text-white transition hover:bg-primary-emphasis"
+                            class="absolute right-1.5 top-1 inline-flex h-8 items-center rounded-full bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary-emphasis"
                         >
                             Cari
                         </button>
@@ -318,7 +318,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                     <StatusBadge v-else tone="neutral" size="sm">Hasil Belum Dicatat</StatusBadge>
                                     <span
                                         v-if="item.cooperation_type"
-                                        class="rounded-full bg-lightprimary px-2.5 py-0.5 text-[11px] font-semibold text-primary"
+                                        class="rounded-full bg-lightprimary px-2.5 py-0.5 text-[11px] font-semibold text-brand-ink"
                                     >
                                         {{ item.cooperation_type.name }}
                                     </span>
@@ -349,7 +349,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                 </SecondaryButton>
                                 <Link
                                     :href="route('partnerships.result.show', item.id)"
-                                    class="inline-flex h-9 items-center rounded-full border border-primary/30 bg-lightprimary px-3.5 text-xs font-semibold text-primary transition hover:opacity-90"
+                                    class="inline-flex h-9 items-center rounded-full border border-primary/30 bg-lightprimary px-3.5 text-xs font-semibold text-brand-ink transition hover:opacity-90"
                                 >
                                     Detail Hasil
                                 </Link>
@@ -390,7 +390,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                 </span>
                                 <span v-else>Belum ada laporan hasil kolaborasi yang dicatat.</span>
 
-                                <Link :href="route('partnerships.updates.index', item.id)" class="font-semibold text-primary hover:underline">
+                                <Link :href="route('partnerships.updates.index', item.id)" class="font-semibold text-brand-ink hover:underline">
                                     Lihat Linimasa Progres ({{ item.updates_count }}) →
                                 </Link>
                             </div>
@@ -413,7 +413,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleShortcut));
                                     class="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full border px-3 font-medium transition"
                                     :class="
                                         link.active
-                                            ? 'border-primary bg-primary text-white'
+                                            ? 'border-primary bg-primary text-primary-foreground'
                                             : 'border-hairline bg-card text-ink-muted hover:bg-muted'
                                     "
                                 >

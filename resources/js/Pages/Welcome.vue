@@ -22,7 +22,7 @@ defineProps({
 
 <template>
     <div data-landing class="public-surface min-h-dvh bg-canvas text-ink antialiased">
-        <Head title="KONEKSA — Kemitraan UMKM yang tercatat sampai hasilnya" />
+        <Head title="Kemitraan UMKM yang tercatat sampai hasilnya" />
         <EvaluatorHeaderBar />
         <LandingNavbar :can-login="canLogin" :can-register="canRegister" />
         <main>

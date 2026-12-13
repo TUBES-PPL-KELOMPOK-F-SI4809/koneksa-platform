@@ -34,7 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Halaman error bermerek (Inertia). 500/503 tetap memakai halaman debug saat lokal/testing.
         $exceptions->respond(function ($response, Throwable $e, Request $request) {
             $status = $response->getStatusCode();
-            $branded = in_array($status, [403, 404, 419], true)
+            $branded = in_array($status, [403, 404, 405, 419, 429], true)
                 || (in_array($status, [500, 503], true) && ! app()->environment(['local', 'testing']));
 
             if (! $branded || $request->expectsJson() || $request->is('api/*')) {

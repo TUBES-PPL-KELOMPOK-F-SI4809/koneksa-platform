@@ -120,7 +120,7 @@ function submitInterest() {
                 >
                     <div>
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="rounded-full bg-lightprimary px-2.5 py-0.5 text-xs font-semibold text-primary">
+                            <span class="rounded-full bg-lightprimary px-2.5 py-0.5 text-xs font-semibold text-brand-ink">
                                 {{ item.partner?.organization_name || 'Mitra Industri' }}
                             </span>
                             <StatusBadge tone="info" size="sm">{{ item.partner?.industry || 'Industri' }}</StatusBadge>

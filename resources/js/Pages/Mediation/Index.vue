@@ -196,7 +196,7 @@ watch(
                             <button
                                 v-if="statusFilter !== 'all'"
                                 type="button"
-                                class="rounded-full px-3 py-2 text-xs font-semibold text-primary hover:bg-lightprimary"
+                                class="rounded-full px-3 py-2 text-xs font-semibold text-brand-ink hover:bg-lightprimary"
                                 @click="resetFilter"
                             >
                                 Reset

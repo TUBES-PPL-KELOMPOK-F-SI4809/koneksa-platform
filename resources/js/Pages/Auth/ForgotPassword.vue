@@ -45,7 +45,7 @@ function submit() {
         </form>
 
         <p class="mt-6 text-center text-sm text-ink-muted">
-            <Link :href="route('login')" class="font-semibold text-primary hover:underline">
+            <Link :href="route('login')" class="font-semibold text-brand-ink hover:underline">
                 ← Kembali ke halaman masuk
             </Link>
         </p>

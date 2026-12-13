@@ -66,7 +66,7 @@ const quickActions = computed(() => {
                 </div>
                 <Link
                     :href="route('program-invitations.index')"
-                    class="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-primary px-5 text-xs font-semibold text-white shadow-sm hover:bg-primary-emphasis"
+                    class="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground shadow-sm hover:bg-primary-emphasis"
                 >
                     Lihat Undangan VIP →
                 </Link>

@@ -32,7 +32,7 @@ const formatDate = (value) =>
         <template #header-actions>
             <Link
                 :href="route('umkm.sales.create')"
-                class="inline-flex h-10 items-center rounded-full bg-primary px-4 text-xs font-semibold text-white hover:bg-primary-emphasis"
+                class="inline-flex h-10 items-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-emphasis"
             >
                 + Catat Penjualan
             </Link>
@@ -54,7 +54,7 @@ const formatDate = (value) =>
                     <li v-for="sale in sales.data" :key="sale.id" class="py-4">
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <div class="min-w-0 flex-1">
-                                <Link :href="route('umkm.sales.show', sale.id)" class="font-semibold text-ink hover:text-primary">
+                                <Link :href="route('umkm.sales.show', sale.id)" class="font-semibold text-ink hover:text-brand-ink">
                                     {{ sale.invoice_number }}
                                 </Link>
                                 <p class="text-xs text-ink-muted">{{ formatDate(sale.sold_at) }}</p>
@@ -66,14 +66,14 @@ const formatDate = (value) =>
                             <div class="flex gap-2">
                                 <button
                                     type="button"
-                                    class="rounded-full border border-hairline px-3 py-1 text-xs font-semibold text-ink-muted hover:border-primary hover:text-primary"
+                                    class="rounded-full border border-hairline px-3 py-1 text-xs font-semibold text-ink-muted hover:border-primary hover:text-brand-ink"
                                     @click="expandedId = expandedId === sale.id ? null : sale.id"
                                 >
                                     {{ expandedId === sale.id ? 'Tutup ▴' : 'Rincian ▾' }}
                                 </button>
                                 <Link
                                     :href="route('umkm.sales.show', sale.id)"
-                                    class="rounded-full bg-lightprimary px-3 py-1 text-xs font-semibold text-primary"
+                                    class="rounded-full bg-lightprimary px-3 py-1 text-xs font-semibold text-brand-ink"
                                 >
                                     Detail →
                                 </Link>
@@ -97,7 +97,7 @@ const formatDate = (value) =>
                 description="Mulai catat transaksi penjualan pertama Anda melalui halaman Kasir."
             >
                 <template #action>
-                    <Link :href="route('umkm.sales.create')" class="inline-flex h-10 items-center rounded-full bg-primary px-5 text-xs font-semibold text-white">
+                    <Link :href="route('umkm.sales.create')" class="inline-flex h-10 items-center rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground">
                         + Catat Penjualan
                     </Link>
                 </template>

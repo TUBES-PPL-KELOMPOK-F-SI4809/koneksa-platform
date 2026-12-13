@@ -14,7 +14,7 @@ defineProps({
 <template>
     <span class="inline-flex items-center gap-2.5 select-none">
         <span
-            class="flex shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-[0_8px_16px_-8px_var(--primary)]"
+            class="flex shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-[0_8px_16px_-8px_var(--primary)]"
             :class="size === 'lg' ? 'size-10' : size === 'sm' ? 'size-8' : 'size-9'"
             aria-hidden="true"
         >

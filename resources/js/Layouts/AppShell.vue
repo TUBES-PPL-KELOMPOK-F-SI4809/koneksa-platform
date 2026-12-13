@@ -40,6 +40,7 @@ const props = defineProps({
 });
 
 const page = usePage();
+const evaluatorEnabled = computed(() => Boolean(page.props.evaluator?.enabled));
 const collapsed = ref(false);
 const mobileOpen = ref(false);
 const showGuide = ref(false);
@@ -104,8 +105,11 @@ function itemHref(item) {
         <div class="mx-auto flex min-h-dvh max-w-[1600px] gap-4 px-3 py-3 sm:px-4">
             <!-- Desktop Sidebar -->
             <aside
-                class="sticky top-4 hidden h-[calc(100dvh-2rem)] shrink-0 flex-col rounded-xl border border-hairline bg-card shadow-card transition-all duration-200 lg:flex"
-                :class="collapsed ? 'w-[76px]' : 'w-[256px]'"
+                class="sticky hidden shrink-0 flex-col rounded-xl border border-hairline bg-card shadow-card transition-all duration-200 lg:flex"
+                :class="[
+                    collapsed ? 'w-[76px]' : 'w-[256px]',
+                    evaluatorEnabled ? 'top-14 h-[calc(100dvh-4.25rem)]' : 'top-4 h-[calc(100dvh-2rem)]',
+                ]"
             >
                 <div class="flex h-16 items-center justify-between border-b border-hairline px-4">
                     <Link :href="route('dashboard')" class="min-w-0">
@@ -113,7 +117,7 @@ function itemHref(item) {
                     </Link>
                     <button
                         type="button"
-                        class="inline-flex size-8 items-center justify-center rounded-full text-ink-muted transition hover:bg-lightprimary hover:text-primary"
+                        class="inline-flex size-8 items-center justify-center rounded-full text-ink-muted transition hover:bg-lightprimary hover:text-brand-ink"
                         :aria-label="collapsed ? 'Lebarkan menu' : 'Kecilkan menu'"
                         @click="collapsed = !collapsed"
                     >
@@ -133,7 +137,7 @@ function itemHref(item) {
                     </button>
                 </div>
 
-                <nav class="flex-1 space-y-5 overflow-y-auto px-3 py-4 scrollbar-none" aria-label="Navigasi utama">
+                <nav class="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4 scrollbar-none" aria-label="Navigasi utama">
                     <div v-for="group in groups" :key="group.title">
                         <p
                             v-if="!collapsed"
@@ -148,7 +152,7 @@ function itemHref(item) {
                                     class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition"
                                     :class="[
                                         isActive(item)
-                                            ? 'bg-lightprimary font-semibold text-primary'
+                                            ? 'bg-lightprimary font-semibold text-brand-ink'
                                             : 'text-ink-muted hover:bg-muted hover:text-ink',
                                         collapsed ? 'justify-center px-0' : '',
                                     ]"
@@ -169,7 +173,7 @@ function itemHref(item) {
                                     <span v-if="!collapsed" class="min-w-0 flex-1 truncate">{{ item.label }}</span>
                                     <span
                                         v-if="!collapsed && item.badge"
-                                        class="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums"
+                                        class="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground tabular-nums"
                                     >
                                         {{ item.badge }}
                                     </span>
@@ -222,7 +226,7 @@ function itemHref(item) {
                                     <h1 v-if="title" class="truncate text-base font-bold text-ink sm:text-lg">
                                         {{ title }}
                                     </h1>
-                                    <span class="hidden rounded-full bg-lightprimary px-2.5 py-0.5 text-[11px] font-semibold text-primary sm:inline-flex">
+                                    <span class="hidden shrink-0 whitespace-nowrap rounded-full bg-lightprimary px-2.5 py-0.5 text-[11px] font-semibold text-brand-ink sm:inline-flex">
                                         {{ roleLabel }}
                                     </span>
                                 </div>
@@ -239,7 +243,7 @@ function itemHref(item) {
                         <button
                             v-if="guideSteps.length"
                             type="button"
-                            class="hidden items-center gap-1.5 rounded-full border border-hairline bg-canvas px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:border-primary hover:text-primary sm:inline-flex"
+                            class="hidden items-center gap-1.5 rounded-full border border-hairline bg-canvas px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:border-primary hover:text-brand-ink sm:inline-flex"
                             @click="showGuide = true"
                         >
                             Panduan
@@ -253,7 +257,7 @@ function itemHref(item) {
                                     type="button"
                                     class="inline-flex items-center gap-2 rounded-full border border-hairline bg-canvas py-1 pr-3 pl-1 text-sm font-medium text-ink transition hover:border-primary"
                                 >
-                                    <span class="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
+                                    <span class="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                                         {{ initials }}
                                     </span>
                                     <span class="hidden max-w-[140px] truncate sm:inline">{{ user.name }}</span>
@@ -328,11 +332,11 @@ function itemHref(item) {
                                 <Link
                                     :href="itemHref(item)"
                                     class="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium"
-                                    :class="isActive(item) ? 'bg-lightprimary font-semibold text-primary' : 'text-ink-muted hover:bg-muted'"
+                                    :class="isActive(item) ? 'bg-lightprimary font-semibold text-brand-ink' : 'text-ink-muted hover:bg-muted'"
                                     @click="mobileOpen = false"
                                 >
                                     <span>{{ item.label }}</span>
-                                    <span v-if="item.badge" class="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white">
+                                    <span v-if="item.badge" class="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
                                         {{ item.badge }}
                                     </span>
                                 </Link>
@@ -355,7 +359,7 @@ function itemHref(item) {
                 :key="item.label"
                 :href="itemHref(item)"
                 class="flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium"
-                :class="isActive(item) ? 'text-primary' : 'text-ink-muted'"
+                :class="isActive(item) ? 'text-brand-ink' : 'text-ink-muted'"
             >
                 <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path :d="item.icon" />
