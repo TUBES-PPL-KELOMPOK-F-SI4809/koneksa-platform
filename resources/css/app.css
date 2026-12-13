@@ -16,7 +16,7 @@
 
     --primary: #00a1ff;
     --primary-emphasis: #0088db;
-    --primary-foreground: #031a2b;
+    --primary-foreground: #ffffff;
     --lightprimary: #e5f5ff;
 
     --secondary: #8965e5;
@@ -58,7 +58,7 @@
     --sidebar: #ffffff;
     --sidebar-foreground: #2a3547;
     --sidebar-primary: #00a1ff;
-    --sidebar-primary-foreground: #031a2b;
+    --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: #e5f5ff;
     --sidebar-accent-foreground: #006aab;
     --sidebar-border: #e0e6eb;

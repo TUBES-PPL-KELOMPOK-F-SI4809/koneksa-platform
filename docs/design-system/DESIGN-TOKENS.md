@@ -22,7 +22,7 @@ Prinsip: komponen memakai **kelas Tailwind berbasis token** (`bg-card`, `text-in
 ### 1.2 Merek
 | Peran | Terang | Gelap | Kelas |
 | :--- | :--- | :--- | :--- |
-| Primary (fill) | `#00a1ff` (emphasis `#0088db`, light `#e5f5ff`) | `#1aabff` | `bg-primary`, `bg-lightprimary`, `primary-600` = emphasis. Teks di atas fill memakai `text-primary-foreground` (`#031a2b`), bukan putih |
+| Primary (fill) | `#00a1ff` (emphasis `#0088db`, light `#e5f5ff`) | `#1aabff` | `bg-primary`, `bg-lightprimary`, `primary-600` = emphasis. Teks di atas fill memakai `text-primary-foreground` (putih, sesuai keputusan produk) |
 | Secondary (fill) | `#8965e5` (light `#f1ebff`) | `#9d7ff0` | `bg-secondary`, `bg-lightsecondary` |
 | Secondary (teks) | `#6a43d0` (`--secondary-ink`) | `#b8a3f7` | `text-secondary-ink` |
 | Teks merek / tautan | `#006aab` (`--brand-ink`) | `#7ccfff` | `text-brand-ink` (jangan `text-primary`: kontras hanya ±2.5:1) |
@@ -46,5 +46,5 @@ Fill: Success `#00ceb6`, Warning `#ffb900`, Error `#ff6692`, Info `#46caeb` (tek
 * Gunakan hanya skala ukuran Tailwind v3 (`size-4`, `size-5`, `size-6`); `size-4.5` **tidak ada** dan membuat ikon SVG tampil raksasa.
 
 ## 4. Aturan kontras (WCAG AA 4.5:1)
-* Teks berwarna memakai `text-brand-ink`, `text-secondary-ink`, dan `*-emphasis`; jangan memakai `text-primary`, `text-secondary`, atau `text-white` pada fill `bg-primary`/`bg-success`/`bg-error` (gunakan `text-primary-foreground` / `text-pop-ink`).
+* Teks berwarna memakai `text-brand-ink`, `text-secondary-ink`, dan `*-emphasis`; jangan memakai `text-primary` atau `text-secondary` sebagai teks; pada fill `bg-primary` pakai `text-primary-foreground` (putih), pada `bg-success`/`bg-error` pakai `text-pop-ink`.
 * Aset build dipakai halaman, jadi jalankan `npm run build` sebelum memeriksa visual.
