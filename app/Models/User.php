@@ -10,8 +10,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable([
     'name',
@@ -140,6 +142,29 @@ class User extends Authenticatable
     public function isEnabled(): bool
     {
         return $this->account_status === self::STATUS_ENABLED;
+    }
+
+    /**
+     * Jadikan sesi ini satu-satunya sesi aktif akun; sesi lain dicabut (ERD 1.1, FR-01.2).
+     */
+    public function claimSession(string $sessionId): void
+    {
+        $this->sessionsQuery()->where('id', '!=', $sessionId)->delete();
+        $this->forceFill(['current_session_id' => $sessionId])->saveQuietly();
+    }
+
+    /**
+     * Cabut seluruh sesi akun saat dinonaktifkan, dihapus, atau password di-reset (ERD 1.1).
+     */
+    public function revokeSessions(): void
+    {
+        $this->sessionsQuery()->delete();
+        $this->forceFill(['current_session_id' => null])->saveQuietly();
+    }
+
+    private function sessionsQuery(): QueryBuilder
+    {
+        return DB::table(config('session.table', 'sessions'))->where('user_id', $this->getKey());
     }
 
     public function isDisabled(): bool

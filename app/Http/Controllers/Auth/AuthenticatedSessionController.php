@@ -37,6 +37,8 @@ class AuthenticatedSessionController extends Controller
 
         $user = $request->user();
         if ($user) {
+            $user->claimSession($request->session()->getId());
+
             app(AuditLogService::class)->log(
                 AuditLog::MODULE_AUTH,
                 'auth.login',

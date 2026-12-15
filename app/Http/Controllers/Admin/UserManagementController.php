@@ -124,6 +124,10 @@ class UserManagementController extends Controller
             'account_status' => $newStatus,
         ]);
 
+        if ($newStatus === User::STATUS_DISABLED) {
+            $user->revokeSessions();
+        }
+
         $this->auditLogService->log(
             AuditLog::MODULE_SUPERADMIN,
             'user.status_toggled',
@@ -165,6 +169,7 @@ class UserManagementController extends Controller
             ]
         );
 
+        $user->revokeSessions();
         $user->delete();
 
         if ($request->wantsJson()) {

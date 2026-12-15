@@ -46,12 +46,18 @@ class CheckRole
             ]);
         }
 
-        // 3. Jika tidak ada spesifikasi role, loloskan pengguna aktif
+        // 3. Akun yang wajib mengganti password (mis. petugas Pemda baru) belum boleh
+        //    mengakses fitur operasional sampai password diganti (ERD 1.1, FR-03.2).
+        if ($user->must_change_password) {
+            abort(Response::HTTP_FORBIDDEN, 'Ganti password Anda terlebih dahulu melalui halaman Profil sebelum mengakses fitur ini.');
+        }
+
+        // 4. Jika tidak ada spesifikasi role, loloskan pengguna aktif
         if (empty($roles)) {
             return $next($request);
         }
 
-        // 4. Normalisasi variadic roles (mendukung koma, pipe, atau multi-arg)
+        // 5. Normalisasi variadic roles (mendukung koma, pipe, atau multi-arg)
         $allowedRoles = [];
         foreach ($roles as $roleParam) {
             foreach (explode('|', $roleParam) as $subRole) {
@@ -64,7 +70,7 @@ class CheckRole
             }
         }
 
-        // 5. Periksa otorisasi role
+        // 6. Periksa otorisasi role
         if (! in_array($user->role, $allowedRoles, true)) {
             abort(Response::HTTP_FORBIDDEN, 'Akses ditolak: role Anda tidak memiliki izin untuk mengakses halaman ini.');
         }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Sale;
 
 use App\Http\Controllers\Controller;
 use App\Models\Sale;
+use App\Support\SafeCsv;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -119,7 +120,7 @@ class SalesReportController extends Controller
                 $soldAtFormatted = Carbon::parse($sale->sold_at)->timezone('Asia/Jakarta')->format('Y-m-d H:i:s');
 
                 if ($sale->items->isEmpty()) {
-                    fputcsv($handle, [
+                    fputcsv($handle, SafeCsv::row([
                         $sale->invoice_number,
                         $soldAtFormatted,
                         '-',
@@ -130,14 +131,14 @@ class SalesReportController extends Controller
                         '0.00',
                         $sale->total_amount,
                         $sale->notes ?? '',
-                    ]);
+                    ]));
 
                     continue;
                 }
 
                 foreach ($sale->items as $index => $item) {
                     $subtotal = number_format((float) $item->unit_price * $item->quantity, 2, '.', '');
-                    fputcsv($handle, [
+                    fputcsv($handle, SafeCsv::row([
                         $sale->invoice_number,
                         $soldAtFormatted,
                         $item->product_name_snapshot,
@@ -148,7 +149,7 @@ class SalesReportController extends Controller
                         $subtotal,
                         $index === 0 ? $sale->total_amount : '',
                         $index === 0 ? ($sale->notes ?? '') : '',
-                    ]);
+                    ]));
                 }
             }
 

@@ -289,4 +289,34 @@ class MediationTest extends TestCase
             'handled_by' => null,
         ]);
     }
+
+    public function test_mediation_is_only_allowed_while_partnership_is_accepted_or_ongoing_br14(): void
+    {
+        [$umkm, , $proposal] = $this->createProposal();
+
+        foreach ([
+            CollaborationProposal::STATUS_PENDING,
+            CollaborationProposal::STATUS_REJECTED,
+            CollaborationProposal::STATUS_COMPLETED,
+            CollaborationProposal::STATUS_TERMINATED,
+        ] as $status) {
+            $proposal->update(['status' => $status]);
+
+            $this->actingAs($umkm)
+                ->postJson(route('proposals.mediation.store', $proposal), [
+                    'issue_description' => 'Kendala di luar masa kemitraan.',
+                ])
+                ->assertForbidden();
+        }
+
+        $this->assertDatabaseCount('mediation_requests', 0);
+
+        $proposal->update(['status' => CollaborationProposal::STATUS_ONGOING]);
+
+        $this->actingAs($umkm)
+            ->postJson(route('proposals.mediation.store', $proposal), [
+                'issue_description' => 'Pengiriman barang terlambat.',
+            ])
+            ->assertCreated();
+    }
 }

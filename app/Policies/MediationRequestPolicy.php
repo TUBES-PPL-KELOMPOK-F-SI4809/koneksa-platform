@@ -9,7 +9,8 @@ use App\Models\User;
 class MediationRequestPolicy
 {
     /**
-     * UMKM dan Mitra aktif yang terlibat dalam proposal dapat mengajukan mediasi.
+     * UMKM dan Mitra aktif yang terlibat dalam kemitraan berjalan (proposal diterima
+     * atau sedang berjalan) dapat mengajukan mediasi (BR-14, BR-06).
      */
     public function create(User $user, CollaborationProposal $proposal): bool
     {
@@ -17,7 +18,8 @@ class MediationRequestPolicy
             && $user->isEnabled()
             && ! $user->trashed()
             && ! $user->must_change_password
-            && $proposal->isParticipant($user);
+            && $proposal->isParticipant($user)
+            && $proposal->isPartnershipManageable();
     }
 
     /**

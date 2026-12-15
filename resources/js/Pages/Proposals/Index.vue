@@ -506,7 +506,14 @@ function submitCreateProposal() {
                         </p>
                     </div>
 
-                    <form class="space-y-3" @submit.prevent="submitMediation">
+                    <p
+                        v-if="!['accepted', 'ongoing'].includes(reviewingProposal.status)"
+                        class="rounded-xl border border-hairline bg-canvas p-3 text-xs text-ink-muted"
+                    >
+                        Mediasi dapat diajukan setelah proposal diterima dan selama kemitraan berjalan.
+                    </p>
+
+                    <form v-else class="space-y-3" @submit.prevent="submitMediation">
                         <div>
                             <InputLabel for="mediation-issue" value="Deskripsi Kendala" />
                             <textarea
