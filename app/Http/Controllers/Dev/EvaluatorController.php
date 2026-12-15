@@ -65,6 +65,7 @@ class EvaluatorController extends Controller
         Auth::guard('web')->login($targetUser);
         if ($request->hasSession()) {
             $request->session()->regenerate();
+            $targetUser->claimSession($request->session()->getId());
         }
 
         return redirect()->route('dashboard');
