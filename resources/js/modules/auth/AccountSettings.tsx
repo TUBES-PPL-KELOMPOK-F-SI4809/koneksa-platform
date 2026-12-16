@@ -1,28 +1,18 @@
 import { useState } from "react";
 import { router } from "@inertiajs/react";
-import { KeyRound, LogOut, Monitor, Save, Smartphone } from "lucide-react";
+import { KeyRound, Save } from "lucide-react";
 import { toast } from "sonner";
 import { Field } from "@/components/koneksa/Field";
 import { PageHeader } from "@/components/koneksa/PageHeader";
+import { ActiveSessionsCard, type SessionRow } from "./components/ActiveSessionsCard";
 import { PasswordInput } from "./components/PasswordInput";
 import { StatusBadge } from "@/components/koneksa/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth/client";
-import { formatDateTime } from "@/lib/format";
 import { useMe } from "@/lib/me";
 import { usePageProps } from "@/lib/types";
-
-type SessionRow = {
-  id: string;
-  token: string;
-  current: boolean;
-  userAgent?: string | null;
-  ipAddress?: string | null;
-  createdAt: string;
-  updatedAt: string;
-};
 
 /** FR-01.2, FR-02.1, FR-02.2: profil akun, ganti password, dan sesi multi-perangkat. */
 export function AccountSettings({ dashboardHref }: { dashboardHref: string }) {
@@ -167,83 +157,12 @@ export function AccountSettings({ dashboardHref }: { dashboardHref: string }) {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <div>
-              <CardTitle>Sesi aktif</CardTitle>
-              <CardDescription>
-                Login di perangkat baru membuat sesi terpisah tanpa mengakhiri sesi lain.
-              </CardDescription>
-            </div>
-            {sessions && sessions.length > 1 ? (
-              <Button variant="soft-error" size="sm" onClick={revokeOthers}>
-                <LogOut /> Cabut sesi lain
-              </Button>
-            ) : null}
-          </CardHeader>
-          <CardContent>
-            <ul className="flex flex-col gap-3">
-              {(sessions ?? []).map((s) => {
-                const mobile = /mobile|android|iphone/i.test(s.userAgent ?? "");
-                const isCurrent = s.current;
-                return (
-                  <li
-                    key={s.id}
-                    className="flex items-center gap-3 rounded-xl border border-hairline p-3.5"
-                  >
-                    <span className="flex size-10 items-center justify-center rounded-full bg-lightprimary text-primary">
-                      {mobile ? (
-                        <Smartphone className="size-5" aria-hidden="true" />
-                      ) : (
-                        <Monitor className="size-5" aria-hidden="true" />
-                      )}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-ink">
-                        {summarizeAgent(s.userAgent)}
-                      </p>
-                      <p className="text-xs text-ink-muted">Masuk {formatDateTime(s.createdAt)}</p>
-                    </div>
-                    {isCurrent ? (
-                      <StatusBadge tone="success">Perangkat ini</StatusBadge>
-                    ) : (
-                      <Button variant="ghost" size="sm" onClick={() => revoke(s.token)}>
-                        Cabut
-                      </Button>
-                    )}
-                  </li>
-                );
-              })}
-              {sessions === null ? <li className="text-sm text-ink-muted">Memuat sesi…</li> : null}
-            </ul>
-          </CardContent>
-        </Card>
+        <ActiveSessionsCard
+          sessions={sessions}
+          onRevoke={revoke}
+          onRevokeOthers={revokeOthers}
+        />
       </div>
     </>
   );
-}
-
-function summarizeAgent(ua?: string | null) {
-  if (!ua) return "Perangkat tidak dikenal";
-  const browser = /Edg\//.test(ua)
-    ? "Edge"
-    : /Chrome\//.test(ua)
-      ? "Chrome"
-      : /Firefox\//.test(ua)
-        ? "Firefox"
-        : /Safari\//.test(ua)
-          ? "Safari"
-          : "Browser";
-  const os = /Windows/.test(ua)
-    ? "Windows"
-    : /Android/.test(ua)
-      ? "Android"
-      : /iPhone|iPad/.test(ua)
-        ? "iOS"
-        : /Mac OS/.test(ua)
-          ? "macOS"
-          : /Linux/.test(ua)
-            ? "Linux"
-            : "";
-  return `${browser}${os ? ` · ${os}` : ""}`;
 }
