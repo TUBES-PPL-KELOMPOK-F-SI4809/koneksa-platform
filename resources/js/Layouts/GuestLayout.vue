@@ -21,7 +21,7 @@ import ThemeToggle from '@/Components/ThemeToggle.vue';
                 <div class="relative z-10 max-w-md">
                     <h2 class="text-4xl leading-tight font-bold text-ink">
                         Dari pertemuan bisnis menjadi
-                        <span class="text-primary">kemitraan yang tercatat</span>.
+                        <span class="text-brand-ink">kemitraan yang tercatat</span>.
                     </h2>
                     <ul class="mt-8 flex flex-col gap-4">
                         <li
@@ -33,7 +33,7 @@ import ThemeToggle from '@/Components/ThemeToggle.vue';
                             :key="item"
                             class="flex items-center gap-3 text-sm font-medium text-ink-muted"
                         >
-                            <svg class="size-5 shrink-0 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <svg class="size-5 shrink-0 text-brand-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <circle cx="12" cy="12" r="10" />
                                 <path d="m9 12 2 2 4-4" />
                             </svg>
@@ -49,7 +49,7 @@ import ThemeToggle from '@/Components/ThemeToggle.vue';
                 <svg
                     aria-hidden="true"
                     viewBox="0 0 400 400"
-                    class="absolute -right-24 -bottom-24 size-[460px] text-primary opacity-15"
+                    class="absolute -right-24 -bottom-24 size-[460px] text-brand-ink opacity-15"
                 >
                     <circle cx="200" cy="200" r="190" fill="none" stroke="currentColor" stroke-width="2" />
                     <circle cx="200" cy="200" r="130" fill="none" stroke="currentColor" stroke-width="2" />

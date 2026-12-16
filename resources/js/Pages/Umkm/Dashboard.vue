@@ -49,13 +49,13 @@ const guideSteps = [
         <template #header-actions>
             <Link
                 :href="route('umkm.sales.create')"
-                class="inline-flex h-10 items-center rounded-full bg-primary px-4 text-xs font-semibold text-white shadow-[0_8px_16px_-8px_var(--primary)] hover:bg-primary-emphasis"
+                class="inline-flex h-10 items-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-[0_8px_16px_-8px_var(--primary)] hover:bg-primary-emphasis"
             >
                 + Catat Penjualan
             </Link>
             <Link
                 :href="route('umkm.inventory.index')"
-                class="hidden h-10 items-center rounded-full border border-hairline bg-card px-4 text-xs font-semibold text-ink hover:border-primary hover:text-primary sm:inline-flex"
+                class="hidden h-10 items-center rounded-full border border-hairline bg-card px-4 text-xs font-semibold text-ink hover:border-primary hover:text-brand-ink sm:inline-flex"
             >
                 Persediaan
             </Link>
@@ -78,7 +78,7 @@ const guideSteps = [
                 </div>
                 <Link
                     :href="route('program-invitations.index')"
-                    class="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-primary px-5 text-xs font-semibold text-white hover:bg-primary-emphasis"
+                    class="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground hover:bg-primary-emphasis"
                 >
                     Lihat Undangan VIP →
                 </Link>
@@ -97,7 +97,7 @@ const guideSteps = [
                 </div>
                 <Link
                     :href="route('business-profile.edit')"
-                    class="inline-flex h-10 shrink-0 items-center rounded-full bg-primary px-5 text-xs font-semibold text-white"
+                    class="inline-flex h-10 shrink-0 items-center rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground"
                 >
                     Lengkapi Profil Usaha →
                 </Link>
@@ -105,27 +105,27 @@ const guideSteps = [
 
             <!-- Hero + KPIs -->
             <div class="grid gap-6 xl:grid-cols-[1.2fr_2fr]">
-                <div class="relative flex flex-col justify-between overflow-hidden rounded-xl bg-primary p-6 text-white">
-                    <div aria-hidden="true" class="absolute -top-10 -right-10 size-40 rounded-full bg-white/10" />
+                <div class="relative flex flex-col justify-between overflow-hidden rounded-xl bg-primary-emphasis p-6 text-white">
+                    <div aria-hidden="true" class="absolute -top-10 -right-10 size-40 rounded-full bg-white/15" />
                     <div>
-                        <p class="text-xs font-semibold tracking-wider text-white/80 uppercase">Ringkasan Penjualan</p>
+                        <p class="text-xs font-semibold tracking-wider text-white/90 uppercase">Ringkasan Penjualan</p>
                         <p class="mt-2 text-3xl font-bold tracking-tight tabular-nums">
                             {{ formatCurrency(financials.totalRevenue) }}
                         </p>
-                        <p class="mt-1 text-sm text-white/85">
+                        <p class="mt-1 text-sm text-white/90">
                             Dari {{ formatNumber(financials.totalSalesCount) }} transaksi tercatat
                         </p>
                     </div>
                     <div class="mt-6 flex flex-wrap gap-2">
                         <Link
                             :href="route('umkm.sales.create')"
-                            class="inline-flex h-9 items-center rounded-full bg-white px-4 text-xs font-semibold text-primary hover:bg-white/90"
+                            class="inline-flex h-9 items-center rounded-full bg-white px-4 text-xs font-semibold text-brand-ink hover:bg-white/90"
                         >
                             Buka Kasir
                         </Link>
                         <Link
                             :href="route('umkm.sales.report')"
-                            class="inline-flex h-9 items-center rounded-full bg-white/15 px-4 text-xs font-semibold text-white hover:bg-white/25"
+                            class="inline-flex h-9 items-center rounded-full bg-white/20 px-4 text-xs font-semibold text-white hover:bg-white/30"
                         >
                             Laporan &amp; CSV
                         </Link>
@@ -165,7 +165,7 @@ const guideSteps = [
                                 <strong class="text-ink">{{ formatCurrency(selectedTrend.amount) }}</strong>
                             </p>
                         </div>
-                        <Link :href="route('umkm.sales.index')" class="text-xs font-semibold text-primary hover:underline">
+                        <Link :href="route('umkm.sales.index')" class="text-xs font-semibold text-brand-ink hover:underline">
                             Riwayat →
                         </Link>
                     </div>
@@ -199,7 +199,7 @@ const guideSteps = [
                             <h2 class="text-base font-semibold text-ink">Peringatan Stok</h2>
                             <p class="text-xs text-ink-muted">Varian dengan stok menipis atau habis</p>
                         </div>
-                        <Link :href="route('umkm.inventory.index')" class="text-xs font-semibold text-primary hover:underline">
+                        <Link :href="route('umkm.inventory.index')" class="text-xs font-semibold text-brand-ink hover:underline">
                             Restock →
                         </Link>
                     </div>

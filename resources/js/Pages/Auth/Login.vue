@@ -64,7 +64,7 @@ function submit() {
                     <Link
                         v-if="canResetPassword"
                         :href="route('password.request')"
-                        class="text-xs font-medium text-primary hover:underline"
+                        class="text-xs font-medium text-brand-ink hover:underline"
                     >
                         Lupa password?
                     </Link>
@@ -81,7 +81,7 @@ function submit() {
                     <button
                         type="button"
                         :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'"
-                        class="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-subtle hover:bg-lightprimary hover:text-primary"
+                        class="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-subtle hover:bg-lightprimary hover:text-brand-ink"
                         @click="showPassword = !showPassword"
                     >
                         {{ showPassword ? '🙈' : '👁' }}
@@ -102,7 +102,7 @@ function submit() {
 
         <p class="mt-6 text-center text-sm text-ink-muted">
             Belum punya akun?
-            <Link :href="route('register')" class="font-semibold text-primary hover:underline">
+            <Link :href="route('register')" class="font-semibold text-brand-ink hover:underline">
                 Daftar gratis
             </Link>
         </p>

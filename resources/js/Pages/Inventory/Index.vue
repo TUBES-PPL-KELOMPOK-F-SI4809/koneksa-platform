@@ -19,6 +19,7 @@ const props = defineProps({
 });
 
 const selected = ref(null);
+const showHistory = ref(false);
 const quantityInput = ref(null);
 const searchInput = ref(null);
 const search = ref('');
@@ -159,7 +160,7 @@ onUnmounted(() => document.removeEventListener('keydown', focusSearch));
                         class="flex flex-wrap items-center justify-between gap-3 py-3.5"
                     >
                         <div class="min-w-0 flex-1">
-                            <p class="font-semibold text-ink">{{ v.product?.name }}</p>
+                            <p class="line-clamp-2 break-words font-semibold text-ink">{{ v.product?.name }}</p>
                             <p class="text-xs text-ink-muted">
                                 {{ variantLabel(v) }}
                                 <span v-if="v.sku" class="ml-1 font-mono">· {{ v.sku }}</span>
@@ -182,8 +183,21 @@ onUnmounted(() => document.removeEventListener('keydown', focusSearch));
 
             <!-- Riwayat Mutasi -->
             <section class="rounded-2xl border border-hairline bg-card p-6 shadow-card">
-                <h2 class="text-base font-semibold text-ink">Riwayat Pergerakan Stok</h2>
-                <div v-if="movements.data?.length" class="mt-4 divide-y divide-hairline">
+                <button
+                    type="button"
+                    class="flex w-full items-center justify-between gap-3 text-left"
+                    :aria-expanded="showHistory"
+                    @click="showHistory = !showHistory"
+                >
+                    <span>
+                        <span class="block text-base font-semibold text-ink">Riwayat Pergerakan Stok</span>
+                        <span class="block text-xs text-ink-muted">{{ formatNumber(movements.total) }} mutasi tercatat</span>
+                    </span>
+                    <span class="rounded-full border border-hairline px-3 py-1 text-xs font-semibold text-ink-muted">
+                        {{ showHistory ? 'Sembunyikan ▴' : 'Tampilkan ▾' }}
+                    </span>
+                </button>
+                <div v-if="showHistory && movements.data?.length" class="mt-4 divide-y divide-hairline">
                     <div
                         v-for="m in movements.data"
                         :key="m.id"
@@ -191,7 +205,7 @@ onUnmounted(() => document.removeEventListener('keydown', focusSearch));
                     >
                         <div>
                             <p class="font-medium text-ink">
-                                {{ m.variant?.product?.name || 'Produk' }} · {{ m.variant ? variantLabel(m.variant) : '' }}
+                                {{ m.product_variant?.product?.name || 'Produk' }} · {{ m.product_variant ? variantLabel(m.product_variant) : '' }}
                             </p>
                             <p class="text-xs text-ink-muted">
                                 {{ formatDate(m.created_at) }}
@@ -200,7 +214,7 @@ onUnmounted(() => document.removeEventListener('keydown', focusSearch));
                         </div>
                         <div class="flex items-center gap-2">
                             <StatusBadge :tone="m.quantity_delta >= 0 ? 'success' : 'warning'">
-                                {{ movementLabels[m.movement_type] ?? m.movement_type }}
+                                {{ movementLabels[m.type] ?? m.type }}
                             </StatusBadge>
                             <span class="font-mono font-bold tabular-nums" :class="m.quantity_delta >= 0 ? 'text-success-emphasis' : 'text-error-emphasis'">
                                 {{ m.quantity_delta >= 0 ? `+${m.quantity_delta}` : m.quantity_delta }}
@@ -208,7 +222,7 @@ onUnmounted(() => document.removeEventListener('keydown', focusSearch));
                         </div>
                     </div>
                 </div>
-                <p v-else class="py-6 text-center text-sm text-ink-muted">Belum ada mutasi stok tercatat.</p>
+                <p v-else-if="showHistory" class="py-6 text-center text-sm text-ink-muted">Belum ada mutasi stok tercatat.</p>
             </section>
         </div>
 

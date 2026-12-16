@@ -77,7 +77,7 @@ function statusBadge(status) {
                 </p>
                 <Link
                     :href="route('business-profile.edit')"
-                    class="mt-3 inline-flex h-9 items-center rounded-full bg-primary px-4 font-semibold text-white"
+                    class="mt-3 inline-flex h-9 items-center rounded-full bg-primary px-4 font-semibold text-primary-foreground"
                 >
                     Lengkapi Profil Usaha →
                 </Link>
@@ -154,7 +154,7 @@ function statusBadge(status) {
                                 id="attachment"
                                 type="file"
                                 accept=".pdf,.jpg,.jpeg,.png"
-                                class="mt-1 block w-full rounded-xl border border-hairline bg-canvas px-3 py-2 text-xs text-ink file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+                                class="mt-1 block w-full rounded-xl border border-hairline bg-canvas px-3 py-2 text-xs text-ink file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-foreground"
                                 @change="form.attachment = $event.target.files[0] ?? null"
                             >
                             <InputError :message="form.errors.attachment" class="mt-1" />

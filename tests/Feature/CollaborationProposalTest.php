@@ -235,7 +235,7 @@ class CollaborationProposalTest extends TestCase
             'response_note' => 'Kami menyetujui tawaran kerja sama ini. Tim kami akan menyiapkan pasokan pertama.',
         ]);
 
-        $response->assertRedirect();
+        $response->assertRedirect(route('collaborations.create', ['proposal_id' => $proposal->id]));
         $response->assertSessionHas('success');
 
         $proposal->refresh();

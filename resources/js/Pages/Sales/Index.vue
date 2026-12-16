@@ -32,7 +32,7 @@ const formatDate = (value) =>
         <template #header-actions>
             <Link
                 :href="route('umkm.sales.create')"
-                class="inline-flex h-10 items-center rounded-full bg-primary px-4 text-xs font-semibold text-white hover:bg-primary-emphasis"
+                class="inline-flex h-10 items-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-emphasis"
             >
                 + Catat Penjualan
             </Link>
@@ -54,30 +54,24 @@ const formatDate = (value) =>
                     <li v-for="sale in sales.data" :key="sale.id" class="py-4">
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <div class="min-w-0 flex-1">
-                                <Link :href="route('umkm.sales.show', sale.id)" class="font-semibold text-ink hover:text-primary">
+                                <Link :href="route('umkm.sales.show', sale.id)" class="font-semibold text-ink hover:text-brand-ink">
                                     {{ sale.invoice_number }}
                                 </Link>
                                 <p class="text-xs text-ink-muted">{{ formatDate(sale.sold_at) }}</p>
                             </div>
-                            <StatusBadge :tone="sale.status === 'recorded' ? 'success' : 'neutral'">
-                                {{ sale.status === 'recorded' ? 'Tercatat' : sale.status }}
+                            <StatusBadge v-if="sale.status !== 'recorded'" tone="neutral">
+                                {{ sale.status }}
                             </StatusBadge>
                             <p class="text-base font-bold text-ink tabular-nums">{{ formatCurrency(sale.total_amount) }}</p>
-                            <div class="flex gap-2">
-                                <button
-                                    type="button"
-                                    class="rounded-full border border-hairline px-3 py-1 text-xs font-semibold text-ink-muted hover:border-primary hover:text-primary"
-                                    @click="expandedId = expandedId === sale.id ? null : sale.id"
-                                >
-                                    {{ expandedId === sale.id ? 'Tutup ▴' : 'Rincian ▾' }}
-                                </button>
-                                <Link
-                                    :href="route('umkm.sales.show', sale.id)"
-                                    class="rounded-full bg-lightprimary px-3 py-1 text-xs font-semibold text-primary"
-                                >
-                                    Detail →
-                                </Link>
-                            </div>
+                            <button
+                                type="button"
+                                class="inline-flex size-8 items-center justify-center rounded-full border border-hairline text-ink-muted hover:border-primary hover:text-brand-ink"
+                                :aria-label="expandedId === sale.id ? 'Sembunyikan rincian' : 'Lihat rincian item'"
+                                :aria-expanded="expandedId === sale.id"
+                                @click="expandedId = expandedId === sale.id ? null : sale.id"
+                            >
+                                {{ expandedId === sale.id ? '▴' : '▾' }}
+                            </button>
                         </div>
 
                         <div v-if="expandedId === sale.id" class="mt-3 rounded-xl bg-canvas p-4 text-xs">
@@ -86,6 +80,9 @@ const formatDate = (value) =>
                                 <span class="text-ink">{{ item.product_name_snapshot }} ({{ item.quantity }} {{ item.unit_snapshot }})</span>
                                 <span class="font-semibold text-ink tabular-nums">{{ formatCurrency(parseFloat(item.unit_price) * item.quantity) }}</span>
                             </div>
+                            <Link :href="route('umkm.sales.show', sale.id)" class="mt-2 inline-block font-semibold text-brand-ink hover:underline">
+                                Buka detail transaksi →
+                            </Link>
                         </div>
                     </li>
                 </ul>
@@ -97,7 +94,7 @@ const formatDate = (value) =>
                 description="Mulai catat transaksi penjualan pertama Anda melalui halaman Kasir."
             >
                 <template #action>
-                    <Link :href="route('umkm.sales.create')" class="inline-flex h-10 items-center rounded-full bg-primary px-5 text-xs font-semibold text-white">
+                    <Link :href="route('umkm.sales.create')" class="inline-flex h-10 items-center rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground">
                         + Catat Penjualan
                     </Link>
                 </template>

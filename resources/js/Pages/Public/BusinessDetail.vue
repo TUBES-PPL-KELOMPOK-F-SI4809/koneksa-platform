@@ -2,13 +2,11 @@
 import { computed, ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import EmptyState from '@/Components/EmptyState.vue';
-import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
-import KoneksaLogo from '@/Components/KoneksaLogo.vue';
+import PublicAwareLayout from '@/Layouts/PublicAwareLayout.vue';
 import Modal from '@/Components/Modal.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
-import ThemeToggle from '@/Components/ThemeToggle.vue';
 
 const props = defineProps({
     business: { type: Object, required: true },
@@ -90,50 +88,19 @@ function submitProposal() {
 </script>
 
 <template>
-    <div class="public-surface min-h-dvh bg-canvas font-sans text-ink antialiased">
+    <PublicAwareLayout active="businesses" title="Profil UMKM">
         <Head :title="`${business.name} — Profil Publik UMKM`" />
-        <EvaluatorHeaderBar />
-
-        <header class="sticky top-0 z-40 px-3 pt-3 sm:px-6">
-            <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 rounded-2xl border border-hairline bg-card/90 px-4 backdrop-blur-md">
-                <div class="flex items-center gap-4">
-                    <Link href="/" class="rounded-lg"><KoneksaLogo /></Link>
-                    <nav class="hidden items-center gap-2 text-xs font-medium text-ink-muted md:flex">
-                        <Link href="/" class="hover:text-ink">Beranda</Link>
-                        <span>/</span>
-                        <Link :href="route('businesses.index')" class="hover:text-ink">Direktori UMKM</Link>
-                        <span>/</span>
-                        <span class="font-semibold text-ink">{{ business.name }}</span>
-                    </nav>
-                </div>
-
-                <div class="flex items-center gap-2">
-                    <ThemeToggle />
-                    <Link
-                        v-if="$page.props.auth?.user"
-                        :href="route('dashboard')"
-                        class="inline-flex h-10 items-center rounded-full bg-ink px-4 text-xs font-semibold text-canvas hover:bg-ink/85"
-                    >
-                        Dashboard
-                    </Link>
-                    <template v-else>
-                        <Link :href="route('login')" class="inline-flex h-10 items-center rounded-full px-4 text-xs font-medium text-ink-muted hover:bg-muted">
-                            Masuk
-                        </Link>
-                        <Link :href="route('register')" class="inline-flex h-10 items-center rounded-full bg-ink px-4 text-xs font-semibold text-canvas hover:bg-ink/85">
-                            Daftar
-                        </Link>
-                    </template>
-                </div>
-            </div>
-        </header>
 
         <main class="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+            <Link :href="route('businesses.index')" class="mb-4 inline-flex items-center gap-1 text-xs font-semibold text-ink-muted transition hover:text-brand-ink">
+                ← Direktori UMKM
+            </Link>
+
             <!-- Header Card -->
             <section class="rounded-2xl border border-hairline bg-card p-6 shadow-card sm:p-8">
                 <div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
                     <div class="flex flex-col items-start gap-5 sm:flex-row">
-                        <div class="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-hairline bg-lightprimary text-2xl font-bold text-primary">
+                        <div class="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-hairline bg-lightprimary text-2xl font-bold text-brand-ink">
                             <img
                                 v-if="business.logo_path"
                                 :src="business.logo_path"
@@ -154,13 +121,12 @@ function submitProposal() {
                             </div>
 
                             <div class="flex flex-wrap items-center gap-2 text-xs text-ink-muted sm:text-sm">
-                                <span class="rounded-full bg-lightprimary px-2.5 py-0.5 text-xs font-semibold text-primary">
+                                <span class="rounded-full bg-lightprimary px-2.5 py-0.5 text-xs font-semibold text-brand-ink">
                                     {{ business.category_name || 'UMKM Daerah' }}
                                 </span>
                                 <span>·</span>
                                 <span>
-                                    Kec. {{ business.district || 'Kota Bandung' }}
-                                    <template v-if="business.subdistrict">, Kel. {{ business.subdistrict }}</template>
+                                    Kec. {{ business.district || 'Kota Bandung' }}<template v-if="business.subdistrict">, Kel. {{ business.subdistrict }}</template>
                                 </span>
                             </div>
 
@@ -174,12 +140,12 @@ function submitProposal() {
                         <Link
                             v-if="business.proposal_action?.is_owner"
                             :href="route('business-profile.edit')"
-                            class="inline-flex h-11 items-center gap-2 rounded-full border border-hairline bg-card px-5 text-sm font-semibold text-ink hover:border-primary hover:text-primary"
+                            class="inline-flex h-11 items-center gap-2 rounded-full border border-hairline bg-card px-5 text-sm font-semibold text-ink hover:border-primary hover:text-brand-ink"
                         >
                             Kelola Profil Usaha
                         </Link>
                         <PrimaryButton
-                            v-else
+                            v-else-if="business.proposal_action?.can_submit_proposal || business.proposal_action?.requires_auth"
                             type="button"
                             data-testid="proposal-action-btn"
                             @click="openProposalAction"
@@ -199,7 +165,7 @@ function submitProposal() {
                                 <h2 class="text-base font-semibold text-ink">Kebutuhan Kerja Sama &amp; Usaha</h2>
                                 <p class="text-xs text-ink-muted">Peluang kolaborasi yang dibuka oleh UMKM</p>
                             </div>
-                            <span class="rounded-full bg-lightsecondary px-2.5 py-0.5 text-xs font-semibold text-secondary">Kemitraan</span>
+                            <span class="rounded-full bg-lightsecondary px-2.5 py-0.5 text-xs font-semibold text-secondary-ink">Kemitraan</span>
                         </div>
 
                         <div class="mt-4 space-y-4">
@@ -233,7 +199,7 @@ function submitProposal() {
                         <button
                             v-if="business.proposal_action?.can_submit_proposal"
                             type="button"
-                            class="font-semibold text-primary hover:underline"
+                            class="font-semibold text-brand-ink hover:underline"
                             @click="openProposalAction"
                         >
                             Kirim Proposal Sekarang →
@@ -290,7 +256,7 @@ function submitProposal() {
                     </div>
 
                     <p v-if="business.performance?.is_visible !== false" class="mt-4 rounded-xl bg-canvas p-3 text-[11px] text-ink-muted">
-                        Indikator dirangkum dari aktivitas operasional usaha dan bukan verifikasi keuangan resmi (BR-04).
+                        Indikator dirangkum dari aktivitas operasional usaha dan bukan verifikasi keuangan resmi.
                     </p>
                 </section>
             </div>
@@ -328,13 +294,13 @@ function submitProposal() {
                                 <span v-else class="text-xs font-medium text-ink-subtle">Katalog {{ product.unit || 'Unit' }}</span>
                             </div>
                             <div>
-                                <h3 class="text-base font-semibold text-ink">{{ product.name }}</h3>
+                                <h3 class="line-clamp-2 break-words text-base font-semibold text-ink">{{ product.name }}</h3>
                                 <p class="mt-1 line-clamp-2 text-xs text-ink-muted">
                                     {{ product.description || 'Tidak ada deskripsi tambahan.' }}
                                 </p>
                             </div>
                             <div class="flex items-baseline justify-between">
-                                <p class="text-sm font-bold text-primary tabular-nums">
+                                <p class="text-sm font-bold text-brand-ink tabular-nums">
                                     <template v-if="product.min_price !== null">
                                         {{ formatRupiah(product.min_price) }}
                                         <template v-if="product.max_price && product.max_price > product.min_price">
@@ -352,7 +318,7 @@ function submitProposal() {
                                 <span class="text-ink-muted">{{ product.variants?.length ?? 0 }} varian</span>
                                 <button
                                     type="button"
-                                    class="rounded-full border border-hairline bg-card px-3 py-1 font-medium text-ink hover:border-primary hover:text-primary"
+                                    class="rounded-full border border-hairline bg-card px-3 py-1 font-medium text-ink hover:border-primary hover:text-brand-ink"
                                     @click="toggleProductVariants(product.id)"
                                 >
                                     {{ expandedProductId === product.id ? 'Tutup Varian ▴' : 'Rincian Varian ▾' }}
@@ -369,7 +335,7 @@ function submitProposal() {
                                         <span class="block font-mono text-[11px] text-ink-subtle">{{ v.variant_key }}</span>
                                     </div>
                                     <div class="text-right">
-                                        <span class="block font-semibold text-primary tabular-nums">{{ formatRupiah(v.selling_price) }}</span>
+                                        <span class="block font-semibold text-brand-ink tabular-nums">{{ formatRupiah(v.selling_price) }}</span>
                                         <span class="text-[11px] text-ink-muted">Stok: {{ v.stock_quantity }}</span>
                                     </div>
                                 </div>
@@ -398,8 +364,7 @@ function submitProposal() {
                     <div class="rounded-xl bg-canvas p-4">
                         <p class="font-medium text-ink-muted">Wilayah Administratif</p>
                         <p class="mt-1 font-semibold text-ink">
-                            Kecamatan {{ business.district || 'Kota Bandung' }}
-                            <span v-if="business.subdistrict">, Kelurahan {{ business.subdistrict }}</span>
+                            Kecamatan {{ business.district || 'Kota Bandung' }}<span v-if="business.subdistrict">, Kelurahan {{ business.subdistrict }}</span>
                         </p>
                     </div>
                     <div class="rounded-xl bg-canvas p-4">
@@ -416,7 +381,7 @@ function submitProposal() {
                 <template v-if="business.proposal_action?.can_submit_proposal">
                     <div class="flex items-start justify-between gap-3 border-b border-hairline pb-4">
                         <div>
-                            <span class="rounded-full bg-lightprimary px-2.5 py-0.5 text-xs font-semibold text-primary">
+                            <span class="rounded-full bg-lightprimary px-2.5 py-0.5 text-xs font-semibold text-brand-ink">
                                 Portal Kemitraan Industri
                             </span>
                             <h3 class="mt-2 text-lg font-bold text-ink">Ajukan Kerja Sama Bisnis</h3>
@@ -429,7 +394,7 @@ function submitProposal() {
                         <p class="text-sm font-semibold text-ink">Profil Organisasi Mitra Belum Lengkap</p>
                         <p class="mt-1 text-xs text-ink-muted">Lengkapi profil organisasi Mitra Industri terlebih dahulu sebelum mengirim proposal.</p>
                         <div class="mt-4 flex justify-center gap-2">
-                            <Link :href="route('mitra.profile.edit')" class="inline-flex h-10 items-center rounded-full bg-primary px-5 text-xs font-semibold text-white">
+                            <Link :href="route('mitra.profile.edit')" class="inline-flex h-10 items-center rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground">
                                 Lengkapi Profil Mitra →
                             </Link>
                             <SecondaryButton @click="showProposalModal = false">Tutup</SecondaryButton>
@@ -439,7 +404,7 @@ function submitProposal() {
                     <div v-else-if="proposalSuccessMessage" class="mt-4 rounded-xl bg-lightsuccess p-5 text-center">
                         <p class="text-sm font-semibold text-success-emphasis">{{ proposalSuccessMessage }}</p>
                         <div class="mt-4 flex justify-center gap-2">
-                            <Link :href="route('proposals.index')" class="inline-flex h-10 items-center rounded-full bg-primary px-5 text-xs font-semibold text-white">
+                            <Link :href="route('proposals.index')" class="inline-flex h-10 items-center rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground">
                                 Buka Daftar Proposal →
                             </Link>
                             <SecondaryButton @click="showProposalModal = false">Tutup</SecondaryButton>
@@ -497,7 +462,7 @@ function submitProposal() {
                             Pengajuan proposal kepada <strong>{{ business.name }}</strong> memerlukan akun Mitra Industri.
                         </p>
                         <div class="flex justify-center gap-2">
-                            <Link :href="route('login')" class="inline-flex h-10 items-center rounded-full bg-primary px-5 text-xs font-semibold text-white">Masuk</Link>
+                            <Link :href="route('login')" class="inline-flex h-10 items-center rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground">Masuk</Link>
                             <Link :href="route('register')" class="inline-flex h-10 items-center rounded-full border border-hairline px-5 text-xs font-semibold text-ink">Daftar Mitra</Link>
                         </div>
                     </div>
@@ -514,5 +479,5 @@ function submitProposal() {
                 </template>
             </div>
         </Modal>
-    </div>
+    </PublicAwareLayout>
 </template>

@@ -1,23 +1,28 @@
 <script setup>
-import { ref } from 'vue';
-import { Link } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Link, usePage } from '@inertiajs/vue3';
 import KoneksaLogo from '@/Components/KoneksaLogo.vue';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
 
 defineProps({
+    active: { type: String, default: '' },
     canLogin: { type: Boolean, default: true },
     canRegister: { type: Boolean, default: true },
 });
 
 const mobileOpen = ref(false);
 
-const links = [
-    { href: '#alur', label: 'Cara kerja' },
-    { href: '#peran', label: 'Untuk siapa' },
-    { href: route('businesses.index'), label: 'Direktori UMKM', routeLink: true },
-    { href: route('programs.index'), label: 'Program Pemda', routeLink: true },
-    { href: '#tanya', label: 'Tanya jawab' },
-];
+const page = usePage();
+const onLanding = computed(() => page.url === '/' || page.url.startsWith('/?'));
+const anchor = (hash) => (onLanding.value ? hash : `/${hash}`);
+
+const links = computed(() => [
+    { href: anchor('#alur'), label: 'Cara kerja' },
+    { href: anchor('#peran'), label: 'Untuk siapa' },
+    { href: route('businesses.index'), label: 'Direktori UMKM', routeLink: true, key: 'businesses' },
+    { href: route('programs.index'), label: 'Program Pemda', routeLink: true, key: 'programs' },
+    { href: anchor('#tanya'), label: 'Tanya jawab' },
+]);
 </script>
 
 <template>
@@ -32,14 +37,14 @@ const links = [
                     <Link
                         v-if="item.routeLink"
                         :href="item.href"
-                        class="rounded-full px-3.5 py-2 text-[15px] font-medium text-ink-muted transition hover:bg-muted hover:text-ink"
+                        :class="['rounded-full px-3.5 py-2 text-[15px] font-medium transition hover:bg-muted hover:text-ink', item.key && item.key === active ? 'bg-muted font-semibold text-ink' : 'text-ink-muted']"
                     >
                         {{ item.label }}
                     </Link>
                     <a
                         v-else
                         :href="item.href"
-                        class="rounded-full px-3.5 py-2 text-[15px] font-medium text-ink-muted transition hover:bg-muted hover:text-ink"
+                        :class="['rounded-full px-3.5 py-2 text-[15px] font-medium transition hover:bg-muted hover:text-ink', item.key && item.key === active ? 'bg-muted font-semibold text-ink' : 'text-ink-muted']"
                     >
                         {{ item.label }}
                     </a>

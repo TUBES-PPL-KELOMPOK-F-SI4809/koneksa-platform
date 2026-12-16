@@ -7,6 +7,8 @@ import SecondaryButton from '@/Components/SecondaryButton.vue';
 import StatCard from '@/Components/StatCard.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 
+const fmtDay = (v) => (v ? new Date(`${v}T00:00:00`).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-');
+
 const props = defineProps({
     sales: { type: Object, required: true },
     summary: { type: Object, required: true },
@@ -52,14 +54,14 @@ function exportCsv() {
         <template #header-actions>
             <button
                 type="button"
-                class="inline-flex h-10 items-center gap-2 rounded-full bg-success px-4 text-xs font-semibold text-white hover:bg-success-emphasis"
+                class="inline-flex h-10 items-center gap-2 rounded-full bg-success px-4 text-xs font-semibold text-pop-ink hover:bg-success-emphasis"
                 @click="exportCsv"
             >
                 Ekspor CSV
             </button>
             <Link
                 :href="route('umkm.sales.create')"
-                class="inline-flex h-10 items-center rounded-full bg-primary px-4 text-xs font-semibold text-white hover:bg-primary-emphasis"
+                class="inline-flex h-10 items-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-emphasis"
             >
                 + Catat Penjualan
             </Link>
@@ -94,7 +96,7 @@ function exportCsv() {
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h2 class="text-base font-semibold text-ink">Daftar Transaksi Periode Ini</h2>
-                        <p class="text-xs text-ink-muted">{{ filters.start_date }} s.d. {{ filters.end_date }}</p>
+                        <p class="text-xs text-ink-muted">{{ fmtDay(filters.start_date) }} s.d. {{ fmtDay(filters.end_date) }}</p>
                     </div>
                     <StatusBadge tone="primary">{{ formatNumber(sales.total) }} transaksi</StatusBadge>
                 </div>
@@ -103,7 +105,7 @@ function exportCsv() {
                     <li v-for="sale in sales.data" :key="sale.id" class="py-4">
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <div class="min-w-0 flex-1">
-                                <p class="font-semibold text-ink">{{ sale.invoice_number }}</p>
+                                <p class="truncate font-semibold text-ink">{{ sale.invoice_number }}</p>
                                 <time :datetime="sale.sold_at" class="text-xs text-ink-muted">{{ formatDate(sale.sold_at) }}</time>
                             </div>
                             <StatusBadge :tone="sale.status === 'recorded' ? 'success' : 'neutral'">
@@ -112,7 +114,7 @@ function exportCsv() {
                             <p class="text-base font-bold text-ink tabular-nums">{{ formatCurrency(sale.total_amount) }}</p>
                             <button
                                 type="button"
-                                class="rounded-full border border-hairline px-3 py-1 text-xs font-semibold text-primary"
+                                class="rounded-full border border-hairline px-3 py-1 text-xs font-semibold text-brand-ink"
                                 @click="expandedId = expandedId === sale.id ? null : sale.id"
                             >
                                 {{ expandedId === sale.id ? 'Tutup ▴' : 'Rincian ▾' }}

@@ -36,7 +36,6 @@ const props = defineProps({
 });
 
 const showCreateModal = ref(false);
-const localSuccess = ref('');
 
 const form = useForm({
     activity_title: '',
@@ -53,7 +52,6 @@ async function openCreateModal() {
     form.progress_note = '';
     form.attachment_path = '';
     form.progress_percentage = props.latestProgress ?? 0;
-    localSuccess.value = '';
     showCreateModal.value = true;
 
     await nextTick();
@@ -71,7 +69,6 @@ function submitUpdate() {
         onSuccess: () => {
             showCreateModal.value = false;
             form.reset();
-            localSuccess.value = 'Catatan perkembangan progres berhasil ditambahkan.';
         },
     });
 }
@@ -85,7 +82,7 @@ function submitUpdate() {
                     <h3 class="text-xs font-semibold tracking-wider text-ink-muted uppercase">
                         Linimasa Progres Kemitraan
                     </h3>
-                    <span class="rounded-full bg-lightprimary px-2.5 py-0.5 font-mono text-xs font-semibold text-primary tabular-nums">
+                    <span class="rounded-full bg-lightprimary px-2.5 py-0.5 font-mono text-xs font-semibold text-brand-ink tabular-nums">
                         {{ latestProgress }}%
                     </span>
                 </div>
@@ -107,7 +104,7 @@ function submitUpdate() {
                 <Link
                     v-if="compact"
                     :href="route('partnerships.updates.index', proposalId)"
-                    class="inline-flex h-9 items-center rounded-full border border-hairline bg-card px-4 text-xs font-semibold text-ink transition hover:border-primary hover:text-primary"
+                    class="inline-flex h-9 items-center rounded-full border border-hairline bg-card px-4 text-xs font-semibold text-ink transition hover:border-primary hover:text-brand-ink"
                 >
                     Lihat Linimasa Lengkap
                 </Link>
@@ -122,13 +119,6 @@ function submitUpdate() {
             </div>
         </div>
 
-        <div
-            v-if="localSuccess"
-            role="status"
-            class="mt-3 rounded-xl border border-success/25 bg-lightsuccess px-4 py-2.5 text-xs font-medium text-success-emphasis"
-        >
-            {{ localSuccess }}
-        </div>
 
         <div v-if="updates.length" class="mt-5">
             <ol class="relative ml-2 space-y-4 border-l-2 border-hairline pl-6">
@@ -164,7 +154,7 @@ function submitUpdate() {
                             </p>
                         </div>
 
-                        <span class="shrink-0 rounded-full bg-lightprimary px-2.5 py-0.5 font-mono text-xs font-semibold text-primary tabular-nums">
+                        <span class="shrink-0 rounded-full bg-lightprimary px-2.5 py-0.5 font-mono text-xs font-semibold text-brand-ink tabular-nums">
                             {{ item.progress_percentage }}%
                         </span>
                     </div>
@@ -175,14 +165,14 @@ function submitUpdate() {
 
                     <p v-if="item.attachment_path" class="mt-2 text-xs text-ink-subtle">
                         Lampiran/Referensi:
-                        <span class="font-medium break-all text-primary">{{ item.attachment_path }}</span>
+                        <span class="font-medium break-all text-brand-ink">{{ item.attachment_path }}</span>
                     </p>
                 </li>
             </ol>
 
             <p v-if="compact && displayedTotalCount > updates.length" class="mt-3 text-center text-xs text-ink-muted">
                 Menampilkan {{ updates.length }} pembaruan terbaru.
-                <Link :href="route('partnerships.updates.index', proposalId)" class="font-semibold text-primary underline">
+                <Link :href="route('partnerships.updates.index', proposalId)" class="font-semibold text-brand-ink underline">
                     Lihat semua {{ displayedTotalCount }} catatan
                 </Link>
             </p>
@@ -196,7 +186,7 @@ function submitUpdate() {
             <form class="flex flex-col gap-4 p-6" @submit.prevent="submitUpdate">
                 <div class="flex items-start justify-between gap-4 border-b border-hairline pb-4">
                     <div>
-                        <p class="text-xs font-semibold tracking-wider text-primary uppercase">
+                        <p class="text-xs font-semibold tracking-wider text-brand-ink uppercase">
                             Pembaruan Progres Kemitraan
                         </p>
                         <h2 class="mt-1 text-lg font-semibold text-ink">
@@ -228,7 +218,7 @@ function submitUpdate() {
                 <div>
                     <div class="flex items-center justify-between">
                         <InputLabel :for="`update-pct-${proposalId}`" value="Persentase Progres (%)" />
-                        <span class="font-mono text-xs font-semibold text-primary tabular-nums">{{ form.progress_percentage }}%</span>
+                        <span class="font-mono text-xs font-semibold text-brand-ink tabular-nums">{{ form.progress_percentage }}%</span>
                     </div>
                     <input
                         :id="`update-pct-${proposalId}`"

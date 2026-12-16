@@ -1,7 +1,7 @@
 <script setup>
 import { Head } from '@inertiajs/vue3';
 import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
-import LandingNavbar from './Landing/Partials/LandingNavbar.vue';
+import PublicNavbar from '@/Components/PublicNavbar.vue';
 import LandingHero from './Landing/Partials/LandingHero.vue';
 import LandingEcosystemAndDirectory from './Landing/Partials/LandingEcosystemAndDirectory.vue';
 import LandingFaqAndFooter from './Landing/Partials/LandingFaqAndFooter.vue';
@@ -22,9 +22,9 @@ defineProps({
 
 <template>
     <div data-landing class="public-surface min-h-dvh bg-canvas text-ink antialiased">
-        <Head title="KONEKSA — Kemitraan UMKM yang tercatat sampai hasilnya" />
+        <Head title="Kemitraan UMKM yang tercatat sampai hasilnya" />
         <EvaluatorHeaderBar />
-        <LandingNavbar :can-login="canLogin" :can-register="canRegister" />
+        <PublicNavbar :can-login="canLogin" :can-register="canRegister" />
         <main>
             <LandingHero :stats="stats" :can-register="canRegister" />
             <LandingEcosystemAndDirectory

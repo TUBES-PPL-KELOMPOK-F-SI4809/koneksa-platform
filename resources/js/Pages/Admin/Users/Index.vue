@@ -117,12 +117,12 @@ function roleTone(role) {
 </script>
 
 <template>
-    <AuthenticatedLayout>
-        <Head title="Manajemen Pengguna & Pemda — KONEKSA" />
+    <AuthenticatedLayout title="Manajemen Pengguna">
+        <Head title="Manajemen Pengguna & Pemda" />
 
         <div class="space-y-6">
             <PageHeader
-                badge="KSA-38 · Administrasi Akun"
+                badge="Administrasi Akun"
                 title="Manajemen Pengguna & Akun Pemda"
                 subtitle="Kelola status aktif/nonaktif akun pengguna dan sediakan akun resmi Pemerintah Daerah."
             >
@@ -161,7 +161,7 @@ function roleTone(role) {
                 <div class="mb-5 border-b border-hairline pb-4">
                     <h3 class="text-base font-bold text-ink">Penyediaan Akun Resmi Pemerintah Daerah (Pemda)</h3>
                     <p class="mt-1 text-xs text-ink-muted">
-                        Akun Pemda otomatis memiliki peran <strong class="text-primary">pemda</strong> dan berstatus
+                        Akun Pemda otomatis memiliki peran <strong class="text-brand-ink">pemda</strong> dan berstatus
                         <strong class="text-warning-emphasis">Wajib Ganti Password</strong> saat pertama kali masuk.
                     </p>
                 </div>
@@ -319,7 +319,7 @@ function roleTone(role) {
                                 v-if="link.url"
                                 :href="link.url"
                                 class="rounded-full border px-3 py-1 font-medium transition"
-                                :class="link.active ? 'border-primary bg-primary text-white' : 'border-hairline bg-card text-ink-muted hover:bg-muted'"
+                                :class="link.active ? 'border-primary bg-primary text-primary-foreground' : 'border-hairline bg-card text-ink-muted hover:bg-muted'"
                                 v-html="link.label"
                             />
                         </template>

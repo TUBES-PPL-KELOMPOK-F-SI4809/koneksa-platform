@@ -107,7 +107,7 @@ function submitArchive() {
 
             <div v-if="!hasPartnerProfile" class="rounded-2xl border border-warning/30 bg-lightwarning p-6 text-center">
                 <p class="text-sm font-semibold text-ink">Lengkapi Profil Organisasi Mitra terlebih dahulu untuk mempublikasikan solusi digital.</p>
-                <Link :href="route('mitra.profile.edit')" class="mt-3 inline-flex h-10 items-center rounded-full bg-primary px-5 text-xs font-semibold text-white">
+                <Link :href="route('mitra.profile.edit')" class="mt-3 inline-flex h-10 items-center rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground">
                     Lengkapi Profil Mitra →
                 </Link>
             </div>
@@ -131,7 +131,7 @@ function submitArchive() {
                             :key="tab.key"
                             type="button"
                             class="rounded-full px-3.5 py-1.5 text-xs font-semibold"
-                            :class="statusFilter === tab.key ? 'bg-primary text-white' : 'text-ink-muted'"
+                            :class="statusFilter === tab.key ? 'bg-primary text-primary-foreground' : 'text-ink-muted'"
                             @click="statusFilter = tab.key; applyFilters()"
                         >
                             {{ tab.label }}
@@ -162,7 +162,7 @@ function submitArchive() {
                                 {{ item.status === 'published' ? 'Dipublikasikan' : item.status === 'draft' ? 'Draft' : 'Diarsipkan' }}
                             </StatusBadge>
                         </div>
-                        <h3 class="mt-3 text-base font-bold text-ink">{{ item.title }}</h3>
+                        <h3 class="mt-3 line-clamp-2 break-words text-base font-bold text-ink">{{ item.title }}</h3>
                         <p class="mt-1.5 text-sm text-ink-muted whitespace-pre-line">{{ item.description }}</p>
                     </div>
 
@@ -205,7 +205,7 @@ function submitArchive() {
                     <InputError :message="form.errors.description" class="mt-1" />
                 </div>
                 <label class="flex items-center gap-2 text-sm text-ink">
-                    <input v-model="form.publish_now" type="checkbox" class="size-4 rounded border-input text-primary" />
+                    <input v-model="form.publish_now" type="checkbox" class="size-4 rounded border-input text-brand-ink" />
                     <span>Publikasikan langsung ke katalog UMKM</span>
                 </label>
                 <div class="flex justify-end gap-2 pt-2">

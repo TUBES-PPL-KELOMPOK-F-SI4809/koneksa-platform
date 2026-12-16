@@ -33,7 +33,7 @@ onUnmounted(() => {
     <button
         type="button"
         :aria-label="dark ? 'Gunakan tema terang' : 'Gunakan tema gelap'"
-        class="inline-flex size-10 items-center justify-center rounded-full text-ink-muted transition hover:bg-lightprimary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/30"
+        class="inline-flex size-10 items-center justify-center rounded-full text-ink-muted transition hover:bg-lightprimary hover:text-brand-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/30"
         @click="toggle"
     >
         <svg v-if="dark" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

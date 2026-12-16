@@ -43,12 +43,12 @@ function submit() {
 </script>
 
 <template>
-    <AuthenticatedLayout>
-        <Head title="Catat Kesepakatan Kemitraan — KONEKSA" />
+    <AuthenticatedLayout title="Buat Kesepakatan">
+        <Head title="Catat Kesepakatan Kemitraan" />
 
         <div class="mx-auto max-w-4xl space-y-6">
             <PageHeader
-                badge="FR-24.1 · Pencatatan Kesepakatan"
+                badge="Pencatatan Kesepakatan"
                 title="Pencatatan Kesepakatan & Target Kerja Sama"
                 subtitle="Tetapkan ringkasan klausul kesepakatan, durasi periode kerja sama, dan target capaian KPI."
             >
@@ -77,14 +77,14 @@ function submit() {
                     </div>
                     <div v-if="proposal.cooperation_type">
                         <span>Bentuk Awal:</span>
-                        <span class="ml-1 font-semibold text-primary">{{ proposal.cooperation_type.name }}</span>
+                        <span class="ml-1 font-semibold text-brand-ink">{{ proposal.cooperation_type.name }}</span>
                     </div>
                 </div>
             </section>
 
             <form class="space-y-6 rounded-2xl border border-hairline bg-card p-6 shadow-card" @submit.prevent="submit">
                 <div class="border-b border-hairline pb-4">
-                    <h2 class="text-base font-bold text-ink">Formulir Rincian Kesepakatan Kemitraan (FR-24.1)</h2>
+                    <h2 class="text-base font-bold text-ink">Formulir Rincian Kesepakatan Kemitraan</h2>
                     <p class="mt-1 text-xs text-ink-muted">
                         Isi ringkasan klausul kesepakatan, durasi periode waktu, dan target capaian kolaborasi yang disetujui kedua belah pihak.
                     </p>
@@ -163,7 +163,7 @@ function submit() {
                         <SecondaryButton type="button">Batal</SecondaryButton>
                     </Link>
                     <PrimaryButton type="submit" :disabled="form.processing">
-                        {{ form.processing ? 'Menyimpan...' : 'Simpan Kesepakatan (FR-24.1)' }}
+                        {{ form.processing ? 'Menyimpan...' : 'Simpan Kesepakatan' }}
                     </PrimaryButton>
                 </div>
             </form>

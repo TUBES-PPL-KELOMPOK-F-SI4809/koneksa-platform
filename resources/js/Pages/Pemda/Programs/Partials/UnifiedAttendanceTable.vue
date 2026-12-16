@@ -150,7 +150,7 @@ function formatWibShort(iso) {
                             {{ index + 1 }}
                         </td>
                         <td class="px-5 py-4">
-                            <p class="font-semibold text-ink">{{ item.organization_name }}</p>
+                            <p class="line-clamp-2 break-words font-semibold text-ink">{{ item.organization_name }}</p>
                             <p class="text-xs text-ink-muted">
                                 {{ item.sector_or_industry }}
                                 <span v-if="item.location_or_website"> · {{ item.location_or_website }}</span>

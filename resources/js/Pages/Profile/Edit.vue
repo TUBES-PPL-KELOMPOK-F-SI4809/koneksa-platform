@@ -19,7 +19,7 @@ const activeTab = ref(page.props.auth.user?.must_change_password ? 'security' : 
 <template>
     <Head title="Pengaturan Profil" />
 
-    <AuthenticatedLayout>
+    <AuthenticatedLayout title="Pengaturan Akun">
         <div class="space-y-6">
             <PageHeader
                 title="Pengaturan Profil &amp; Keamanan"
@@ -38,7 +38,7 @@ const activeTab = ref(page.props.auth.user?.must_change_password ? 'security' : 
                 <button
                     type="button"
                     class="rounded-full px-4 py-2 text-sm font-medium transition"
-                    :class="activeTab === 'profile' ? 'bg-primary text-white shadow-card' : 'text-ink-muted hover:text-ink'"
+                    :class="activeTab === 'profile' ? 'bg-primary text-primary-foreground shadow-card' : 'text-ink-muted hover:text-ink'"
                     @click="activeTab = 'profile'"
                 >
                     Informasi Profil
@@ -46,7 +46,7 @@ const activeTab = ref(page.props.auth.user?.must_change_password ? 'security' : 
                 <button
                     type="button"
                     class="rounded-full px-4 py-2 text-sm font-medium transition"
-                    :class="activeTab === 'security' ? 'bg-primary text-white shadow-card' : 'text-ink-muted hover:text-ink'"
+                    :class="activeTab === 'security' ? 'bg-primary text-primary-foreground shadow-card' : 'text-ink-muted hover:text-ink'"
                     @click="activeTab = 'security'"
                 >
                     Ganti Kata Sandi
@@ -54,7 +54,7 @@ const activeTab = ref(page.props.auth.user?.must_change_password ? 'security' : 
                 <button
                     type="button"
                     class="rounded-full px-4 py-2 text-sm font-medium transition"
-                    :class="activeTab === 'danger' ? 'bg-error text-white shadow-card' : 'text-ink-muted hover:text-ink'"
+                    :class="activeTab === 'danger' ? 'bg-error text-pop-ink shadow-card' : 'text-ink-muted hover:text-ink'"
                     @click="activeTab = 'danger'"
                 >
                     Hapus Akun

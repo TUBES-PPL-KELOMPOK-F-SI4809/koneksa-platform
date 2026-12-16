@@ -71,7 +71,7 @@ const steps = [
                             <p class="font-landing-note text-[11px] uppercase text-ink-subtle">Simulasi alur kemitraan</p>
                             <h2 class="text-base font-bold text-ink">Keripik Tempe Bu Sari × Distribusi Nusantara</h2>
                         </div>
-                        <span class="rounded-full bg-lightprimary px-2.5 py-1 text-xs font-semibold text-primary">
+                        <span class="rounded-full bg-lightprimary px-2.5 py-1 text-xs font-semibold text-brand-ink">
                             {{ stages.find((s) => s.key === previewStage)?.status }}
                         </span>
                     </div>
@@ -82,7 +82,7 @@ const steps = [
                             :key="s.key"
                             type="button"
                             class="rounded-full px-3.5 py-1.5 text-xs font-semibold transition"
-                            :class="previewStage === s.key ? 'bg-primary text-white' : 'bg-muted text-ink-muted hover:text-ink'"
+                            :class="previewStage === s.key ? 'bg-primary text-primary-foreground' : 'bg-muted text-ink-muted hover:text-ink'"
                             @click="previewStage = s.key"
                         >
                             {{ s.label }}
@@ -109,11 +109,11 @@ const steps = [
 
                     <div class="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
                         <div class="rounded-xl bg-lightprimary p-2.5">
-                            <p class="font-semibold text-primary">Kasir &amp; Stok</p>
+                            <p class="font-semibold text-brand-ink">Kasir &amp; Stok</p>
                             <p class="mt-0.5 text-[11px] text-ink-muted">Real-time</p>
                         </div>
                         <div class="rounded-xl bg-lightsecondary p-2.5">
-                            <p class="font-semibold text-secondary">Mediasi</p>
+                            <p class="font-semibold text-secondary-ink">Mediasi</p>
                             <p class="mt-0.5 text-[11px] text-ink-muted">Difasilitasi Pemda</p>
                         </div>
                         <div class="rounded-xl bg-lightsuccess p-2.5">

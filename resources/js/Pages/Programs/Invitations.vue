@@ -1,4 +1,5 @@
 <script setup>
+import ProgramTabs from '@/Components/ProgramTabs.vue';
 import { computed, nextTick, ref, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import UmkmLayout from '@/Layouts/UmkmLayout.vue';
@@ -136,7 +137,7 @@ watch(
 
 <template>
     <div>
-        <Head title="Undangan Khusus (VIP) — KONEKSA" />
+        <Head title="Undangan Khusus (VIP)" />
 
         <component
             :is="layoutComponent"
@@ -153,6 +154,8 @@ watch(
             </template>
 
             <div class="space-y-6">
+                <ProgramTabs active="invitations" />
+
                 <div
                     v-if="status && feedbackVisible"
                     role="status"
@@ -217,7 +220,7 @@ watch(
                             <div class="grid items-center gap-4 lg:grid-cols-12">
                                 <div class="min-w-0 lg:col-span-5">
                                     <h3 class="text-sm font-semibold text-ink">
-                                        <Link v-if="inv.program" :href="route('programs.show', inv.program.id)" class="hover:text-primary">
+                                        <Link v-if="inv.program" :href="route('programs.show', inv.program.id)" class="hover:text-brand-ink">
                                             {{ inv.program.title }}
                                         </Link>
                                     </h3>
@@ -298,7 +301,7 @@ watch(
                         <Link
                             v-if="invitations.prev_page_url"
                             :href="invitations.prev_page_url"
-                            class="rounded-full px-3 py-2 font-semibold text-primary hover:bg-lightprimary"
+                            class="rounded-full px-3 py-2 font-semibold text-brand-ink hover:bg-lightprimary"
                         >
                             ← Sebelumnya
                         </Link>
@@ -309,7 +312,7 @@ watch(
                         <Link
                             v-if="invitations.next_page_url"
                             :href="invitations.next_page_url"
-                            class="rounded-full px-3 py-2 font-semibold text-primary hover:bg-lightprimary"
+                            class="rounded-full px-3 py-2 font-semibold text-brand-ink hover:bg-lightprimary"
                         >
                             Berikutnya →
                         </Link>

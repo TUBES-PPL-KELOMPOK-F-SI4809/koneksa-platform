@@ -1,9 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import KoneksaLogo from '@/Components/KoneksaLogo.vue';
-import ThemeToggle from '@/Components/ThemeToggle.vue';
-import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
+import PublicAwareLayout from '@/Layouts/PublicAwareLayout.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
@@ -111,48 +109,10 @@ function resetFilters() {
 </script>
 
 <template>
-    <div class="public-surface min-h-screen bg-canvas font-sans text-ink antialiased">
-        <Head title="Program & Event Pemerintah — KONEKSA" />
-        <EvaluatorHeaderBar />
+    <PublicAwareLayout active="programs" title="Program Pemda">
+        <Head title="Program & Event Pemerintah" />
 
-        <header class="sticky top-0 z-40 border-b border-hairline bg-card/90 backdrop-blur-md">
-            <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-                <div class="flex items-center gap-6">
-                    <Link href="/" class="flex items-center gap-2">
-                        <KoneksaLogo />
-                    </Link>
-                    <nav class="hidden items-center gap-4 text-xs font-medium text-ink-muted md:flex" aria-label="Navigasi Publik">
-                        <Link href="/" class="transition hover:text-ink">Beranda</Link>
-                        <span class="text-hairline">/</span>
-                        <Link :href="route('businesses.index')" class="transition hover:text-ink">Direktori UMKM</Link>
-                        <span class="text-hairline">/</span>
-                        <span class="font-semibold text-ink">Program Pemerintah</span>
-                    </nav>
-                </div>
-
-                <div class="flex items-center gap-2 text-xs sm:gap-3">
-                    <ThemeToggle />
-                    <Link v-if="userContext.can_apply_role" :href="route('program-applications.index')">
-                        <SecondaryButton class="h-9 px-3.5 text-xs">Pendaftaran Saya</SecondaryButton>
-                    </Link>
-                    <template v-if="$page.props.auth?.user">
-                        <Link :href="route('dashboard')">
-                            <PrimaryButton class="h-9 px-3.5 text-xs">Ke Dashboard</PrimaryButton>
-                        </Link>
-                    </template>
-                    <template v-else>
-                        <Link :href="route('login')" class="rounded-full px-3.5 py-2 font-semibold text-ink-muted transition hover:text-ink">
-                            Masuk
-                        </Link>
-                        <Link :href="route('register')">
-                            <PrimaryButton class="h-9 px-4 text-xs">Daftar Akun</PrimaryButton>
-                        </Link>
-                    </template>
-                </div>
-            </div>
-        </header>
-
-        <section class="border-b border-hairline bg-card py-10 sm:py-12">
+        <section class="mt-2 rounded-2xl border border-hairline bg-card py-8 shadow-card sm:py-10">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                     <div class="max-w-2xl">
@@ -237,7 +197,7 @@ function resetFilters() {
                 <div v-if="hasActiveFilters" class="mt-3">
                     <button
                         type="button"
-                        class="text-xs font-semibold text-primary underline hover:text-primary-emphasis"
+                        class="text-xs font-semibold text-brand-ink underline hover:text-primary-emphasis"
                         @click="resetFilters"
                     >
                         Reset semua filter
@@ -286,7 +246,7 @@ function resetFilters() {
                         </div>
 
                         <h2 class="mt-3 text-base font-bold text-ink">
-                            <Link :href="route('programs.show', program.id)" class="block rounded-lg hover:text-primary">
+                            <Link :href="route('programs.show', program.id)" class="block rounded-lg hover:text-brand-ink">
                                 {{ program.title }}
                             </Link>
                         </h2>
@@ -347,7 +307,7 @@ function resetFilters() {
                 <Link
                     v-if="programs.prev_page_url"
                     :href="programs.prev_page_url"
-                    class="rounded-full px-4 py-2 font-medium text-primary hover:bg-lightprimary"
+                    class="rounded-full px-4 py-2 font-medium text-brand-ink hover:bg-lightprimary"
                 >
                     ← Sebelumnya
                 </Link>
@@ -358,12 +318,12 @@ function resetFilters() {
                 <Link
                     v-if="programs.next_page_url"
                     :href="programs.next_page_url"
-                    class="rounded-full px-4 py-2 font-medium text-primary hover:bg-lightprimary"
+                    class="rounded-full px-4 py-2 font-medium text-brand-ink hover:bg-lightprimary"
                 >
                     Berikutnya →
                 </Link>
                 <span v-else class="px-4 py-2 text-ink-muted">Berikutnya →</span>
             </nav>
         </main>
-    </div>
+    </PublicAwareLayout>
 </template>

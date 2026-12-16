@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import PemdaLayout from '@/Layouts/PemdaLayout.vue';
+import Dropdown from '@/Components/Dropdown.vue';
 import Modal from '@/Components/Modal.vue';
 import StatCard from '@/Components/StatCard.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
@@ -201,7 +202,7 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
 
 <template>
     <div>
-        <Head title="Kelola Program & Event — KONEKSA" />
+        <Head title="Kelola Program & Event" />
 
         <PemdaLayout
             title="Program & Event Pemberdayaan"
@@ -307,7 +308,7 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
                             <button
                                 v-if="hasActiveFilters"
                                 type="button"
-                                class="rounded-full px-3 py-2 text-xs font-semibold text-primary hover:bg-lightprimary"
+                                class="rounded-full px-3 py-2 text-xs font-semibold text-brand-ink hover:bg-lightprimary"
                                 @click="resetFilters"
                             >
                                 Reset
@@ -336,7 +337,7 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
                         <article v-for="program in programs.data" :key="program.id" class="py-5">
                             <div class="grid items-start gap-4 lg:grid-cols-12">
                                 <div class="min-w-0 lg:col-span-4">
-                                    <h3 class="break-words text-sm font-bold text-ink">{{ program.title }}</h3>
+                                    <h3 class="line-clamp-2 break-words text-sm font-bold text-ink">{{ program.title }}</h3>
                                     <div class="mt-2 flex flex-wrap items-center gap-2">
                                         <StatusBadge tone="primary">{{ program.category || 'Umum' }}</StatusBadge>
                                         <StatusBadge tone="secondary">Sasaran: {{ targetLabel(program.target_participant) }}</StatusBadge>
@@ -373,39 +374,76 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
                                         {{ statusBadgeInfo(program).label }}
                                     </StatusBadge>
 
-                                    <div class="flex flex-wrap items-center gap-2">
+                                    <div class="flex items-center gap-2">
                                         <Link
                                             :href="route('pemda.programs.applicants.index', program.id)"
-                                            class="inline-flex h-9 items-center rounded-full border border-primary/30 bg-lightprimary px-3.5 text-xs font-semibold text-primary transition hover:opacity-90"
+                                            class="inline-flex h-9 items-center rounded-full border border-primary/30 bg-lightprimary px-3.5 text-xs font-semibold text-brand-ink transition hover:opacity-90"
                                         >
                                             Peserta &amp; Seleksi ({{ program.applications_count }})
                                         </Link>
-                                        <PrimaryButton
-                                            v-if="program.status !== 'published'"
-                                            type="button"
-                                            class="h-9 px-3.5 text-xs"
-                                            :disabled="statusForm.processing"
-                                            @click="changeStatus(program, 'published')"
-                                        >
-                                            {{ program.status === 'draft' ? 'Publikasikan & Buka' : 'Buka Pendaftaran' }}
-                                        </PrimaryButton>
-                                        <DangerButton
-                                            v-if="program.status === 'published'"
-                                            type="button"
-                                            class="h-9 px-3.5 text-xs"
-                                            :disabled="statusForm.processing"
-                                            @click="changeStatus(program, 'closed')"
-                                        >
-                                            Tutup Pendaftaran
-                                        </DangerButton>
-                                        <SecondaryButton
-                                            type="button"
-                                            class="h-9 px-3 text-xs"
-                                            :aria-expanded="expandedId === program.id"
-                                            @click="toggleDetail(program.id)"
-                                        >
-                                            {{ expandedId === program.id ? 'Tutup ▴' : 'Rincian ▾' }}
-                                        </SecondaryButton>
+                                        <Dropdown align="right" width="56">
+                                            <template #trigger>
+                                                <button
+                                                    type="button"
+                                                    class="inline-flex size-9 items-center justify-center rounded-full border border-hairline text-ink-muted transition hover:border-primary hover:text-brand-ink"
+                                                    :aria-label="`Aksi lain untuk ${program.title}`"
+                                                    aria-haspopup="menu"
+                                                >
+                                                    <svg viewBox="0 0 24 24" class="size-5" fill="currentColor" aria-hidden="true">
+                                                        <circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" />
+                                                    </svg>
+                                                </button>
+                                            </template>
+                                            <template #content>
+                                                <div role="menu" class="flex flex-col text-sm">
+                                                    <button
+                                                        v-if="program.status !== 'published'"
+                                                        type="button"
+                                                        role="menuitem"
+                                                        class="rounded-lg px-3 py-2 text-left font-semibold text-brand-ink hover:bg-muted"
+                                                        :disabled="statusForm.processing"
+                                                        @click="changeStatus(program, 'published')"
+                                                    >
+                                                        {{ program.status === 'draft' ? 'Publikasikan & buka pendaftaran' : 'Buka pendaftaran' }}
+                                                    </button>
+                                                    <button
+                                                        v-if="program.status === 'published'"
+                                                        type="button"
+                                                        role="menuitem"
+                                                        class="rounded-lg px-3 py-2 text-left font-semibold text-error-emphasis hover:bg-muted"
+                                                        :disabled="statusForm.processing"
+                                                        @click="changeStatus(program, 'closed')"
+                                                    >
+                                                        Tutup pendaftaran
+                                                    </button>
+                                                    <button type="button" role="menuitem" class="rounded-lg px-3 py-2 text-left text-ink hover:bg-muted" @click="toggleDetail(program.id)">
+                                                        {{ expandedId === program.id ? 'Sembunyikan rincian' : 'Lihat rincian' }}
+                                                    </button>
+                                                    <button type="button" role="menuitem" class="rounded-lg px-3 py-2 text-left text-ink hover:bg-muted" @click="openForm(program)">
+                                                        Edit program
+                                                    </button>
+                                                    <button
+                                                        v-if="program.status !== 'draft'"
+                                                        type="button"
+                                                        role="menuitem"
+                                                        class="rounded-lg px-3 py-2 text-left text-ink hover:bg-muted"
+                                                        :disabled="statusForm.processing"
+                                                        @click="changeStatus(program, 'draft')"
+                                                    >
+                                                        Jadikan draft
+                                                    </button>
+                                                    <button
+                                                        v-if="program.applications_count === 0"
+                                                        type="button"
+                                                        role="menuitem"
+                                                        class="rounded-lg px-3 py-2 text-left text-error-emphasis hover:bg-muted"
+                                                        @click="confirmDelete(program)"
+                                                    >
+                                                        Hapus program
+                                                    </button>
+                                                </div>
+                                            </template>
+                                        </Dropdown>
                                     </div>
                                 </div>
                             </div>
@@ -447,30 +485,9 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
                                     </div>
                                 </div>
 
-                                <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
-                                    <div class="flex flex-wrap gap-2">
-                                        <SecondaryButton type="button" @click="openForm(program)">Edit program</SecondaryButton>
-                                        <SecondaryButton
-                                            v-if="program.status !== 'draft'"
-                                            type="button"
-                                            :disabled="statusForm.processing"
-                                            @click="changeStatus(program, 'draft')"
-                                        >
-                                            Jadikan Draft
-                                        </SecondaryButton>
-                                    </div>
-
-                                    <DangerButton
-                                        v-if="program.applications_count === 0"
-                                        type="button"
-                                        @click="confirmDelete(program)"
-                                    >
-                                        Hapus program
-                                    </DangerButton>
-                                    <span v-else class="text-xs text-ink-muted">
-                                        Program sudah memiliki {{ program.applications_count }} pendaftar sehingga tidak dapat dihapus.
-                                    </span>
-                                </div>
+                                <p v-if="program.applications_count > 0" class="mt-4 border-t border-hairline pt-3 text-xs text-ink-muted">
+                                    Program sudah memiliki {{ program.applications_count }} pendaftar sehingga tidak dapat dihapus.
+                                </p>
                             </div>
                         </article>
                     </div>
@@ -483,7 +500,7 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
                         <Link
                             v-if="programs.prev_page_url"
                             :href="programs.prev_page_url"
-                            class="rounded-full px-3 py-2 font-semibold text-primary hover:bg-lightprimary"
+                            class="rounded-full px-3 py-2 font-semibold text-brand-ink hover:bg-lightprimary"
                         >
                             ← Sebelumnya
                         </Link>
@@ -494,7 +511,7 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
                         <Link
                             v-if="programs.next_page_url"
                             :href="programs.next_page_url"
-                            class="rounded-full px-3 py-2 font-semibold text-primary hover:bg-lightprimary"
+                            class="rounded-full px-3 py-2 font-semibold text-brand-ink hover:bg-lightprimary"
                         >
                             Berikutnya →
                         </Link>

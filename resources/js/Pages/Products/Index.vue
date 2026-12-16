@@ -146,7 +146,7 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
 
             <div v-if="!hasBusiness" class="rounded-2xl border border-warning/30 bg-lightwarning p-6 text-center">
                 <p class="text-sm font-semibold text-ink">Lengkapi profil usaha terlebih dahulu sebelum menambahkan produk.</p>
-                <Link :href="route('business-profile.edit')" class="mt-3 inline-flex h-10 items-center rounded-full bg-primary px-5 text-xs font-semibold text-white">
+                <Link :href="route('business-profile.edit')" class="mt-3 inline-flex h-10 items-center rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground">
                     Lengkapi Profil Usaha →
                 </Link>
             </div>
@@ -164,7 +164,7 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
                                 :key="tab.key"
                                 type="button"
                                 class="rounded-full px-3.5 py-1.5 text-xs font-semibold transition"
-                                :class="filter === tab.key ? 'bg-primary text-white' : 'text-ink-muted hover:text-ink'"
+                                :class="filter === tab.key ? 'bg-primary text-primary-foreground' : 'text-ink-muted hover:text-ink'"
                                 @click="filter = tab.key; applyFilters()"
                             >
                                 {{ tab.label }}
@@ -201,7 +201,7 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
                                         <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs text-ink-muted">{{ product.unit }}</span>
                                     </div>
                                     <h2 class="mt-2 text-base font-bold text-ink">{{ product.name }}</h2>
-                                    <p class="mt-0.5 text-sm font-semibold text-primary tabular-nums">{{ price(product) }}</p>
+                                    <p class="mt-0.5 text-sm font-semibold text-brand-ink tabular-nums">{{ price(product) }}</p>
                                 </div>
 
                                 <div class="flex shrink-0 gap-1.5">
@@ -209,7 +209,7 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
                                     <button
                                         v-if="!product.archived_at"
                                         type="button"
-                                        class="inline-flex h-8 items-center rounded-full bg-lighterror px-3 text-xs font-semibold text-error-emphasis hover:bg-error hover:text-white"
+                                        class="inline-flex h-8 items-center rounded-full bg-lighterror px-3 text-xs font-semibold text-error-emphasis hover:bg-error hover:text-pop-ink"
                                         @click="confirmArchive(product)"
                                     >
                                         Arsipkan
@@ -221,7 +221,7 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
 
                             <button
                                 type="button"
-                                class="text-xs font-semibold text-primary hover:underline"
+                                class="text-xs font-semibold text-brand-ink hover:underline"
                                 @click="expandedId = expandedId === product.id ? null : product.id"
                             >
                                 {{ expandedId === product.id ? 'Sembunyikan varian ▴' : `Lihat ${product.variants?.length ?? 0} varian ▾` }}
@@ -280,7 +280,7 @@ onUnmounted(() => document.removeEventListener('keydown', shortcut));
                     <SecondaryButton ref="archiveCancel" @click="archiveProduct = null">Batal</SecondaryButton>
                     <button
                         type="button"
-                        class="inline-flex h-10 items-center rounded-full bg-error px-5 text-sm font-semibold text-white hover:bg-error-emphasis"
+                        class="inline-flex h-10 items-center rounded-full bg-error px-5 text-sm font-semibold text-pop-ink hover:bg-error-emphasis"
                         :disabled="archiveForm.processing"
                         @click="archive"
                     >

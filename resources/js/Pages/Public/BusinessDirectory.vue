@@ -2,10 +2,8 @@
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import EmptyState from '@/Components/EmptyState.vue';
-import EvaluatorHeaderBar from '@/Components/EvaluatorHeaderBar.vue';
-import KoneksaLogo from '@/Components/KoneksaLogo.vue';
+import PublicAwareLayout from '@/Layouts/PublicAwareLayout.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
-import ThemeToggle from '@/Components/ThemeToggle.vue';
 
 const props = defineProps({
     businesses: { type: Object, required: true },
@@ -96,47 +94,12 @@ function initials(name) {
 </script>
 
 <template>
-    <div class="public-surface min-h-dvh bg-canvas font-sans text-ink antialiased">
-        <Head title="Direktori Publik UMKM — KONEKSA" />
-        <EvaluatorHeaderBar />
-
-        <header class="sticky top-0 z-40 px-3 pt-3 sm:px-6">
-            <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 rounded-2xl border border-hairline bg-card/90 px-4 backdrop-blur-md">
-                <div class="flex items-center gap-5">
-                    <Link href="/" class="rounded-lg">
-                        <KoneksaLogo />
-                    </Link>
-                    <nav class="hidden items-center gap-2 text-sm font-medium text-ink-muted md:flex">
-                        <Link href="/" class="rounded-full px-3 py-1.5 hover:bg-muted hover:text-ink">Beranda</Link>
-                        <span class="rounded-full bg-muted px-3 py-1.5 font-semibold text-ink">Direktori UMKM</span>
-                        <Link :href="route('programs.index')" class="rounded-full px-3 py-1.5 hover:bg-muted hover:text-ink">Program Pemda</Link>
-                    </nav>
-                </div>
-
-                <div class="flex items-center gap-2">
-                    <ThemeToggle />
-                    <Link
-                        v-if="$page.props.auth?.user"
-                        :href="route('dashboard')"
-                        class="inline-flex h-10 items-center rounded-full bg-ink px-4 text-sm font-medium text-canvas hover:bg-ink/85"
-                    >
-                        Dashboard
-                    </Link>
-                    <template v-else>
-                        <Link :href="route('login')" class="hidden h-10 items-center rounded-full px-4 text-sm font-medium text-ink-muted hover:bg-muted sm:inline-flex">
-                            Masuk
-                        </Link>
-                        <Link :href="route('register')" class="inline-flex h-10 items-center rounded-full bg-ink px-4 text-sm font-medium text-canvas hover:bg-ink/85">
-                            Daftar
-                        </Link>
-                    </template>
-                </div>
-            </div>
-        </header>
+    <PublicAwareLayout active="businesses" title="Direktori UMKM">
+        <Head title="Direktori Publik UMKM" />
 
         <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
             <div class="mb-6">
-                <span class="inline-flex items-center gap-2 rounded-full bg-lightprimary px-3 py-1 text-xs font-semibold text-primary">
+                <span class="inline-flex items-center gap-2 rounded-full bg-lightprimary px-3 py-1 text-xs font-semibold text-brand-ink">
                     Direktori Usaha Terkurasi · {{ total_count }} UMKM
                 </span>
                 <h1 class="font-landing-heading mt-3 text-3xl font-bold tracking-tight text-ink">
@@ -177,7 +140,7 @@ function initials(name) {
                     <button
                         v-if="hasActiveFilters"
                         type="button"
-                        class="inline-flex h-11 items-center justify-center rounded-full border border-hairline px-4 text-sm font-medium text-ink-muted hover:border-primary hover:text-primary"
+                        class="inline-flex h-11 items-center justify-center rounded-full border border-hairline px-4 text-sm font-medium text-ink-muted hover:border-primary hover:text-brand-ink"
                         @click="resetFilters"
                     >
                         Reset
@@ -188,7 +151,7 @@ function initials(name) {
                     <button
                         type="button"
                         class="rounded-full px-3.5 py-1.5 text-xs font-semibold transition"
-                        :class="!selectedCategoryId ? 'bg-primary text-white' : 'bg-muted text-ink-muted hover:text-ink'"
+                        :class="!selectedCategoryId ? 'bg-primary text-primary-foreground' : 'bg-muted text-ink-muted hover:text-ink'"
                         @click="selectCategory(null)"
                     >
                         Semua kategori
@@ -198,7 +161,7 @@ function initials(name) {
                         :key="cat.id"
                         type="button"
                         class="rounded-full px-3.5 py-1.5 text-xs font-semibold transition"
-                        :class="selectedCategoryId === cat.id ? 'bg-primary text-white' : 'bg-muted text-ink-muted hover:text-ink'"
+                        :class="selectedCategoryId === cat.id ? 'bg-primary text-primary-foreground' : 'bg-muted text-ink-muted hover:text-ink'"
                         @click="selectCategory(cat.id)"
                     >
                         {{ cat.name }}
@@ -227,7 +190,7 @@ function initials(name) {
                         />
                         <div
                             v-else
-                            class="flex size-full items-center justify-center bg-gradient-to-br from-lightprimary to-lightinfo text-5xl font-bold text-primary/40"
+                            class="flex size-full items-center justify-center bg-gradient-to-br from-lightprimary to-lightinfo text-5xl font-bold text-brand-ink/40"
                         >
                             {{ initials(b.name) }}
                         </div>
@@ -236,7 +199,7 @@ function initials(name) {
                     <div class="flex flex-1 flex-col p-5">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
-                                <h2 class="truncate text-base font-bold text-ink group-hover:text-primary">
+                                <h2 class="truncate text-base font-bold text-ink group-hover:text-brand-ink">
                                     <Link :href="detailUrl(b.id)" class="after:absolute after:inset-0">
                                         {{ b.name }}
                                     </Link>
@@ -278,7 +241,7 @@ function initials(name) {
                     <button
                         v-if="hasActiveFilters"
                         type="button"
-                        class="inline-flex h-10 items-center rounded-full bg-primary px-5 text-sm font-medium text-white hover:bg-primary-emphasis"
+                        class="inline-flex h-10 items-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary-emphasis"
                         @click="resetFilters"
                     >
                         Reset filter
@@ -293,7 +256,7 @@ function initials(name) {
                         v-if="link.url"
                         :href="link.url"
                         class="inline-flex h-9 min-w-9 items-center justify-center rounded-full px-3 text-xs font-semibold transition"
-                        :class="link.active ? 'bg-primary text-white' : 'border border-hairline bg-card text-ink-muted hover:text-ink'"
+                        :class="link.active ? 'bg-primary text-primary-foreground' : 'border border-hairline bg-card text-ink-muted hover:text-ink'"
                         v-html="link.label"
                     />
                     <span
@@ -304,5 +267,5 @@ function initials(name) {
                 </template>
             </nav>
         </main>
-    </div>
+    </PublicAwareLayout>
 </template>

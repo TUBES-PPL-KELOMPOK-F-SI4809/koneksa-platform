@@ -119,7 +119,7 @@ watch(
 
 <template>
     <div>
-        <Head title="Fasilitasi & Mediasi Kemitraan — KONEKSA" />
+        <Head title="Fasilitasi & Mediasi Kemitraan" />
 
         <PemdaLayout
             title="Fasilitasi & Mediasi Kemitraan"
@@ -153,7 +153,7 @@ watch(
                     <StatCard
                         label="Total pengajuan terfilter"
                         :value="mediationRequests.total"
-                        badge="FR-28"
+                        badge="Mediasi"
                         tone="primary"
                         delta="Permintaan fasilitasi kemitraan"
                     />
@@ -196,7 +196,7 @@ watch(
                             <button
                                 v-if="statusFilter !== 'all'"
                                 type="button"
-                                class="rounded-full px-3 py-2 text-xs font-semibold text-primary hover:bg-lightprimary"
+                                class="rounded-full px-3 py-2 text-xs font-semibold text-brand-ink hover:bg-lightprimary"
                                 @click="resetFilter"
                             >
                                 Reset

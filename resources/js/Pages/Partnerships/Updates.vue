@@ -89,7 +89,7 @@ const guideSteps = [
                     role="status"
                     class="rounded-2xl border border-primary/30 bg-lightprimary px-4 py-3 text-xs font-medium text-ink"
                 >
-                    Mode Pemantauan ({{ user_role === 'pemda' ? 'Pemerintah Daerah' : 'Superadmin' }}): Anda dapat melihat seluruh riwayat perkembangan kemitraan secara hanya-baca sesuai kewenangan akses (BR-13).
+                    Mode Pemantauan ({{ user_role === 'pemda' ? 'Pemerintah Daerah' : 'Superadmin' }}): Anda dapat melihat seluruh riwayat perkembangan kemitraan secara hanya-baca sesuai kewenangan akses.
                 </div>
 
                 <section class="rounded-2xl border border-hairline bg-card p-6 shadow-card">
@@ -99,13 +99,13 @@ const guideSteps = [
                         </StatusBadge>
                         <span
                             v-if="partnership.cooperation_type"
-                            class="rounded-full bg-lightprimary px-2.5 py-0.5 text-[11px] font-semibold text-primary"
+                            class="rounded-full bg-lightprimary px-2.5 py-0.5 text-[11px] font-semibold text-brand-ink"
                         >
                             {{ partnership.cooperation_type.name }}
                         </span>
                         <span
                             v-if="partnership.digital_offering"
-                            class="rounded-full bg-lightsecondary px-2.5 py-0.5 text-[11px] font-semibold text-secondary"
+                            class="rounded-full bg-lightsecondary px-2.5 py-0.5 text-[11px] font-semibold text-secondary-ink"
                         >
                             Solusi: {{ partnership.digital_offering.title }}
                         </span>

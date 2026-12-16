@@ -78,8 +78,8 @@ function formatDate(dateStr) {
 </script>
 
 <template>
-    <AuthenticatedLayout>
-        <Head title="Audit Trail Sistem — KONEKSA" />
+    <AuthenticatedLayout title="Audit Trail">
+        <Head title="Audit Trail Sistem" />
 
         <div class="space-y-6">
             <PageHeader
@@ -179,7 +179,7 @@ function formatDate(dateStr) {
                                             <button
                                                 v-if="log.metadata"
                                                 type="button"
-                                                class="font-semibold text-primary underline"
+                                                class="font-semibold text-brand-ink underline"
                                                 @click="toggleMetadata(log.id)"
                                             >
                                                 {{ expandedRowId === log.id ? 'Tutup' : 'Lihat Metadata' }}
@@ -217,7 +217,7 @@ function formatDate(dateStr) {
                                 v-if="link.url"
                                 :href="link.url"
                                 class="rounded-full border px-3 py-1 font-medium transition"
-                                :class="link.active ? 'border-primary bg-primary text-white' : 'border-hairline bg-card text-ink-muted hover:bg-muted'"
+                                :class="link.active ? 'border-primary bg-primary text-primary-foreground' : 'border-hairline bg-card text-ink-muted hover:bg-muted'"
                                 v-html="link.label"
                             />
                             <span

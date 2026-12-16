@@ -64,11 +64,11 @@ class LowStockTest extends TestCase
             ->where('products.data.0.variants.0.stock_status', 'healthy'));
     }
 
-    public function test_dashboard_without_business_is_empty_and_other_roles_keep_their_dashboard(): void
+    public function test_dashboard_without_business_is_empty_and_mitra_and_admin_keep_their_dashboard(): void
     {
         $this->actingAs(User::factory()->umkm()->create())->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
             ->component('Umkm/Dashboard')->where('counts.active', 0)->where('hasBusiness', false)->has('lowStockVariants', 0));
-        foreach (['mitra', 'pemda', 'admin'] as $role) {
+        foreach (['mitra', 'admin'] as $role) {
             $this->actingAs(User::factory()->create(['role' => $role]))->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
                 ->component('Dashboard')->where('role', $role)->missing('lowStockVariants'));
         }

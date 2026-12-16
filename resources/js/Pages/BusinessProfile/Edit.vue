@@ -114,7 +114,7 @@ function save() {
             <Link
                 v-if="business?.id && business?.published_at"
                 :href="route('public.businesses.show', business.id)"
-                class="inline-flex h-10 items-center rounded-full border border-hairline bg-card px-4 text-xs font-semibold text-ink hover:border-primary hover:text-primary"
+                class="inline-flex h-10 items-center rounded-full border border-hairline bg-card px-4 text-xs font-semibold text-ink hover:border-primary hover:text-brand-ink"
             >
                 Lihat Profil Publik →
             </Link>
@@ -223,10 +223,10 @@ function save() {
                     </div>
                 </section>
 
-                <!-- Kebutuhan Kolaborasi (FR-23) -->
+                <!-- Kebutuhan Kolaborasi -->
                 <section class="rounded-2xl border border-hairline bg-card p-6 shadow-card">
                     <h2 class="border-b border-hairline pb-4 text-base font-semibold text-ink">
-                        Kebutuhan Kolaborasi Bisnis (FR-23)
+                        Kebutuhan Kolaborasi Bisnis
                     </h2>
                     <div class="mt-4">
                         <InputLabel for="business-business_needs" value="Rincian Kebutuhan Kerja Sama" />
@@ -241,17 +241,17 @@ function save() {
                     </div>
                 </section>
 
-                <!-- Publikasi & Privasi Performa (FR-22) -->
+                <!-- Publikasi & Privasi Performa -->
                 <section class="rounded-2xl border border-hairline bg-card p-6 shadow-card space-y-4">
                     <h2 class="border-b border-hairline pb-4 text-base font-semibold text-ink">
-                        Kontrol Publikasi &amp; Privasi Performa (FR-22)
+                        Kontrol Publikasi &amp; Privasi Performa
                     </h2>
 
                     <label class="flex items-start gap-3 rounded-xl bg-canvas p-4 cursor-pointer">
                         <input
                             v-model="form.is_published"
                             type="checkbox"
-                            class="mt-0.5 size-4 rounded border-input text-primary"
+                            class="mt-0.5 size-4 rounded border-input text-brand-ink"
                         />
                         <div>
                             <p class="text-sm font-semibold text-ink">Publikasikan profil UMKM ke direktori publik</p>
@@ -271,7 +271,7 @@ function save() {
                             <input
                                 v-model="form.public_performance_config.show_performance_stats"
                                 type="checkbox"
-                                class="size-4 rounded border-input text-primary"
+                                class="size-4 rounded border-input text-brand-ink"
                             />
                         </label>
 
@@ -281,7 +281,7 @@ function save() {
                                 v-model="form.public_performance_config.show_active_products"
                                 type="checkbox"
                                 :disabled="!form.public_performance_config.show_performance_stats"
-                                class="size-4 rounded border-input text-primary"
+                                class="size-4 rounded border-input text-brand-ink"
                             />
                         </label>
 
@@ -291,7 +291,7 @@ function save() {
                                 v-model="form.public_performance_config.show_sales_volume"
                                 type="checkbox"
                                 :disabled="!form.public_performance_config.show_performance_stats"
-                                class="size-4 rounded border-input text-primary"
+                                class="size-4 rounded border-input text-brand-ink"
                             />
                         </label>
                     </div>
@@ -312,7 +312,7 @@ function save() {
                 <div class="rounded-2xl border border-hairline bg-card p-5 shadow-card">
                     <p class="text-xs font-semibold tracking-wider text-ink-subtle uppercase">Pratinjau Kartu Direktori</p>
                     <div class="mt-4 flex items-center gap-3">
-                        <span class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-lightprimary font-bold text-primary">
+                        <span class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-lightprimary font-bold text-brand-ink">
                             {{ businessInitials }}
                         </span>
                         <div class="min-w-0">
