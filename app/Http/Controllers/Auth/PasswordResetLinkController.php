@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -17,9 +18,7 @@ class PasswordResetLinkController extends Controller
      */
     public function create(): Response
     {
-        return Inertia::render('Auth/ForgotPassword', [
-            'status' => session('status'),
-        ]);
+        return Inertia::render('Auth/ForgotPassword');
     }
 
     /**
@@ -27,7 +26,7 @@ class PasswordResetLinkController extends Controller
      *
      * @throws ValidationException
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         $request->validate([
             'email' => 'required|email',
@@ -39,6 +38,11 @@ class PasswordResetLinkController extends Controller
         $status = Password::sendResetLink(
             $request->only('email')
         );
+
+        // Respons JSON (form React) selalu sama agar keberadaan email tidak bocor.
+        if ($request->wantsJson() && in_array($status, [Password::RESET_LINK_SENT, Password::INVALID_USER], true)) {
+            return response()->json(['status' => 'sent']);
+        }
 
         if ($status == Password::RESET_LINK_SENT) {
             return back()->with('status', __($status));

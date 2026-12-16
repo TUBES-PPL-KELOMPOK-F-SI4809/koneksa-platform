@@ -35,8 +35,8 @@ class PemdaPartnershipMonitoringTest extends TestCase
             'industry' => 'Ritel',
         ]);
 
-        $distribusi = CooperationType::create(['name' => 'Distribusi']);
-        $pendampingan = CooperationType::create(['name' => 'Pendampingan']);
+        $distribusi = CooperationType::create(['name' => 'Distribusi', 'slug' => 'distribusi']);
+        $pendampingan = CooperationType::create(['name' => 'Pendampingan', 'slug' => 'pendampingan']);
 
         $ongoing = CollaborationProposal::create([
             'business_id' => $business->id,
@@ -51,6 +51,7 @@ class PemdaPartnershipMonitoringTest extends TestCase
             'period_start' => '2026-10-01',
             'period_end' => '2026-12-31',
         ]);
+        $ongoing->forceFill(['created_at' => '2026-10-15 10:00:00'])->saveQuietly();
 
         CollaborationUpdate::create([
             'collaboration_proposal_id' => $ongoing->id,
@@ -60,7 +61,7 @@ class PemdaPartnershipMonitoringTest extends TestCase
             'progress_percentage' => 40,
         ]);
 
-        CollaborationProposal::create([
+        $completed = CollaborationProposal::create([
             'business_id' => $business->id,
             'partner_profile_id' => $partner->id,
             'initiated_by' => $umkmOwner->id,
@@ -71,6 +72,7 @@ class PemdaPartnershipMonitoringTest extends TestCase
             'period_start' => '2026-01-01',
             'period_end' => '2026-03-31',
         ]);
+        $completed->forceFill(['created_at' => '2026-01-15 10:00:00'])->saveQuietly();
 
         // Proposal pending tidak boleh muncul di monitoring kemitraan Pemda
         CollaborationProposal::create([
@@ -84,29 +86,31 @@ class PemdaPartnershipMonitoringTest extends TestCase
         ]);
 
         $this->actingAs($pemda)
-            ->get(route('partnerships.index'))
+            ->get(route('monitoring.partnerships'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Partnerships/Index')
-                ->where('counts.total', 2)
-                ->has('partnerships.data', 2)
+                ->component('Pemda/Partnerships')
+                ->where('queries', fn ($q) => count(collect($q)->get('monitoring.partnerships', [])) === 2)
             );
 
         $this->actingAs($pemda)
-            ->get(route('partnerships.index', [
-                'search' => 'Sambal Nusantara',
-                'cooperation_type_id' => $distribusi->id,
+            ->get(route('monitoring.partnerships', [
+                'q' => 'Sambal Nusantara',
+                'type' => 'distribusi',
                 'status' => CollaborationProposal::STATUS_ONGOING,
-                'period_from' => '2026-10-01',
-                'period_to' => '2026-12-31',
+                'from' => '2026-10-01',
+                'to' => '2026-12-31',
             ]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Partnerships/Index')
-                ->has('partnerships.data', 1)
-                ->where('partnerships.data.0.title', 'Distribusi Nasional Q4')
-                ->where('partnerships.data.0.agreement_summary', 'Pasokan 500 botol per bulan.')
-                ->where('partnerships.data.0.updates_count', 1)
+                ->component('Pemda/Partnerships')
+                ->where('queries', function ($q) {
+                    $rows = collect($q)->get('monitoring.partnerships', []);
+
+                    return count($rows) === 1
+                        && $rows[0]['title'] === 'Distribusi Nasional Q4'
+                        && $rows[0]['progressPct'] === 40;
+                })
             );
     }
 
@@ -139,8 +143,18 @@ class PemdaPartnershipMonitoringTest extends TestCase
         ]);
 
         $this->actingAs($pemda)
-            ->post(route('partnerships.transition', $proposal), [
-                'target_status' => CollaborationProposal::STATUS_ONGOING,
+            ->post(route('app.partnerships.agreement', $proposal), [
+                'summary' => 'Upaya mutasi oleh Pemda',
+                'scope' => 'Pemda tidak berwenang mengubah kesepakatan bilateral.',
+                'targets' => 'Tidak boleh tersimpan',
+                'startDate' => '2026-10-01',
+                'endDate' => '2026-12-31',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($pemda)
+            ->post(route('app.partnerships.cancel', $proposal), [
+                'reason' => 'Pemda mencoba membatalkan kemitraan',
             ])
             ->assertForbidden();
     }

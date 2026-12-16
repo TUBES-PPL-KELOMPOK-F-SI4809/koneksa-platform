@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'updated_by',
     'result_summary',
     'activity_realization',
+    'declared_value',
     'target_achievement',
     'achievement_status',
     'achievement_percentage',

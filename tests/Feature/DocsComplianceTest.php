@@ -86,14 +86,14 @@ class DocsComplianceTest extends TestCase
     {
         $pemda = User::factory()->pemda()->mustChangePassword()->create();
 
-        foreach (['pemda.dashboard', 'pemda.umkm-recap.index', 'pemda.verifications.index'] as $route) {
+        foreach (['monitoring.dashboard', 'pemda.umkm-recap.index', 'pemda.verifications.index'] as $route) {
             $this->actingAs($pemda)->get(route($route))->assertForbidden();
         }
 
-        $this->actingAs($pemda)->get(route('profile.edit'))->assertOk();
+        $this->actingAs($pemda)->get(route('pemda.account'))->assertOk();
 
         $pemda->forceFill(['must_change_password' => false])->save();
-        $this->actingAs($pemda)->get(route('pemda.dashboard'))->assertOk();
+        $this->actingAs($pemda)->get(route('monitoring.dashboard'))->assertOk();
     }
 
     public function test_responding_to_proposal_is_recorded_in_audit_trail(): void
@@ -110,6 +110,7 @@ class DocsComplianceTest extends TestCase
             'user_id' => $mitra->id,
             'organization_name' => 'PT Distribusi',
             'industry' => 'Ritel',
+            'published_at' => now(),
         ]);
         $proposal = CollaborationProposal::create([
             'business_id' => $business->id,
@@ -122,13 +123,13 @@ class DocsComplianceTest extends TestCase
         ]);
 
         $this->actingAs($umkm)
-            ->postJson(route('proposals.respond', $proposal), ['decision' => 'accept'])
-            ->assertOk();
+            ->post(route('app.proposals.respond', $proposal), ['decision' => 'accepted'])
+            ->assertSessionHas('result');
 
         $this->assertSame(CollaborationProposal::STATUS_ACCEPTED, $proposal->fresh()->status);
         $this->assertDatabaseHas('audit_logs', [
             'module' => AuditLog::MODULE_COLLABORATION,
-            'action' => 'proposal.accepted',
+            'action' => 'proposal.accept',
             'actor_id' => $umkm->id,
             'auditable_id' => $proposal->id,
         ]);

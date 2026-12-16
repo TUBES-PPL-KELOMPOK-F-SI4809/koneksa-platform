@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSlug;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,19 +14,25 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'user_id',
     'business_category_id',
     'name',
+    'slug',
     'description',
     'address',
     'district',
     'subdistrict',
+    'city',
+    'production_capacity',
+    'founded_year',
     'contact_phone',
     'logo_path',
     'business_needs',
     'public_performance_config',
     'published_at',
+    'verified_at',
 ])]
 class Business extends Model
 {
     use HasFactory;
+    use HasSlug;
 
     /**
      * Get the attributes that should be cast.
@@ -37,6 +44,7 @@ class Business extends Model
         return [
             'public_performance_config' => 'array',
             'published_at' => 'datetime',
+            'verified_at' => 'datetime',
         ];
     }
 
@@ -51,6 +59,12 @@ class Business extends Model
     /**
      * Kategori usaha.
      */
+    /** Kebutuhan kerja sama terstruktur milik UMKM (FR-04.2, FR-23). */
+    public function needs(): HasMany
+    {
+        return $this->hasMany(BusinessNeed::class);
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(BusinessCategory::class, 'business_category_id');

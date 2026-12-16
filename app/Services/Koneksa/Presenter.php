@@ -1,0 +1,282 @@
+<?php
+
+namespace App\Services\Koneksa;
+
+use App\Models\AuditLog;
+use App\Models\Business;
+use App\Models\BusinessNeed;
+use App\Models\CollaborationProposal;
+use App\Models\CooperationType;
+use App\Models\PartnerProfile;
+use App\Models\Product;
+use App\Support\Org;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+
+/**
+ * Mengubah model Eloquent menjadi bentuk data yang dipakai halaman React
+ * (mengikuti kontrak referensi koneksa-app-main) tanpa membocorkan kolom internal.
+ */
+class Presenter
+{
+    public const STALLED_DAYS = 14;
+
+    /** Relasi minimum agar presenter tidak memicu N+1. */
+    public const PROPOSAL_WITH = [
+        'business.category', 'business.user', 'partnerProfile.user', 'cooperationType', 'need', 'updates',
+    ];
+
+    public static function collabType(?CooperationType $type): string
+    {
+        return $type?->slug ?: 'lainnya';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function orgSummary(Business|PartnerProfile|null $org): ?array
+    {
+        if (! $org) {
+            return null;
+        }
+
+        return [
+            'id' => Org::id($org),
+            'type' => Org::type($org),
+            'name' => Org::name($org),
+            'slug' => (string) $org->slug,
+            'category' => Org::category($org) ?? 'Lainnya',
+            'city' => $org->city ?? ($org instanceof Business ? $org->district : null) ?? '-',
+            'logoUrl' => Org::imageUrl($org->logo_path),
+            'status' => Org::isPublished($org) ? 'published' : 'draft',
+            'verifiedAt' => $org->verified_at?->toIso8601String(),
+        ];
+    }
+
+    public static function proposalStatus(CollaborationProposal $p): string
+    {
+        return $p->isPartnership() ? 'accepted' : $p->status;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function proposal(CollaborationProposal $p, Business|PartnerProfile|null $viewer): array
+    {
+        $senderIsUmkm = $p->senderParty() === 'umkm';
+        $sender = $senderIsUmkm ? $p->business : $p->partnerProfile;
+        $receiver = $senderIsUmkm ? $p->partnerProfile : $p->business;
+        $viewerId = $viewer ? Org::id($viewer) : null;
+
+        return [
+            'id' => (string) $p->id,
+            'senderOrgId' => Org::id($sender),
+            'receiverOrgId' => Org::id($receiver),
+            'needId' => $p->business_need_id ? (string) $p->business_need_id : null,
+            'senderUserId' => (string) $p->initiated_by,
+            'type' => self::collabType($p->cooperationType),
+            'title' => $p->title,
+            'message' => $p->description,
+            'region' => $p->region,
+            'volume' => $p->volume,
+            'pricingTerms' => $p->pricing_terms,
+            'durationMonths' => $p->duration_months,
+            'targetStart' => $p->target_start?->toDateString(),
+            'status' => self::proposalStatus($p),
+            'responseNote' => $p->response_note,
+            'respondedBy' => $p->responded_by ? (string) $p->responded_by : null,
+            'respondedAt' => $p->responded_at?->toIso8601String(),
+            'createdAt' => $p->created_at?->toIso8601String(),
+            'direction' => $viewerId && Org::id($receiver) === $viewerId ? 'inbox' : 'outbox',
+            'sender' => self::orgSummary($sender),
+            'receiver' => self::orgSummary($receiver),
+            'needTitle' => $p->need?->title,
+        ];
+    }
+
+    public static function lastActivity(CollaborationProposal $p): Carbon
+    {
+        return $p->last_activity_at ?? $p->responded_at ?? $p->updated_at ?? now();
+    }
+
+    public static function isStalled(CollaborationProposal $p): bool
+    {
+        return $p->partnershipStatus() === 'ongoing'
+            && self::lastActivity($p)->lt(now()->subDays(self::STALLED_DAYS));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function partnership(CollaborationProposal $p): array
+    {
+        $status = $p->partnershipStatus();
+        $latestPct = $p->relationLoaded('updates')
+            ? $p->updates->sortByDesc('created_at')->first()?->progress_percentage
+            : $p->updates()->latest('created_at')->value('progress_percentage');
+        $requestedParty = $status === 'completion_requested' && $p->transition_requested_by
+            ? ($p->business?->user_id === $p->transition_requested_by ? 'umkm' : 'mitra')
+            : null;
+
+        return [
+            'id' => (string) $p->id,
+            'proposalId' => (string) $p->id,
+            'umkmOrgId' => Org::id($p->business),
+            'mitraOrgId' => Org::id($p->partnerProfile),
+            'type' => self::collabType($p->cooperationType),
+            'title' => $p->title,
+            'status' => $status,
+            'currentVersion' => (int) $p->current_agreement_version,
+            'completionRound' => (int) $p->completion_round,
+            'completionRequestedBy' => $requestedParty
+                ? Org::id($requestedParty === 'umkm' ? $p->business : $p->partnerProfile)
+                : null,
+            'lastActivityAt' => self::lastActivity($p)->toIso8601String(),
+            'startedAt' => $p->started_at?->toIso8601String(),
+            'completedAt' => $p->completed_at?->toIso8601String(),
+            'cancelledAt' => ($p->cancelled_at ?? $p->terminated_at)?->toIso8601String(),
+            'createdAt' => ($p->responded_at ?? $p->created_at)?->toIso8601String(),
+            'umkm' => self::orgSummary($p->business),
+            'mitra' => self::orgSummary($p->partnerProfile),
+            'progressPct' => $status === 'completed' ? 100 : (int) ($latestPct ?? 0),
+            'stalled' => self::isStalled($p),
+        ];
+    }
+
+    /**
+     * Detail kemitraan untuk peserta (viewerParty) atau Pemda (read-only, viewerParty null).
+     *
+     * @return array<string, mixed>
+     */
+    public static function partnershipDetail(CollaborationProposal $p, ?string $viewerParty): array
+    {
+        $p->loadMissing(['agreementVersions', 'approvals', 'updates', 'result']);
+        $orgIdOf = fn (string $party) => Org::id($party === 'umkm' ? $p->business : $p->partnerProfile);
+        $partyOfUser = fn (?int $userId) => $p->business?->user_id === $userId ? 'umkm' : 'mitra';
+
+        $timeline = AuditLog::query()
+            ->where('auditable_type', $p->getMorphClass())
+            ->where('auditable_id', $p->id)
+            ->where('module', 'partnership')
+            ->orderBy('created_at')
+            ->get()
+            ->map(fn (AuditLog $log) => [
+                'id' => (string) $log->id,
+                'action' => $log->action,
+                'actorOrgId' => in_array($log->actor_role, ['umkm', 'mitra'], true) ? $orgIdOf($log->actor_role) : null,
+                'actorRole' => $log->actor_role,
+                'meta' => $log->metadata,
+                'createdAt' => $log->created_at?->toIso8601String(),
+            ])->values();
+
+        return [
+            ...self::partnership($p),
+            'versions' => $p->agreementVersions->map(fn ($v) => [
+                'id' => (string) $v->id,
+                'partnershipId' => (string) $p->id,
+                'version' => $v->version,
+                'summary' => $v->summary,
+                'scope' => $v->scope,
+                'startDate' => $v->start_date?->toDateString(),
+                'endDate' => $v->end_date?->toDateString(),
+                'targets' => $v->targets,
+                'createdByOrgId' => $orgIdOf($v->created_by_party),
+                'createdBy' => (string) $v->created_by,
+                'createdAt' => $v->created_at?->toIso8601String(),
+            ])->values(),
+            'approvals' => $p->approvals->sortBy('created_at')->map(fn ($a) => [
+                'subject' => $a->subject,
+                'version' => $a->version,
+                'orgId' => $orgIdOf($a->party),
+                'createdAt' => $a->created_at?->toIso8601String(),
+            ])->values(),
+            'progress' => $p->updates->sortByDesc('created_at')->map(fn ($u) => [
+                'id' => (string) $u->id,
+                'partnershipId' => (string) $p->id,
+                'orgId' => $orgIdOf($partyOfUser($u->created_by)),
+                'authorId' => (string) $u->created_by,
+                'title' => $u->activity_title,
+                'note' => $u->progress_note,
+                'progressPct' => (int) $u->progress_percentage,
+                'createdAt' => $u->created_at?->toIso8601String(),
+            ])->values(),
+            'result' => $p->result ? [
+                'summary' => $p->result->result_summary,
+                'realization' => $p->result->activity_realization,
+                'declaredValueIdr' => (int) $p->result->declared_value,
+                'achievementStatus' => $p->result->achievement_status,
+                'achievementPercentage' => $p->result->achievement_percentage,
+                'createdAt' => $p->result->created_at?->toIso8601String(),
+                'updatedAt' => $p->result->updated_at?->toIso8601String(),
+            ] : null,
+            'timeline' => $timeline,
+            'viewer' => [
+                'orgId' => $viewerParty ? $orgIdOf($viewerParty) : null,
+                'side' => $viewerParty,
+                'readOnly' => $viewerParty === null,
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function product(Product $product): array
+    {
+        $variant = $product->relationLoaded('variants') ? $product->variants->first() : $product->variants()->first();
+
+        return [
+            'id' => (string) $product->id,
+            'orgId' => 'u'.$product->business_id,
+            'name' => $product->name,
+            'priceIdr' => (int) round((float) ($variant?->selling_price ?? 0)),
+            'unit' => $product->unit ?? 'pcs',
+            'description' => (string) ($product->description ?? ''),
+            'imageUrl' => Org::imageUrl($product->image_path),
+            'minOrderQty' => $product->min_order_qty,
+            'wholesalePriceIdr' => $product->wholesale_price !== null ? (int) round((float) $product->wholesale_price) : null,
+            'netContent' => $product->net_content,
+            'shelfLife' => $product->shelf_life,
+            'leadTimeDays' => $product->lead_time_days,
+            'archivedAt' => $product->archived_at?->toIso8601String(),
+            'createdAt' => $product->created_at?->toIso8601String(),
+            'updatedAt' => $product->updated_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function need(BusinessNeed $need): array
+    {
+        return [
+            'id' => (string) $need->id,
+            'orgId' => 'u'.$need->business_id,
+            'type' => self::collabType($need->cooperationType),
+            'title' => $need->title,
+            'description' => $need->description,
+            'volume' => $need->volume,
+            'region' => $need->region,
+            'budget' => $need->budget,
+            'deadline' => $need->deadline?->toDateString(),
+            'status' => $need->status,
+            'createdAt' => $need->created_at?->toIso8601String(),
+            'updatedAt' => $need->updated_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * Rekam jejak kemitraan per organisasi: total, aktif, selesai.
+     *
+     * @param  Collection<int, CollaborationProposal>  $partnerships
+     * @return array{total: int, active: int, completed: int}
+     */
+    public static function track(Collection $partnerships): array
+    {
+        return [
+            'total' => $partnerships->count(),
+            'active' => $partnerships->filter(fn ($p) => in_array($p->partnershipStatus(), ['ongoing', 'completion_requested'], true))->count(),
+            'completed' => $partnerships->filter(fn ($p) => $p->status === CollaborationProposal::STATUS_COMPLETED)->count(),
+        ];
+    }
+}
