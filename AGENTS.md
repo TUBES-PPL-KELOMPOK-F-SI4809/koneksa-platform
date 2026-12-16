@@ -30,7 +30,7 @@ Setiap agent AI di semua perangkat developer **wajib mengikuti alur 3-tahap seca
    - Untuk struktur atau batas modul: baca [Clean Code](docs/guidelines/CLEAN-CODE.md) dan [Pengembangan Fitur](docs/guidelines/FEATURE-DEVELOPMENT-GUIDE.md).
    - Jangan pernah berasumsi atau mengarang kontrak endpoint/skema tanpa memverifikasi dokumen acuan di atas.
 3. **Tahap 3 — Wajib Periksa Contoh UI jika Mengimplementasikan Frontend**:
-   - Setiap tugas UI/Frontend (Vue 3 / Inertia / Tailwind v3), agent **wajib membaca [FRONTEND-UI-EXAMPLES.md](docs/design-system/FRONTEND-UI-EXAMPLES.md)** dan melihat contoh blueprint konkret di direktori [`docs/design-system/examples/`](docs/design-system/examples/) (desain *Modern Bento Dashboard*, adaptasi `ui/sidebar` shadcn, palet Indigo/Cyan, `StatCard.vue`, `StatusBadge.vue`, serta layout peran).
+   - Setiap tugas UI/Frontend (Vue 3 / Inertia / Tailwind v3), agent **wajib membaca [FRONTEND-UI-EXAMPLES.md](docs/design-system/FRONTEND-UI-EXAMPLES.md)** yang memetakan berkas produksi acuan (`AppShell.vue`, `StatCard.vue`, `StatusBadge.vue`, layout peran) dengan desain aktual: kartu lembut, palet sky-blue/violet, mode gelap, dan token CSS variable.
    - Hal ini wajib dipatuhi agar UI yang dibangun oleh developer/device mana pun memiliki acuan visual, arsitektur komponen, dan pengalaman pengguna (*progressive disclosure*) yang seragam dan konsisten.
 4. **Tahap 4 — Konfirmasi Dependensi & Pilih Skill yang Dibutuhkan**:
    - Konfirmasi dependensi melalui composer.json/package.json dan lockfile sebelum memakai API baru.
@@ -41,7 +41,7 @@ Setiap agent AI di semua perangkat developer **wajib mengikuti alur 3-tahap seca
 | Pragmatisme / Minimal Diff | `ponytail` | **Utamakan di semua tugas coding**: solusi paling ringkas, anti-overengineering, minimalkan diff |
 | PHP / Laravel | .agents/skills/laravel-best-practices/SKILL.md | Best practice controller, form request, policy, dan service |
 | Vue 3 / Inertia v2 | .agents/skills/inertia-vue-development/SKILL.md | Form helper (`useForm`), routing `<Link>`, deferred props, dan navigasi |
-| Memilih/Menambah Komponen UI | .agents/skills/shadcn-ui/SKILL.md (adaptasi Vue) | Rujuk contoh di `docs/design-system/examples/Components/` |
+| Memilih/Menambah Komponen UI | .agents/skills/shadcn-ui/SKILL.md (adaptasi Vue) | Rujuk komponen aktual di `resources/js/Components/` |
 | Utility CSS / Layout | .agents/skills/tailwindcss-development/SKILL.md | Token Tailwind v3 (`canvas`, `hairline`, `primary`, `secondary`) |
 | Desain / Review UI | .agents/skills/ui-ux-pro-max/SKILL.md | Baseline visual bento & aksesibilitas pengguna awam |
 | Test Desain & Review | .agents/skills/testing-best-practices/SKILL.md | Pola Feature test, boundary testing, dan isolasi dependensi |

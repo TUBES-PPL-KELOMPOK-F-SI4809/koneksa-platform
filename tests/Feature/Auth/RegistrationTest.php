@@ -29,7 +29,7 @@ class RegistrationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect('/onboarding');
 
         $user = User::where('email', 'umkm@koneksa.id')->first();
         $this->assertNotNull($user);
@@ -49,7 +49,7 @@ class RegistrationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect('/onboarding');
 
         $user = User::where('email', 'mitra@koneksa.id')->first();
         $this->assertNotNull($user);
@@ -125,12 +125,13 @@ class RegistrationTest extends TestCase
             'password_confirmation' => 'password',
         ]);
 
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect('/onboarding');
         $user = User::where('email', 'umkm-baru@koneksa.id')->firstOrFail();
         $this->assertNotNull($user->email_verified_at);
 
-        $this->actingAs($user)
-            ->get(route('dashboard'))
-            ->assertOk();
+        // Akun baru tanpa organisasi diarahkan ke onboarding, bukan 403.
+        $this->actingAs($user)->get(route('dashboard'))->assertRedirect('/app');
+        $this->actingAs($user)->get('/app')->assertRedirect('/onboarding');
+        $this->actingAs($user)->get('/onboarding')->assertOk();
     }
 }

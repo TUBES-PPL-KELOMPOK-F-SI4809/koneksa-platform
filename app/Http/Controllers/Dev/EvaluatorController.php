@@ -65,8 +65,9 @@ class EvaluatorController extends Controller
         Auth::guard('web')->login($targetUser);
         if ($request->hasSession()) {
             $request->session()->regenerate();
+            $targetUser->claimSession($request->session()->getId());
         }
 
-        return redirect()->route('dashboard');
+        return redirect(in_array($targetUser->role, ['pemda', 'admin'], true) ? '/pemda' : '/app');
     }
 }

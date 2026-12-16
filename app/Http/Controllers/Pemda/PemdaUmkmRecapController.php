@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\BusinessCategory;
 use App\Services\AuditLogService;
 use App\Services\Pemda\PemdaUmkmRecapService;
+use App\Support\SafeCsv;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -126,7 +127,7 @@ class PemdaUmkmRecapController extends Controller
             ]);
 
             foreach ($rows as $row) {
-                fputcsv($handle, [
+                fputcsv($handle, SafeCsv::row([
                     $row['id'],
                     $row['name'],
                     $row['owner_name'],
@@ -137,7 +138,7 @@ class PemdaUmkmRecapController extends Controller
                     $publicationLabels[$row['publication_status']] ?? $row['publication_status'],
                     $verificationLabels[$row['verification_status']] ?? $row['verification_status'],
                     $row['registered_at'],
-                ]);
+                ]));
             }
 
             fclose($handle);

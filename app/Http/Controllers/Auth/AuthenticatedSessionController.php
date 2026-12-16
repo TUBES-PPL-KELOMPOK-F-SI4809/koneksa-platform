@@ -5,11 +5,12 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\AuditLog;
+use App\Models\User;
 use App\Services\AuditLogService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -20,16 +21,13 @@ class AuthenticatedSessionController extends Controller
      */
     public function create(): Response
     {
-        return Inertia::render('Auth/Login', [
-            'canResetPassword' => Route::has('password.request'),
-            'status' => session('status'),
-        ]);
+        return Inertia::render('Auth/Login');
     }
 
     /**
      * Handle an incoming authentication request.
      */
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request): RedirectResponse|JsonResponse
     {
         $request->authenticate();
 
@@ -37,6 +35,8 @@ class AuthenticatedSessionController extends Controller
 
         $user = $request->user();
         if ($user) {
+            $user->claimSession($request->session()->getId());
+
             app(AuditLogService::class)->log(
                 AuditLog::MODULE_AUTH,
                 'auth.login',
@@ -46,11 +46,22 @@ class AuthenticatedSessionController extends Controller
             );
         }
 
+        $home = in_array($user?->role, [User::ROLE_PEMDA, User::ROLE_ADMIN], true) ? '/pemda' : '/app';
+
         if ($user?->must_change_password) {
-            return redirect()->route('profile.edit')->with('status', 'must-change-password');
+            $request->session()->flash('error', 'Ganti password sementara Anda sebelum melanjutkan.');
+            $next = $home === '/pemda' ? '/pemda/akun' : '/app/akun';
+
+            return $request->wantsJson()
+                ? response()->json(['user' => ['role' => $user->role], 'next' => $next])
+                : redirect($next);
         }
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        if ($request->wantsJson()) {
+            return response()->json(['user' => ['role' => $user?->role], 'next' => null]);
+        }
+
+        return redirect()->intended($home);
     }
 
     /**

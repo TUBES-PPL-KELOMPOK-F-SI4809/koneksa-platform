@@ -25,8 +25,8 @@ class DigitalOfferingTest extends TestCase
     {
         parent::setUp();
 
-        $this->digitalType = CooperationType::create(['name' => 'Digitalisasi & Adopsi Teknologi']);
-        $this->mentoringType = CooperationType::create(['name' => 'Pelatihan, Workshop & Mentoring']);
+        $this->digitalType = CooperationType::create(['name' => 'Digitalisasi & Adopsi Teknologi', 'slug' => 'lainnya']);
+        $this->mentoringType = CooperationType::create(['name' => 'Pelatihan, Workshop & Mentoring', 'slug' => 'pendampingan']);
     }
 
     private function createUmkmWithBusiness(string $businessName = 'Kopi Lestari Bandung'): array
@@ -54,6 +54,7 @@ class DigitalOfferingTest extends TestCase
         $profile = PartnerProfile::factory()->create([
             'user_id' => $user->id,
             'organization_name' => $orgName,
+            'published_at' => now(),
         ]);
         $profile->cooperationTypes()->sync([$this->digitalType->id]);
 
@@ -281,48 +282,48 @@ class DigitalOfferingTest extends TestCase
 
         // Tidak boleh mengajukan ke penawaran draft
         $this->actingAs($umkmUser)
-            ->post(route('proposals.store'), [
-                'partner_profile_id' => $profile->id,
-                'digital_offering_id' => $draft->id,
-                'cooperation_type_id' => $this->digitalType->id,
+            ->post(route('app.proposals.store'), [
+                'receiverOrgId' => 'm'.$profile->id,
+                'digitalOfferingId' => $draft->id,
+                'type' => 'lainnya',
                 'title' => 'Minat ke Draft Offering',
-                'description' => 'Kami tertarik mencoba layanan digital yang masih berstatus draft.',
+                'message' => 'Kami tertarik mencoba layanan digital yang masih berstatus draft.',
             ])
-            ->assertSessionHasErrors('digital_offering_id');
+            ->assertSessionHasErrors('digitalOfferingId');
 
-        // Tidak boleh mismatch partner_profile_id dengan pemilik digital_offering_id
+        // Tidak boleh mismatch receiverOrgId dengan pemilik digitalOfferingId
         $this->actingAs($umkmUser)
-            ->post(route('proposals.store'), [
-                'partner_profile_id' => $otherProfile->id,
-                'digital_offering_id' => $published->id,
-                'cooperation_type_id' => $this->digitalType->id,
+            ->post(route('app.proposals.store'), [
+                'receiverOrgId' => 'm'.$otherProfile->id,
+                'digitalOfferingId' => $published->id,
+                'type' => 'lainnya',
                 'title' => 'Minat Partner Mismatch',
-                'description' => 'Pengajuan minat dengan ID mitra yang tidak cocok dengan penawaran.',
+                'message' => 'Pengajuan minat dengan ID mitra yang tidak cocok dengan penawaran.',
             ])
-            ->assertSessionHasErrors('digital_offering_id');
+            ->assertSessionHasErrors('digitalOfferingId');
 
-        // Mitra tidak boleh mengajukan minat terhadap digital_offering_id
+        // Mitra tidak boleh mengajukan minat terhadap digitalOfferingId
         $this->actingAs($mitraUser)
-            ->post(route('proposals.store'), [
-                'business_id' => $business->id,
-                'digital_offering_id' => $published->id,
-                'cooperation_type_id' => $this->digitalType->id,
+            ->post(route('app.proposals.store'), [
+                'receiverOrgId' => 'u'.$business->id,
+                'digitalOfferingId' => $published->id,
+                'type' => 'lainnya',
                 'title' => 'Mitra Ajukan Minat Sendiri',
-                'description' => 'Mitra tidak diperbolehkan mengajukan minat ke penawaran digital.',
+                'message' => 'Mitra tidak diperbolehkan mengajukan minat ke penawaran digital.',
             ])
-            ->assertSessionHasErrors('digital_offering_id');
+            ->assertSessionHasErrors('digitalOfferingId');
 
         // Pengajuan sah oleh UMKM (FR-18.2)
         $this->actingAs($umkmUser)
-            ->post(route('proposals.store'), [
-                'partner_profile_id' => $profile->id,
-                'digital_offering_id' => $published->id,
-                'cooperation_type_id' => $this->digitalType->id,
+            ->post(route('app.proposals.store'), [
+                'receiverOrgId' => 'm'.$profile->id,
+                'digitalOfferingId' => $published->id,
+                'type' => 'lainnya',
                 'title' => 'Minat Kolaborasi: Pendampingan Omnichannel & Kasir Digital',
-                'description' => 'Kami membutuhkan sistem kasir terintegrasi untuk dua cabang kedai kopi kami.',
+                'message' => 'Kami membutuhkan sistem kasir terintegrasi untuk dua cabang kedai kopi kami.',
             ])
             ->assertRedirect()
-            ->assertSessionHas('success');
+            ->assertSessionHas('result');
 
         $this->assertDatabaseHas('collaboration_proposals', [
             'business_id' => $business->id,
@@ -335,14 +336,14 @@ class DigitalOfferingTest extends TestCase
 
         // Pengajuan duplikat sementara masih pending ditolak
         $this->actingAs($umkmUser)
-            ->post(route('proposals.store'), [
-                'partner_profile_id' => $profile->id,
-                'digital_offering_id' => $published->id,
-                'cooperation_type_id' => $this->digitalType->id,
+            ->post(route('app.proposals.store'), [
+                'receiverOrgId' => 'm'.$profile->id,
+                'digitalOfferingId' => $published->id,
+                'type' => 'lainnya',
                 'title' => 'Minat Ganda Sementara Pending',
-                'description' => 'Mencoba mengirim minat ulang saat proposal sebelumnya masih menunggu respon.',
+                'message' => 'Mencoba mengirim minat ulang saat proposal sebelumnya masih menunggu respon.',
             ])
-            ->assertSessionHasErrors('digital_offering_id');
+            ->assertStatus(409);
 
         // Katalog UMKM menampilkan status minat yang sudah diajukan
         $this->actingAs($umkmUser)

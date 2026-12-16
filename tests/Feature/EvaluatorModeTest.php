@@ -70,7 +70,7 @@ class EvaluatorModeTest extends TestCase
             ['role' => 'admin', 'user' => $admin],
         ] as $case) {
             $this->post(route('evaluator.switch'), ['role' => $case['role']])
-                ->assertRedirect(route('dashboard'));
+                ->assertRedirect(in_array($case['role'], ['pemda', 'admin'], true) ? '/pemda' : '/app');
 
             $this->assertAuthenticatedAs($case['user']);
         }

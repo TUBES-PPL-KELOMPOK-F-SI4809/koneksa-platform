@@ -36,8 +36,8 @@ class VerificationRequestController extends Controller
                     'attachment_path' => $item->attachment_path,
                     'review_note' => $item->review_note,
                     'reviewer_name' => $item->reviewer?->name,
-                    'created_at' => $item->created_at?->timezone('Asia/Jakarta')->format('d M Y H:i'),
-                    'reviewed_at' => $item->reviewed_at?->timezone('Asia/Jakarta')->format('d M Y H:i'),
+                    'created_at' => $item->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i'),
+                    'reviewed_at' => $item->reviewed_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i'),
                 ])
             : collect();
 

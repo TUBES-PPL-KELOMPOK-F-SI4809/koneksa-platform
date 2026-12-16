@@ -44,7 +44,7 @@ class DigitalOfferingCatalogController extends Controller
         $publishedBase = DigitalOffering::query()->published();
 
         $offerings = (clone $publishedBase)
-            ->with(['partnerProfile.cooperationTypes:id,name'])
+            ->with(['partnerProfile.cooperationTypes:id,name,slug'])
             ->when($search !== '', fn (Builder $q): Builder => $q->where(function (Builder $inner) use ($search): void {
                 $inner->where('title', 'like', "%{$search}%")
                     ->orWhere('description', 'like', "%{$search}%")
@@ -80,7 +80,7 @@ class DigitalOfferingCatalogController extends Controller
                         'website_url' => $partner->website_url,
                         'contact_phone' => $partner->contact_phone,
                         'cooperation_types' => $partner->cooperationTypes
-                            ->map->only(['id', 'name'])
+                            ->map->only(['id', 'name', 'slug'])
                             ->values()
                             ->all(),
                     ] : null,
@@ -109,7 +109,7 @@ class DigitalOfferingCatalogController extends Controller
 
         $payload = [
             'offerings' => $offerings,
-            'cooperationTypes' => CooperationType::query()->orderBy('id')->get(['id', 'name']),
+            'cooperationTypes' => CooperationType::query()->orderBy('id')->get(['id', 'name', 'slug']),
             'entityCategories' => PartnerProfile::ENTITY_CATEGORIES,
             'hasBusiness' => $business !== null,
             'filters' => [
