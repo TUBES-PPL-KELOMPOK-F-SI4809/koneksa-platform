@@ -115,6 +115,11 @@ class VerificationService
                 'reviewed_at' => now(),
             ]);
 
+            // Hasil verifikasi juga tercermin di profil (lencana "Terverifikasi" di direktori).
+            if ($decision === 'approved') {
+                $locked->business?->update(['verified_at' => now()]);
+            }
+
             $this->auditLogService->log(
                 module: AuditLog::MODULE_VERIFICATION,
                 action: 'verification.decided',

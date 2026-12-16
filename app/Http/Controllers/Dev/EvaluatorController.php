@@ -68,6 +68,6 @@ class EvaluatorController extends Controller
             $targetUser->claimSession($request->session()->getId());
         }
 
-        return redirect()->route('dashboard');
+        return redirect(in_array($targetUser->role, ['pemda', 'admin'], true) ? '/pemda' : '/app');
     }
 }

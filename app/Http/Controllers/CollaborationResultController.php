@@ -2,185 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\Partnership\StoreCollaborationResultRequest;
-use App\Models\AuditLog;
 use App\Models\CollaborationProposal;
 use App\Models\CollaborationResult;
 use App\Models\CooperationType;
-use App\Services\AuditLogService;
 use App\Services\PartnershipStatusService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class CollaborationResultController extends Controller
 {
-    /**
-     * Tampilkan catatan hasil kolaborasi & form pencatatan untuk kemitraan (FR-30.1).
-     */
-    public function show(
-        Request $request,
-        CollaborationProposal $proposal,
-        PartnershipStatusService $statusService
-    ): Response|JsonResponse {
-        Gate::authorize('viewAny', [CollaborationResult::class, $proposal]);
-
-        $proposal->load([
-            'business.category',
-            'partnerProfile',
-            'cooperationType:id,name',
-            'digitalOffering:id,title',
-            'collaboration',
-            'result.recorder:id,name,role',
-            'result.updater:id,name,role',
-        ])->loadCount('updates');
-
-        $user = $request->user();
-        $collaboration = $proposal->collaboration;
-        $periodStart = $proposal->period_start ?? $collaboration?->period_start;
-        $periodEnd = $proposal->period_end ?? $collaboration?->period_end;
-
-        $payload = [
-            'partnership' => [
-                'id' => $proposal->id,
-                'title' => $proposal->title,
-                'description' => $proposal->description,
-                'status' => $proposal->status,
-                'status_label' => $statusService->statusLabel($proposal->status),
-                'status_tone' => self::statusTone($proposal->status),
-                'cooperation_type' => $proposal->cooperationType?->only(['id', 'name']),
-                'digital_offering' => $proposal->digitalOffering?->only(['id', 'title']),
-                'business' => $proposal->business ? [
-                    'id' => $proposal->business->id,
-                    'name' => $proposal->business->name,
-                    'district' => $proposal->business->district,
-                    'category_name' => $proposal->business->category?->name,
-                ] : null,
-                'partner' => $proposal->partnerProfile ? [
-                    'id' => $proposal->partnerProfile->id,
-                    'organization_name' => $proposal->partnerProfile->organization_name,
-                    'industry' => $proposal->partnerProfile->industry,
-                ] : null,
-                'agreement_summary' => $proposal->agreement_summary ?: $collaboration?->agreement_summary,
-                'target_goals' => $proposal->target_goals ?: $collaboration?->effective_target,
-                'period_start' => $periodStart?->translatedFormat('d M Y'),
-                'period_end' => $periodEnd?->translatedFormat('d M Y'),
-                'started_at_human' => $proposal->started_at?->translatedFormat('d M Y') ?? $proposal->started_at?->format('d M Y'),
-                'completed_at_human' => $proposal->completed_at?->translatedFormat('d M Y') ?? $proposal->completed_at?->format('d M Y'),
-                'updates_count' => (int) ($proposal->updates_count ?? 0),
-                'can_record_result' => $user->can('create', [CollaborationResult::class, $proposal])
-                    && $proposal->canRecordCollaborationResult(),
-            ],
-            'result' => $proposal->result ? self::formatResult($proposal->result) : null,
-            'achievement_options' => [
-                ['value' => CollaborationResult::ACHIEVEMENT_ACHIEVED, 'label' => 'Target Tercapai'],
-                ['value' => CollaborationResult::ACHIEVEMENT_PARTIAL, 'label' => 'Tercapai Sebagian'],
-                ['value' => CollaborationResult::ACHIEVEMENT_NOT_ACHIEVED, 'label' => 'Belum Tercapai'],
-            ],
-            'user_role' => $user->role,
-            'status' => $request->session()->get('status'),
-        ];
-
-        if ($request->wantsJson()) {
-            return response()->json($payload);
-        }
-
-        return Inertia::render('Partnerships/Result', $payload);
-    }
-
-    /**
-     * Catat atau perbarui hasil kolaborasi, realisasi kegiatan, dan pencapaian target (FR-30.1).
-     */
-    public function store(
-        StoreCollaborationResultRequest $request,
-        CollaborationProposal $proposal,
-        AuditLogService $auditLogService
-    ): RedirectResponse|JsonResponse {
-        $validated = $request->validated();
-        $actor = $request->user();
-
-        [$result, $isUpdate] = DB::transaction(function () use ($actor, $proposal, $validated, $auditLogService): array {
-            $locked = CollaborationProposal::query()
-                ->whereKey($proposal->id)
-                ->with(['business', 'partnerProfile'])
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            Gate::forUser($actor)->authorize('create', [CollaborationResult::class, $locked]);
-
-            if (! $locked->canRecordCollaborationResult()) {
-                throw ValidationException::withMessages([
-                    'collaboration_result' => 'Hasil kolaborasi hanya dapat dicatat pada kemitraan yang sedang berjalan atau sudah selesai.',
-                ]);
-            }
-
-            $existing = $locked->result()->first();
-            $isUpdate = $existing !== null;
-            $evaluationNote = isset($validated['evaluation_note']) && trim((string) $validated['evaluation_note']) !== ''
-                ? trim((string) $validated['evaluation_note'])
-                : null;
-            $percentage = isset($validated['achievement_percentage']) && $validated['achievement_percentage'] !== ''
-                ? (int) $validated['achievement_percentage']
-                : null;
-
-            $attributes = [
-                'result_summary' => trim((string) $validated['result_summary']),
-                'activity_realization' => trim((string) $validated['activity_realization']),
-                'target_achievement' => trim((string) $validated['target_achievement']),
-                'achievement_status' => $validated['achievement_status'],
-                'achievement_percentage' => $percentage,
-                'evaluation_note' => $evaluationNote,
-                'updated_by' => $actor->id,
-            ];
-
-            if ($existing) {
-                $existing->update($attributes);
-                $saved = $existing->fresh();
-            } else {
-                $saved = $locked->result()->create([
-                    ...$attributes,
-                    'recorded_by' => $actor->id,
-                    'recorded_at' => now(),
-                ]);
-            }
-
-            $auditLogService->log(
-                AuditLog::MODULE_COLLABORATION,
-                $isUpdate ? 'collaboration.result_updated' : 'collaboration.result_recorded',
-                ($isUpdate ? 'Catatan hasil kolaborasi diperbarui' : 'Catatan hasil kolaborasi dicatat')
-                    ." untuk kemitraan #{$locked->id} ({$saved->achievementLabel()}).",
-                $locked,
-                [
-                    'result_id' => $saved->id,
-                    'achievement_status' => $saved->achievement_status,
-                    'achievement_percentage' => $saved->achievement_percentage,
-                ],
-                $actor
-            );
-
-            return [$saved->load(['recorder:id,name,role', 'updater:id,name,role']), $isUpdate];
-        }, attempts: 3);
-
-        $message = $isUpdate
-            ? 'Catatan hasil kolaborasi berhasil diperbarui.'
-            : 'Hasil kolaborasi dan pencapaian target berhasil dicatat.';
-
-        if ($request->expectsJson()) {
-            return response()->json([
-                'message' => $message,
-                'result' => self::formatResult($result),
-            ], $isUpdate ? 200 : 201);
-        }
-
-        return redirect()->back()->with('status', $message);
-    }
-
     /**
      * Tampilkan rekap hasil kemitraan sebagai bahan evaluasi pemberdayaan UMKM oleh Pemda (FR-30.2 / BR-13).
      */
@@ -319,8 +153,8 @@ class CollaborationResultController extends Controller
                         'industry' => $p->partnerProfile->industry,
                     ] : null,
                     'target_goals' => $p->target_goals ?: $collaboration?->effective_target,
-                    'period_start' => $periodStart?->translatedFormat('d M Y'),
-                    'period_end' => $periodEnd?->translatedFormat('d M Y'),
+                    'period_start' => $periodStart?->format('d M Y'),
+                    'period_end' => $periodEnd?->format('d M Y'),
                     'updates_count' => (int) ($p->updates_count ?? 0),
                     'result' => $p->result ? self::formatResult($p->result) : null,
                 ];

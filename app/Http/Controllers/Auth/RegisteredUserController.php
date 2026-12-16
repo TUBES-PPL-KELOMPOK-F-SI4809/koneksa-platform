@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\AuditLogService;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -21,13 +22,15 @@ class RegisteredUserController extends Controller
      */
     public function create(): Response
     {
-        return Inertia::render('Auth/Register');
+        return Inertia::render('Auth/Register', [
+            'defaultRole' => request('peran') === 'mitra' ? 'mitra' : 'umkm',
+        ]);
     }
 
     /**
      * Handle an incoming registration request.
      */
-    public function store(RegisterRequest $request): RedirectResponse
+    public function store(RegisterRequest $request): RedirectResponse|JsonResponse
     {
         $user = User::create([
             'name' => $request->name,
@@ -52,6 +55,8 @@ class RegisteredUserController extends Controller
             $user
         );
 
-        return redirect(route('dashboard', absolute: false));
+        return $request->wantsJson()
+            ? response()->json(['user' => ['role' => $user->role], 'next' => '/onboarding'])
+            : redirect('/onboarding');
     }
 }

@@ -49,7 +49,7 @@ class CheckRole
         // 3. Akun yang wajib mengganti password (mis. petugas Pemda baru) belum boleh
         //    mengakses fitur operasional sampai password diganti (ERD 1.1, FR-03.2).
         if ($user->must_change_password) {
-            abort(Response::HTTP_FORBIDDEN, 'Ganti password Anda terlebih dahulu melalui halaman Profil sebelum mengakses fitur ini.');
+            abort(Response::HTTP_FORBIDDEN, 'Ganti password Anda terlebih dahulu melalui Pengaturan Akun sebelum mengakses fitur ini.');
         }
 
         // 4. Jika tidak ada spesifikasi role, loloskan pengguna aktif
