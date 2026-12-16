@@ -276,11 +276,16 @@ class OrgProfileTest extends TestCase
         ]));
 
         $this->assertTrue($business->is($org));
-        $this->assertSame([
+        $expected = [
             'show_performance_stats' => $stats,
             'show_sales_volume' => $sales,
             'show_active_products' => $products,
-        ], $business->fresh()->public_performance_config);
+        ];
+        $actual = $business->fresh()->public_performance_config;
+        // MySQL dapat mengubah urutan key objek JSON saat disimpan.
+        ksort($expected);
+        ksort($actual);
+        $this->assertSame($expected, $actual);
     }
 
     public function test_umkm_controls_public_performance_indicators(): void
