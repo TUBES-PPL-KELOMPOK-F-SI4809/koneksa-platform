@@ -13,6 +13,7 @@ import {
   Send,
   Target,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { EmptyState } from "@/components/koneksa/EmptyState";
 import { OrgAvatar } from "@/components/koneksa/OrgAvatar";
@@ -27,6 +28,7 @@ import {
   PROPOSAL_STATUSES,
   PROPOSAL_TONE,
   proposalLabel,
+  type OrgType,
   type ProposalStatus,
 } from "@/lib/domain";
 import { timeAgo } from "@/lib/format";
@@ -39,6 +41,82 @@ import { useHydratedQuery } from "@/lib/hydration";
 
 type Box = "inbox" | "outbox" | "all";
 
+const BOX_VALUES: readonly Box[] = ["inbox", "outbox", "all"];
+
+const HEADER_BY_MODE = {
+  awaiting: {
+    title: "Proposal menunggu keputusan",
+    description:
+      "Proposal masuk yang belum Anda jawab. Tinjau lalu terima atau tolak agar pengirim tidak menunggu lama.",
+    tone: "secondary" as const,
+    icon: Inbox,
+    crumbs: [
+      { label: "Dashboard", href: "/app" },
+      { label: "Proposal", href: "/app/proposal" },
+      { label: "Menunggu keputusan" },
+    ],
+  },
+  all: {
+    title: "Proposal Kolaborasi",
+    description:
+      "Hanya penerima yang dapat menerima atau menolak; pengirim dapat menarik proposal yang masih menunggu.",
+    tone: "primary" as const,
+    icon: undefined,
+    crumbs: [{ label: "Dashboard", href: "/app" }, { label: "Proposal" }],
+  },
+};
+
+const DISCOVER_TARGET: Record<OrgType, { href: string; label: string; emptyDescription: string }> = {
+  umkm: {
+    href: "/app/mitra",
+    label: "Cari Mitra",
+    emptyDescription:
+      "Publikasikan kebutuhan agar Mitra menemukan Anda, atau kirim proposal langsung ke Mitra.",
+  },
+  mitra: {
+    href: "/app/cari",
+    label: "Cari UMKM",
+    emptyDescription:
+      "Cari UMKM berdasarkan kebutuhannya, lalu kirim proposal dari halaman profilnya.",
+  },
+};
+
+const EMPTY_STATE_BY_BOX: Record<Box, { icon: LucideIcon; title: string }> = {
+  inbox: { icon: Inbox, title: "Belum ada proposal masuk" },
+  outbox: { icon: FileText, title: "Belum ada proposal terkirim" },
+  all: { icon: FileText, title: "Belum ada proposal" },
+};
+
+const DIRECTION_BADGE = {
+  inbox: {
+    label: "Masuk",
+    counterpartPrefix: "Dari",
+    className: "bg-lightsuccess text-success-emphasis",
+    Icon: ArrowDownLeft,
+  },
+  outbox: {
+    label: "Terkirim",
+    counterpartPrefix: "Kepada",
+    className: "bg-lightprimary text-primary",
+    Icon: ArrowUpRight,
+  },
+} as const;
+
+function parseBoxParam(raw: string | null): Box {
+  return BOX_VALUES.includes(raw as Box) ? (raw as Box) : "all";
+}
+
+function parseStatusParam(raw: string | null): ProposalStatus | undefined {
+  return PROPOSAL_STATUSES.includes(raw as ProposalStatus)
+    ? (raw as ProposalStatus)
+    : undefined;
+}
+
+function statusPillClass(isActive: boolean, awaiting: boolean): string {
+  if (!isActive) return "bg-card text-ink-muted shadow-card hover:text-primary";
+  return awaiting ? "bg-secondary text-white" : "bg-primary text-white";
+}
+
 export function ProposalsView() {
   const orgType = useMyOrg().type;
   const trpc = useTRPC();
@@ -46,13 +124,8 @@ export function ProposalsView() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const box = (
-    ["inbox", "outbox", "all"].includes(params.get("box") ?? "") ? params.get("box") : "all"
-  ) as Box;
-  const statusParam = params.get("status");
-  const status = PROPOSAL_STATUSES.includes(statusParam as ProposalStatus)
-    ? (statusParam as ProposalStatus)
-    : undefined;
+  const box = parseBoxParam(params.get("box"));
+  const status = parseStatusParam(params.get("status"));
   const list = useHydratedQuery(trpc.proposal.list.queryOptions({ box, status }));
 
   const setParam = (k: string, v: string | null) => {
@@ -67,114 +140,228 @@ export function ProposalsView() {
 
   return (
     <>
-      <PageHeader
-        key={awaiting ? "awaiting" : "all"}
-        title={awaiting ? "Proposal menunggu keputusan" : "Proposal Kolaborasi"}
-        description={
-          awaiting
-            ? "Proposal masuk yang belum Anda jawab. Tinjau lalu terima atau tolak agar pengirim tidak menunggu lama."
-            : "Hanya penerima yang dapat menerima atau menolak; pengirim dapat menarik proposal yang masih menunggu."
-        }
-        tone={awaiting ? "secondary" : "primary"}
-        icon={awaiting ? Inbox : undefined}
-        crumbs={[
-          { label: "Dashboard", href: "/app" },
-          ...(awaiting
-            ? [{ label: "Proposal", href: "/app/proposal" }, { label: "Menunggu keputusan" }]
-            : [{ label: "Proposal" }]),
-        ]}
-        actions={
-          awaiting ? (
-            <Button variant="outline" asChild>
-              <Link href="/app/proposal" preserveScroll>
-                <X /> Lihat semua
-              </Link>
-            </Button>
-          ) : (
-            <Button asChild>
-              <Link href={orgType === "umkm" ? "/app/mitra" : "/app/cari"}>
-                <Send /> Kirim proposal baru
-              </Link>
-            </Button>
-          )
+      <ProposalPageHeader awaiting={awaiting} orgType={orgType} />
+      <ProposalFilters
+        box={box}
+        status={status}
+        awaiting={awaiting}
+        onBoxChange={(v) => setParam("box", v === "all" ? null : v)}
+        onStatusChange={(s) => setParam("status", s ?? null)}
+      />
+      <ProposalListSection
+        isLoading={list.isLoading}
+        proposals={list.data}
+        box={box}
+        orgType={orgType}
+        onPrefetch={prefetch}
+      />
+    </>
+  );
+}
+
+function ProposalPageHeader({ awaiting, orgType }: { awaiting: boolean; orgType: OrgType }) {
+  const mode = awaiting ? "awaiting" : "all";
+  const config = HEADER_BY_MODE[mode];
+  const discover = DISCOVER_TARGET[orgType];
+
+  return (
+    <PageHeader
+      key={mode}
+      title={config.title}
+      description={config.description}
+      tone={config.tone}
+      icon={config.icon}
+      crumbs={config.crumbs}
+      actions={
+        awaiting ? (
+          <Button variant="outline" asChild>
+            <Link href="/app/proposal" preserveScroll>
+              <X /> Lihat semua
+            </Link>
+          </Button>
+        ) : (
+          <Button asChild>
+            <Link href={discover.href}>
+              <Send /> Kirim proposal baru
+            </Link>
+          </Button>
+        )
+      }
+    />
+  );
+}
+
+function ProposalFilters({
+  box,
+  status,
+  awaiting,
+  onBoxChange,
+  onStatusChange,
+}: {
+  box: Box;
+  status: ProposalStatus | undefined;
+  awaiting: boolean;
+  onBoxChange: (box: string) => void;
+  onStatusChange: (status: ProposalStatus | undefined) => void;
+}) {
+  return (
+    <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <Tabs value={box} onValueChange={onBoxChange}>
+        <TabsList>
+          <TabsTrigger value="all">Semua</TabsTrigger>
+          <TabsTrigger value="inbox">
+            <ArrowDownLeft /> Masuk
+          </TabsTrigger>
+          <TabsTrigger value="outbox">
+            <ArrowUpRight /> Keluar
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <div
+        className="flex scrollbar-none gap-2 overflow-x-auto"
+        role="group"
+        aria-label="Filter status"
+      >
+        {[undefined, ...PROPOSAL_STATUSES].map((s) => (
+          <button
+            key={s ?? "all"}
+            onClick={() => onStatusChange(s)}
+            aria-pressed={status === s}
+            className={cn(
+              "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition",
+              statusPillClass(status === s, awaiting)
+            )}
+          >
+            {s ? proposalLabel(s) : "Semua status"}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ProposalListSection({
+  isLoading,
+  proposals,
+  box,
+  orgType,
+  onPrefetch,
+}: {
+  isLoading: boolean;
+  proposals: ProposalSummary[] | undefined;
+  box: Box;
+  orgType: OrgType;
+  onPrefetch: (id: string) => void;
+}) {
+  if (isLoading) {
+    return (
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <Skeleton key={i} className="h-64 rounded-xl" />
+        ))}
+      </div>
+    );
+  }
+
+  if (!proposals?.length) {
+    const empty = EMPTY_STATE_BY_BOX[box];
+    const discover = DISCOVER_TARGET[orgType];
+    return (
+      <EmptyState
+        icon={empty.icon}
+        title={empty.title}
+        description={discover.emptyDescription}
+        action={
+          <Button asChild variant="soft">
+            <Link href={discover.href}>
+              <Search /> {discover.label}
+            </Link>
+          </Button>
         }
       />
-      <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <Tabs value={box} onValueChange={(v) => setParam("box", v === "all" ? null : v)}>
-          <TabsList>
-            <TabsTrigger value="all">Semua</TabsTrigger>
-            <TabsTrigger value="inbox">
-              <ArrowDownLeft /> Masuk
-            </TabsTrigger>
-            <TabsTrigger value="outbox">
-              <ArrowUpRight /> Keluar
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-        <div
-          className="flex scrollbar-none gap-2 overflow-x-auto"
-          role="group"
-          aria-label="Filter status"
-        >
-          {[undefined, ...PROPOSAL_STATUSES].map((s) => (
-            <button
-              key={s ?? "all"}
-              onClick={() => setParam("status", s ?? null)}
-              aria-pressed={status === s}
-              className={cn(
-                "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition",
-                status === s
-                  ? awaiting
-                    ? "bg-secondary text-white"
-                    : "bg-primary text-white"
-                  : "bg-card text-ink-muted shadow-card hover:text-primary"
-              )}
-            >
-              {s ? proposalLabel(s) : "Semua status"}
-            </button>
-          ))}
-        </div>
-      </div>
+    );
+  }
 
-      {list.isLoading ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-64 rounded-xl" />
-          ))}
-        </div>
-      ) : list.data?.length ? (
-        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {list.data.map((p) => (
-            <li key={p.id} className="min-w-0">
-              <ProposalCard p={p} {...intentProps(() => prefetch(p.id))} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <EmptyState
-          icon={box === "inbox" ? Inbox : FileText}
-          title={
-            box === "inbox"
-              ? "Belum ada proposal masuk"
-              : box === "outbox"
-                ? "Belum ada proposal terkirim"
-                : "Belum ada proposal"
-          }
-          description={
-            orgType === "umkm"
-              ? "Publikasikan kebutuhan agar Mitra menemukan Anda, atau kirim proposal langsung ke Mitra."
-              : "Cari UMKM berdasarkan kebutuhannya, lalu kirim proposal dari halaman profilnya."
-          }
-          action={
-            <Button asChild variant="soft">
-              <Link href={orgType === "umkm" ? "/app/mitra" : "/app/cari"}>
-                <Search /> {orgType === "umkm" ? "Cari Mitra" : "Cari UMKM"}
-              </Link>
-            </Button>
-          }
-        />
+  return (
+    <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {proposals.map((p) => (
+        <li key={p.id} className="min-w-0">
+          <ProposalCard p={p} {...intentProps(() => onPrefetch(p.id))} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ProposalDirectionBadge({ direction }: { direction: "inbox" | "outbox" }) {
+  const { label, className, Icon } = DIRECTION_BADGE[direction];
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold",
+        className
       )}
-    </>
+    >
+      <Icon className="size-3.5" aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
+
+function ProposalMetaTags({ p }: { p: ProposalSummary }) {
+  return (
+    <div className="mt-4 mb-5 flex flex-wrap gap-1.5">
+      <span className="rounded-full bg-lightprimary px-2.5 py-1 text-xs font-semibold text-brand-ink">
+        {COLLAB_TYPE_LABEL[p.type]}
+      </span>
+      {p.region ? (
+        <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-ink-muted">
+          <MapPin className="size-3 shrink-0" aria-hidden="true" />
+          <span className="truncate">{p.region}</span>
+        </span>
+      ) : null}
+      {p.durationMonths ? (
+        <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-ink-muted">
+          {p.durationMonths} bulan
+        </span>
+      ) : null}
+      {p.needTitle ? (
+        <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-ink-muted">
+          <Target className="size-3 shrink-0" aria-hidden="true" />
+          <span className="truncate">{p.needTitle}</span>
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function ProposalCardFooter({
+  proposal,
+  counterpartName,
+}: {
+  proposal: ProposalSummary;
+  counterpartName: string;
+}) {
+  return (
+    <div className="mt-auto flex items-center justify-between gap-3 border-t border-hairline pt-4">
+      <span className="inline-flex items-center gap-1 text-xs text-ink-subtle">
+        <Clock className="size-3.5" aria-hidden="true" /> {timeAgo(proposal.createdAt)}
+      </span>
+      <div className="relative z-10 flex flex-wrap items-center justify-end gap-2">
+        {proposal.status === "pending" ? (
+          <ProposalActions
+            id={proposal.id}
+            direction={proposal.direction}
+            status={proposal.status}
+            counterpartName={counterpartName}
+          />
+        ) : (
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
+            Lihat detail <ArrowRight className="size-3.5" aria-hidden="true" />
+          </span>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -187,8 +374,7 @@ function ProposalCard({
   ...linkProps
 }: { p: ProposalSummary } & ReturnType<typeof intentProps>) {
   const counterpart = p.direction === "inbox" ? p.sender : p.receiver;
-  const inbox = p.direction === "inbox";
-  const needsReply = inbox && p.status === "pending";
+  const needsReply = p.direction === "inbox" && p.status === "pending";
   return (
     <article
       className={cn(
@@ -197,19 +383,7 @@ function ProposalCard({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span
-          className={cn(
-            "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold",
-            inbox ? "bg-lightsuccess text-success-emphasis" : "bg-lightprimary text-primary"
-          )}
-        >
-          {inbox ? (
-            <ArrowDownLeft className="size-3.5" aria-hidden="true" />
-          ) : (
-            <ArrowUpRight className="size-3.5" aria-hidden="true" />
-          )}
-          {inbox ? "Masuk" : "Terkirim"}
-        </span>
+        <ProposalDirectionBadge direction={p.direction} />
         <StatusBadge tone={PROPOSAL_TONE[p.status]}>{proposalLabel(p.status)}</StatusBadge>
       </div>
 
@@ -217,7 +391,8 @@ function ProposalCard({
         <OrgAvatar name={counterpart?.name ?? "?"} logoUrl={counterpart?.logoUrl} />
         <div className="min-w-0">
           <p className="text-[11px] font-semibold tracking-wide text-ink-subtle uppercase">
-            {inbox ? "Dari" : "Kepada"} {counterpart?.type === "umkm" ? "UMKM" : "Mitra"}
+            {DIRECTION_BADGE[p.direction].counterpartPrefix}{" "}
+            {counterpart?.type === "umkm" ? "UMKM" : "Mitra"}
           </p>
           <p className="flex items-center gap-1 font-semibold text-ink">
             <span className="truncate">{counterpart?.name ?? "Organisasi"}</span>
@@ -247,48 +422,11 @@ function ProposalCard({
       </h3>
       <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-ink-muted">{p.message}</p>
 
-      <div className="mt-4 mb-5 flex flex-wrap gap-1.5">
-        <span className="rounded-full bg-lightprimary px-2.5 py-1 text-xs font-semibold text-brand-ink">
-          {COLLAB_TYPE_LABEL[p.type]}
-        </span>
-        {p.region ? (
-          <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-ink-muted">
-            <MapPin className="size-3 shrink-0" aria-hidden="true" />
-            <span className="truncate">{p.region}</span>
-          </span>
-        ) : null}
-        {p.durationMonths ? (
-          <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-ink-muted">
-            {p.durationMonths} bulan
-          </span>
-        ) : null}
-        {p.needTitle ? (
-          <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-ink-muted">
-            <Target className="size-3 shrink-0" aria-hidden="true" />
-            <span className="truncate">{p.needTitle}</span>
-          </span>
-        ) : null}
-      </div>
-
-      <div className="mt-auto flex items-center justify-between gap-3 border-t border-hairline pt-4">
-        <span className="inline-flex items-center gap-1 text-xs text-ink-subtle">
-          <Clock className="size-3.5" aria-hidden="true" /> {timeAgo(p.createdAt)}
-        </span>
-        <div className="relative z-10 flex flex-wrap items-center justify-end gap-2">
-          {p.status === "pending" ? (
-            <ProposalActions
-              id={p.id}
-              direction={p.direction}
-              status={p.status}
-              counterpartName={counterpart?.name ?? "pihak lain"}
-            />
-          ) : (
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
-              Lihat detail <ArrowRight className="size-3.5" aria-hidden="true" />
-            </span>
-          )}
-        </div>
-      </div>
+      <ProposalMetaTags p={p} />
+      <ProposalCardFooter
+        proposal={p}
+        counterpartName={counterpart?.name ?? "pihak lain"}
+      />
     </article>
   );
 }
