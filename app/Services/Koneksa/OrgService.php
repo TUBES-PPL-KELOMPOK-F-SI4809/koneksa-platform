@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Support\Org;
+use App\Support\OrgProfilePayload;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -27,11 +28,6 @@ class OrgService
         private readonly Notifier $notifier,
     ) {}
 
-    /**
-     * Buat (onboarding) atau perbarui profil organisasi milik user.
-     *
-     * @param  array<string, mixed>  $input
-     */
     /**
      * FR-04: identitas UMKM yang sudah diverifikasi Pemda (nama, kategori, alamat) terkunci.
      *
@@ -55,57 +51,19 @@ class OrgService
         }
     }
 
+    /**
+     * Buat (onboarding) atau perbarui profil organisasi milik user.
+     *
+     * @param  array<string, mixed>  $input
+     */
     public function upsertProfile(User $user, array $input): Business|PartnerProfile
     {
         return DB::transaction(function () use ($user, $input) {
             $existing = Org::of($user);
-            $logo = $input['logoUrl'] ?? null;
-
-            if ($user->role === User::ROLE_UMKM) {
-                $category = BusinessCategory::query()->firstOrCreate(['name' => $input['category']]);
-                $org = $existing ?? new Business(['user_id' => $user->id]);
-                $this->guardVerifiedIdentity($org, [
-                    'name' => $input['name'],
-                    'category' => $category->id,
-                    'address' => $input['address'] ?? null,
-                ]);
-                $org->fill([
-                    'business_category_id' => $category->id,
-                    'name' => $input['name'],
-                    'city' => $input['city'],
-                    'district' => $org->district ?? $input['city'],
-                    'address' => $input['address'] ?? null,
-                    'description' => $input['description'],
-                    'contact_phone' => $input['contactPhone'] ?? null,
-                    'logo_path' => $logo,
-                    'production_capacity' => $input['productionCapacity'] ?? null,
-                    'founded_year' => $input['foundedYear'] ?? null,
-                ]);
-                if (array_key_exists('performance', $input) && is_array($input['performance'])) {
-                    $org->public_performance_config = [
-                        'show_performance_stats' => (bool) ($input['performance']['showStats'] ?? true),
-                        'show_sales_volume' => (bool) ($input['performance']['showSales'] ?? true),
-                        'show_active_products' => (bool) ($input['performance']['showProducts'] ?? true),
-                    ];
-                }
-                $org->save();
-            } else {
-                $org = $existing ?? new PartnerProfile(['user_id' => $user->id]);
-                $org->fill([
-                    'organization_name' => $input['name'],
-                    'industry' => $input['category'],
-                    'city' => $input['city'],
-                    'address' => $input['address'] ?? null,
-                    'description' => $input['description'],
-                    'contact_phone' => $input['contactPhone'] ?? null,
-                    'logo_path' => $logo,
-                    'partner_kind' => $input['partnerKind'] ?? null,
-                    'support_offered' => $input['supportOffered'] ?? null,
-                ])->save();
-                $org->cooperationTypes()->sync(
-                    collect($input['supportTypes'] ?? [])->map(fn (string $s) => CooperationType::idForSlug($s))
-                );
-            }
+            $payload = new OrgProfilePayload($input);
+            $org = $user->role === User::ROLE_UMKM
+                ? $this->saveBusinessProfile($existing ?? new Business(['user_id' => $user->id]), $payload)
+                : $this->savePartnerProfile($existing ?? new PartnerProfile(['user_id' => $user->id]), $payload);
 
             $this->audit->log('organization', $existing ? 'organization.update' : 'organization.create',
                 ($existing ? 'Memperbarui' : 'Membuat').' profil '.Org::name($org), $org, [], $user);
@@ -113,7 +71,7 @@ class OrgService
             if (! $existing) {
                 $label = $org instanceof Business ? 'UMKM' : 'Mitra Industri';
                 $this->notifier->toStaff('org_onboarded', "{$label} melengkapi profil: ".Org::name($org),
-                    ($input['category'] ?? '').' · '.($input['city'] ?? '').'. Profil masih draf sampai dipublikasikan pemilik.',
+                    $payload->category.' · '.$payload->city.'. Profil masih draf sampai dipublikasikan pemilik.',
                     "/pemda/pelaku-usaha/{$user->id}");
             }
 
@@ -121,19 +79,42 @@ class OrgService
         });
     }
 
+    private function saveBusinessProfile(Business $business, OrgProfilePayload $payload): Business
+    {
+        $category = BusinessCategory::query()->firstOrCreate(['name' => $payload->category]);
+        $attributes = [
+            ...$payload->businessAttributes,
+            'business_category_id' => $category->id,
+            'district' => $business->district ?? $payload->city,
+        ];
+        $this->guardVerifiedIdentity($business, [
+            'name' => $attributes['name'],
+            'category' => $category->id,
+            'address' => $attributes['address'],
+        ]);
+        $business->fill($attributes);
+        if ($payload->performance !== null) {
+            $business->public_performance_config = $payload->performance;
+        }
+        $business->save();
+
+        return $business;
+    }
+
+    private function savePartnerProfile(PartnerProfile $partner, OrgProfilePayload $payload): PartnerProfile
+    {
+        $partner->fill($payload->partnerAttributes)->save();
+        $partner->cooperationTypes()->sync(
+            collect($payload->supportTypes)->map(fn (string $s) => CooperationType::idForSlug($s))
+        );
+
+        return $partner;
+    }
+
     public function setPublished(User $user, Business|PartnerProfile $org, bool $published): void
     {
         if ($published) {
-            $missing = [];
-            if (mb_strlen((string) $org->description) < 20) {
-                $missing[] = 'deskripsi';
-            }
-            if ($org instanceof Business && ! $org->products()->whereNull('archived_at')->exists()) {
-                $missing[] = 'minimal satu produk aktif';
-            }
-            if ($missing) {
-                throw new HttpException(422, 'Profil belum lengkap: '.implode(', ', $missing).'.');
-            }
+            $this->guardPublishable($org);
         }
 
         DB::transaction(function () use ($user, $org, $published) {
@@ -142,14 +123,30 @@ class OrgService
             $this->audit->log('organization', $published ? 'organization.publish' : 'organization.unpublish',
                 ($published ? 'Mempublikasikan' : 'Menyembunyikan').' profil '.Org::name($org), $org, [], $user);
 
-            if ($published && ! $wasPublished) {
-                $label = $org instanceof Business ? 'UMKM' : 'Mitra Industri';
-                $this->notifier->toStaff('org_published', "{$label} terpublikasi: ".Org::name($org),
-                    $org->verified_at ? 'Profil kini tampil di direktori.'
-                        : 'Profil kini tampil di direktori dan siap diverifikasi administratif.',
-                    "/pemda/pelaku-usaha/{$user->id}");
+            if (! $published || $wasPublished) {
+                return;
             }
+
+            $label = $org instanceof Business ? 'UMKM' : 'Mitra Industri';
+            $this->notifier->toStaff('org_published', "{$label} terpublikasi: ".Org::name($org),
+                $org->verified_at ? 'Profil kini tampil di direktori.'
+                    : 'Profil kini tampil di direktori dan siap diverifikasi administratif.',
+                "/pemda/pelaku-usaha/{$user->id}");
         });
+    }
+
+    private function guardPublishable(Business|PartnerProfile $org): void
+    {
+        $missing = [];
+        if (mb_strlen((string) $org->description) < 20) {
+            $missing[] = 'deskripsi';
+        }
+        if ($org instanceof Business && ! $org->products()->whereNull('archived_at')->exists()) {
+            $missing[] = 'minimal satu produk aktif';
+        }
+        if ($missing) {
+            throw new HttpException(422, 'Profil belum lengkap: '.implode(', ', $missing).'.');
+        }
     }
 
     /**
