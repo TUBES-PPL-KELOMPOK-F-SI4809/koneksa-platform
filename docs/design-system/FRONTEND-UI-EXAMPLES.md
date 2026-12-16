@@ -1,28 +1,35 @@
-# Peta Implementasi UI Frontend — Koneksa Platform
+# Panduan Struktur & Komponen UI Frontend — Koneksa Platform
 
-Dokumen ini memetakan berkas **produksi** yang menjadi acuan implementasi UI. Direktori `examples/` lama (berisi blueprint Indigo/Cyan dan `EvaluationPanelLayout`) sudah dihapus karena tidak lagi sesuai desain yang berjalan; rujuk berkas aktual di bawah.
+Dokumen ini memetakan arsitektur frontend aktual (**React 19 + TypeScript + Inertia.js v2 + Tailwind CSS v4**) yang berada di `resources/js/`.
+Setiap developer dan AI coding agent wajib menggunakan komponen, layout, dan pola modul berikut sebelum membuat komponen baru.
 
-> **Wajib bagi AI agent dan developer**:
-> 1. Sebelum membuat halaman/komponen di `resources/js/`, buka berkas produksi terkait dan [BASELINE-DESIGN.md](BASELINE-DESIGN.md) serta [DESIGN-TOKENS.md](DESIGN-TOKENS.md).
-> 2. Gunakan kembali komponen di `resources/js/Components/` dan token Tailwind; jangan menulis hex langsung dan jangan menambah dependensi.
-> 3. Mindset pragmatis dan minimal diff (`ponytail`).
+> **Catatan Arsip**: Berkas contoh lama di `docs/design-system/examples/` (berbasis Vue 3 & Tailwind v3) disimpan hanya sebagai arsip historis. Sumber acuan produksi saat ini adalah berkas React/TSX di `resources/js/` dan token di `resources/css/app.css`.
 
-## Peta berkas
+---
 
-| Kebutuhan | Berkas acuan |
+## 1. Peta Direktori Frontend (`resources/js/`)
+
+| Direktori / Berkas | Tanggung Jawab |
 | :--- | :--- |
-| Token warna, radius, bayangan, mode gelap, `.public-surface` | `resources/css/app.css`, `tailwind.config.js` |
-| Root HTML Inertia | `resources/views/app.blade.php` |
-| Shell dashboard (sidebar, header, drawer mobile, navigasi bawah, toast flash) | `resources/js/Layouts/AppShell.vue` |
-| Navbar halaman publik (landing, direktori, program) | `resources/js/Components/PublicNavbar.vue` |
-| Halaman yang dipakai tamu dan pengguna login (direktori UMKM, program): shell role bila login, navbar publik bila tamu | `resources/js/Layouts/PublicAwareLayout.vue` |
-| Layout per role (hanya grup menu + panduan) | `UmkmLayout.vue`, `MitraLayout.vue`, `PemdaLayout.vue`, `AuthenticatedLayout.vue` |
-| Layout autentikasi/tamu | `resources/js/Layouts/GuestLayout.vue`, `Pages/Auth/*` |
-| Landing & halaman publik | `resources/js/Pages/Landing/`, `Pages/Welcome.vue`, `Pages/Programs/`, `Pages/Businesses/` |
-| Kartu KPI, badge status, header halaman, state kosong | `StatCard.vue`, `StatusBadge.vue`, `PageHeader.vue`, `EmptyState.vue` |
-| Tombol, input, modal | `PrimaryButton.vue`, `SecondaryButton.vue`, `DangerButton.vue`, `TextInput.vue`, `InputLabel.vue`, `InputError.vue`, `Modal.vue` |
-| Tema gelap/terang | `ThemeToggle.vue` |
-| Halaman galat 403/404/419/500/503 | `resources/js/Pages/Error.vue`, handler di `bootstrap/app.php` |
-| Panel demo per role (evaluator) | `EvaluatorHeaderBar.vue` |
+| `resources/css/app.css` | Konfigurasi Tailwind v4 (`@import "tailwindcss";`, `@theme inline`), token light/dark mode, dan `.public-surface`. |
+| `resources/views/app.blade.php` | Root Blade Inertia, pemuatan font (`Inter`, `JetBrains Mono`, `Bricolage Grotesque`, `Figtree`), dan `@viteReactRefresh` + `@vite`. |
+| `resources/js/app.tsx` | Entry point `createInertiaApp` React + resolver `Pages/**/*.tsx` + provider global (Toaster, Tooltip). |
+| `resources/js/components/ui/` | Primitif shadcn/Radix UI (`button`, `card`, `dialog`, `dropdown-menu`, `input`, `select`, `sheet`, `switch`, `tabs`, `table`, `badge`, `skeleton`, `date-picker`, `sonner`). |
+| `resources/js/components/koneksa/` | Komponen reusable domain Koneksa (`PageHeader`, `StatCard`, `StatusBadge`, `StockBadge`, `EmptyState`, `Field`, `ConfirmDialog`, `Pagination`, `PageSkeleton`, `ThemeToggle`, `KoneksaLogo`). |
+| `resources/js/layouts/` | `ShellLayout.tsx` (dashboard terautentikasi), `PublicLayout.tsx` (halaman publik), `AdaptiveLayout.tsx` (tetap di `AppShell` bila user sudah login). |
+| `resources/js/lib/` | Helper bersama: `navigation.ts` (shim router/Link), `laravel.ts` (paginasi & helper aksi Inertia), `trpc/` (shim typed query/mutation ke route Laravel), konstanta domain (`constants`), formatter mata uang/tanggal Indonesia. |
+| `resources/js/modules/` | Komponen fitur modular per domain: `auth`, `dashboard`, `landing`, `media`, `monitoring`, `notification`, `organization`, `partnership`, `proposal`, `shell`. |
+| `resources/js/Pages/` | Entry halaman Inertia yang dipanggil controller Laravel (`Landing.tsx`, `Onboarding.tsx`, `Account.tsx`, `Auth/*`, `Public/*`, `App/*`, `Umkm/*`, `Mitra/*`, `Pemda/*`, `Admin/*`, `Programs/*`, `Sales/*`, `Inventory/*`, `Mediation/*`, `AuditLog/*`). |
 
-Pola umum halaman role: `Layout` role → `PageHeader` → grid `StatCard` → kartu daftar dengan `StatusBadge` dan tombol "Rincian ▾".
+---
+
+## 2. Pola Implementasi yang Wajib Diikuti
+
+1. **Gunakan Komponen Tersedia Terlebih Dahulu**:
+   - Pakai `PageHeader`, `StatCard`, `StatusBadge`, `EmptyState`, `Field`, `ConfirmDialog`, `Pagination`, dan primitif `components/ui/*` agar konsisten di seluruh peran.
+2. **Pemisahan Halaman vs Modul**:
+   - Halaman di `resources/js/Pages/` berfungsi sebagai wrapper Inertia tipis yang menyambungkan layout dan props server ke komponen domain di `resources/js/modules/` (atau langsung menyusun halaman CRUD operasional Jira secara ringkas).
+3. **Navigasi & Form Inertia**:
+   - Gunakan `useForm` / `router` dari `@inertiajs/react` (atau helper `lib/trpc` / `lib/laravel` yang sudah tersedia) untuk seluruh mutasi agar CSRF, flash message, dan error bag Laravel bekerja otomatis.
+4. **Verifikasi Wajib**:
+   - Setiap perubahan TSX/UI wajib lolos `npx tsc --noEmit`, `npm run build`, dan pemeriksaan visual/interaksi di browser.

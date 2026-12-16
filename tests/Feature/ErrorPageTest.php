@@ -36,7 +36,7 @@ class ErrorPageTest extends TestCase
     {
         $user = User::factory()->umkm()->create();
 
-        $this->actingAs($user)->get('/umkm/products/1')
+        $this->actingAs($user)->get('/app/profil/publikasi')
             ->assertStatus(405)
             ->assertInertia(fn (Assert $page) => $page->component('Error')->where('status', 405));
     }

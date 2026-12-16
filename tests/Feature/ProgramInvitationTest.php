@@ -407,17 +407,17 @@ class ProgramInvitationTest extends TestCase
         ]);
 
         $this->actingAs($umkm)
-            ->get(route('dashboard'))
+            ->get(route('umkm.dashboard'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Umkm/Dashboard')
                 ->where('pendingVipInvitationsCount', 1));
 
         $this->actingAs($mitra)
-            ->get(route('dashboard'))
+            ->get(route('app.dashboard'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Dashboard')
+                ->component('App/Dashboard')
                 ->where('pendingVipInvitationsCount', 1));
     }
 }

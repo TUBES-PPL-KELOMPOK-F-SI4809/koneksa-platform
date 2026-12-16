@@ -1,33 +1,43 @@
-# Baseline Antarmuka Koneksa
+# Baseline Antarmuka Koneksa (React 19 + Tailwind CSS v4 + MaterialM / shadcn)
 
-Acuan visual dan interaksi proyek Koneksa untuk developer dan AI coding agent (Vue 3 / Inertia / Tailwind v3).
-Dokumen ini mengikuti **implementasi yang berjalan**; bila ada perbedaan, kode di `resources/css/app.css`, `tailwind.config.js`, dan `resources/js/` adalah sumber kebenaran, lalu dokumen ini diperbarui.
-Ikuti [AGENTS.md](../../AGENTS.md) untuk workflow, [DESIGN-TOKENS.md](DESIGN-TOKENS.md) untuk nilai token, dan [FRONTEND-UI-EXAMPLES.md](FRONTEND-UI-EXAMPLES.md) untuk peta komponen produksi.
-Jaga implementasi tetap sederhana: pakai komponen Vue dan token Tailwind yang ada tanpa menambah dependensi baru.
+Acuan visual dan interaksi kanonis proyek Koneksa untuk developer dan AI coding agent (**React 19 / TypeScript / Inertia.js v2 / Tailwind CSS v4 / Radix UI**).
+Ikuti [AGENTS.md](../../AGENTS.md) untuk workflow, [DESIGN-TOKENS.md](DESIGN-TOKENS.md) untuk nilai token aktual di `resources/css/app.css`, dan [FRONTEND-UI-EXAMPLES.md](FRONTEND-UI-EXAMPLES.md) untuk pemetaan struktur komponen & modul aktif.
+Jaga implementasi tetap sederhana (*anti over-engineering*): gunakan komponen yang sudah ada di `resources/js/components/ui/` dan `resources/js/components/koneksa/` tanpa menambah dependensi baru.
 
-## 1. Arah Visual
+## 1. Arah Visual & Sistem Permukaan
 
-- **Kartu lembut di atas kanvas terang/gelap**: kanvas `bg-canvas` (`--background`), kartu `bg-card` dengan `border border-hairline`, `shadow-card`, dan radius dari variabel `--radius` (`rounded-xl`/`rounded-2xl`).
-- **Warna merek**: Primary sky-blue `#00a1ff`, Secondary violet `#8965e5`. Status semantik: success teal `#00ceb6`, warning amber `#ffb900`, error rose `#ff6692`, info `#46caeb`. Setiap warna punya varian `light*` untuk latar badge.
-- **Mode gelap**: tersedia lewat kelas `dark` pada `<html>` (`ThemeToggle.vue`). Semua warna harus dipakai melalui token (`bg-card`, `text-ink`, `border-hairline`, dst.) agar otomatis mengikuti tema; jangan menulis hex langsung di komponen.
-- **Halaman publik** (landing, direktori, program, header/footer publik) memakai kelas `.public-surface` (kanvas krem hangat) dengan teks merek `text-brand-ink` dan aksen pastel `pop-yellow`, `pop-lilac`, `pop-lime`, `pop-sky` (teks di atasnya memakai `pop-ink`). Dashboard tidak memakai kelas ini.
-- **Tipografi**: `Inter` (sans), `Bricolage Grotesque` (`font-display`, judul), `JetBrains Mono` (`font-mono`), `Figtree` hanya untuk permukaan publik.
+- **Dashboard Aplikasi (MaterialM-inspired Soft Canvas)**:
+  - **Kanvas Aplikasi**: `#F2F6FA` (light) / `#111C2D` (dark) lewat token `bg-canvas`, memberi kontras bersih terhadap kartu `bg-card` (`#FFFFFF` / `#1A2537`).
+  - **Kartu & Panel**: Permukaan `bg-card`, border halus `border-border` (`#E0E6EB` / `#2A3851`), elevasi lembut `--shadow-card`, dan radius `--radius` (`0.75rem` / `rounded-xl`–`rounded-2xl`).
+  - **Palet Warna Semantik (Token-Only, Mendukung Dark Mode)**:
+    - **Primary (Blue)**: `#00A1FF` (`--primary`), emphasis `#0088DB`, tint `--lightprimary` (`#E5F5FF`).
+    - **Secondary (Violet)**: `#8965E5` (`--secondary`), tint `--lightsecondary` (`#F1EBFF`).
+    - **Status Semantik**: Success (`#00CEB6`), Warning (`#FFB900`), Error/Destructive (`#FF6692`), Info (`#46CAEB`) beserta varian `--light*` dan `--*-emphasis`.
+- **Permukaan Publik Hangat (`.public-surface`)**:
+  - Landing page, header publik, dan footer publik menggunakan permukaan hangat `#FAF7F2` (light) / `#12100E` (dark) dengan tipografi display `Bricolage Grotesque` + body `Figtree`/`Inter` serta aksen pastel (`--pop-yellow`, `--pop-lilac`, `--pop-lime`, `--pop-sky`) yang menjaga kontras teks `--pop-ink` (`#1A1412`).
+  - Dashboard terautentikasi tidak memakai `.public-surface`.
 
 ## 2. Tata Letak Shell & Komponen Utama
 
-1. **`Layouts/AppShell.vue`** adalah shell tunggal. `UmkmLayout`, `MitraLayout`, `PemdaLayout`, dan `AuthenticatedLayout` hanya mengirim grup menu, judul, dan panduan ke `AppShell`.
-   - Desktop (`lg+`): sidebar kartu melayang (bisa diciutkan lewat tombol "Kecilkan menu"), header ringkas berisi judul ruang kerja, label role, `ThemeToggle`, dan menu profil.
-   - Slot `header-actions` tampil di header pada `sm+`; di mobile dipindah ke baris di bawah header agar tidak meluap. Isinya hanya boleh tombol/tautan (slot dirender dua kali).
-   - Mobile: tombol menu membuka drawer, dan navigasi bawah tetap (`pb-safe`) menampilkan item bertanda `mobile: true`.
-   - Item menu aktif memakai latar `bg-lightprimary`/`text-primary`; ikon memakai ukuran `size-5`. Tailwind v3 tidak punya `size-4.5`, jadi hanya pakai skala bawaan.
-2. **Umpan balik (toast global)**: flash `success` dan `error` dari server dibagikan oleh `HandleInertiaRequests` sebagai `flash.success` / `flash.error`. `AppShell` menampilkannya sebagai toast kanan atas (`role="status"` untuk sukses, `role="alert"` untuk galat), hilang otomatis setelah 7 detik, dan bisa ditutup. Halaman tidak perlu membuat banner flash sendiri; cukup `->with('success', '...')` di controller. Hindari menampilkan pesan yang sama dua kali.
-3. **Halaman galat**: `Pages/Error.vue` dirender oleh `bootstrap/app.php` untuk 403, 404, 419, 500, dan 503 (500/503 hanya di luar `local`/`testing`). Memuat logo, `ThemeToggle`, kode status, penjelasan, serta tombol "Kembali" dan "Ke Dashboard/Beranda". Permintaan JSON tetap memakai respons bawaan.
-4. **Komponen bersama** (`resources/js/Components/`): `StatCard`, `StatusBadge` (tone `primary|secondary|success|warning|danger|info|neutral`, ukuran `sm|md`, `dot`), `PageHeader`, `EmptyState`, `Modal`, `PrimaryButton`/`SecondaryButton`/`DangerButton`, `TextInput`, `InputLabel`, `InputError`, `ThemeToggle`, `KoneksaLogo`. Gunakan ulang sebelum membuat komponen baru.
-5. **Evaluator** (`EvaluatorHeaderBar.vue`): bilah pengganti role untuk demo, hanya aktif di luar production (`EVALUATOR=true`). Jangan diandalkan di fitur produk.
+1. **Layout Adaptif (`resources/js/layouts/`)**:
+   - `ShellLayout.tsx` + `modules/shell/AppShell.tsx`: Sidebar responsif (desktop persistent + mobile drawer Sheet), topbar dengan lonceng notifikasi (`NotificationBell`), switcher tema (`ThemeToggle`), badge navigasi dinamis (`navBadges`), dan bar mode evaluator (`EvaluatorBar`) saat aktif.
+   - `PublicLayout.tsx`: Digunakan untuk pengunjung anonim di `/`, `/umkm`, `/umkm/{slug}`, dan `/programs` dengan `PublicHeader` yang seragam.
+   - `AdaptiveLayout.tsx`: Menjaga pengguna yang sudah login tetap berada di dalam `AppShell` sesuai role ketika membuka direktori `/umkm` atau katalog `/programs` (KSA-196).
+2. **Primitif UI (`resources/js/components/ui/`)**:
+   - Komponen shadcn/Radix UI yang sudah terstandarisasi (`button`, `card`, `dialog`, `dropdown-menu`, `input`, `select`, `sheet`, `switch`, `tabs`, `badge`, `table`, `skeleton`, `date-picker`, `sonner`, dll.).
+3. **Komponen Domain Koneksa (`resources/js/components/koneksa/`)**:
+   - `PageHeader`, `StatCard`, `StatusBadge`, `StockBadge`, `EmptyState`, `Field`, `ConfirmDialog`, `Pagination`, `PageSkeleton`, `ThemeToggle`, `KoneksaLogo`.
+4. **Visualisasi & Grafik**:
+   - Grafik monitoring dan analitik menggunakan `recharts` dengan palet `--chart-1` s.d. `--chart-6`.
 
-## 3. Prinsip UI/UX & Interaction Design untuk Pengguna Awam
+## 3. Prinsip UI/UX & Aksesibilitas untuk Pengguna Awam
 
-1. **Progressive disclosure**: tampilkan 3–4 informasi terpenting pada kartu/baris; detail teknis (NIB/SKU lengkap, riwayat, opsi lanjutan) di balik tombol "Rincian ▾" atau modal.
-2. **Bahasa manusiawi**: istilah sehari-hari ("Catat Kasir", "Stok Hampir Habis"), bukan kode PRD di judul utama. Seluruh teks antarmuka, pesan validasi, dan waktu relatif berbahasa Indonesia (`APP_LOCALE=id`, terjemahan di `lang/id/`). Gunakan `translatedFormat()` untuk tanggal dari server, bukan `format()` dengan nama bulan.
-3. **Satu aksi utama yang jelas** per tugas, disertai umpan balik instan (toast global atau pesan validasi di bawah field).
-4. **Aksesibilitas & responsivitas**: setiap input punya `<label>`, `focus-visible` ring memakai `ring-ring`/`ring-primary`, kontras minimum 4.5:1 (gunakan `brand-ink` untuk teks biru di permukaan terang), aman di 375px tanpa overflow horizontal, dan menghormati `prefers-reduced-motion` (sudah ditangani di `app.css`).
+1. **Progressive Disclosure**:
+   - Daftar utama (kemitraan, program, produk) menampilkan informasi prioritas terlebih dahulu; aksi sekunder program dikelompokkan dalam `DropdownMenu` (KSA-199).
+2. **Bahasa Manusiawi (Bahasa Indonesia)**:
+   - Gunakan label operasional yang mudah dipahami UMKM/Mitra/Pemda (*"Pengajuan Proposal"*, *"Penyusunan Kesepakatan"*, *"Stok Hampir Habis"*), hindari kode FR teknis pada heading pengguna.
+3. **Alur Aksi Jelas & Umpan Balik Instan**:
+   - Umpan balik sukses/error melalui toast global (`sonner`) dan validasi inline pada `Field`.
+   - Penerimaan proposal langsung memandu pihak terkait menuju halaman detail kemitraan untuk menyusun kesepakatan (KSA-200).
+4. **Aksesibilitas & Responsivitas**:
+   - Semua input memiliki `<label>` terhubung (`Field`), focus ring `outline-ring/50`, kontras minimum WCAG AA (`--brand-ink` untuk teks biru di atas latar terang), truncation/elipsis untuk judul panjang, aman di viewport mobile (`375px`), serta menghormati `prefers-reduced-motion`.

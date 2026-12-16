@@ -7,6 +7,7 @@ use App\Models\BusinessCategory;
 use App\Models\PartnerProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
 use Tests\TestCase;
 
 class RbacAndOwnershipTest extends TestCase
@@ -89,12 +90,19 @@ class RbacAndOwnershipTest extends TestCase
     public function test_mitra_can_access_mitra_routes_but_forbidden_from_others(): void
     {
         $mitra = User::factory()->mitra()->create();
+        PartnerProfile::create([
+            'user_id' => $mitra->id,
+            'organization_name' => 'PT Mitra Aktif',
+        ]);
 
         // Positif
-        $this->actingAs($mitra)->get('/mitra/dashboard')->assertStatus(200);
+        $this->actingAs($mitra)->get('/mitra/dashboard')->assertRedirect('/app');
+        $this->actingAs($mitra)->get('/app')->assertStatus(200);
+        $this->actingAs($mitra)->get('/mitra/offerings')->assertStatus(200);
 
         // Negatif
         $this->actingAs($mitra)->get('/umkm/dashboard')->assertStatus(403);
+        $this->actingAs($mitra)->get('/pemda')->assertStatus(403);
         $this->actingAs($mitra)->get('/pemda/dashboard')->assertStatus(403);
         $this->actingAs($mitra)->get('/admin/dashboard')->assertStatus(403);
     }
@@ -104,10 +112,13 @@ class RbacAndOwnershipTest extends TestCase
         $pemda = User::factory()->pemda()->create();
 
         // Positif
-        $this->actingAs($pemda)->get('/pemda/dashboard')->assertStatus(200);
-        $this->actingAs($pemda)->get('/pemda/monitoring')->assertStatus(200);
+        $this->actingAs($pemda)->get('/pemda/dashboard')->assertRedirect('/pemda');
+        $this->actingAs($pemda)->get('/pemda/monitoring')->assertRedirect('/pemda/kemitraan');
+        $this->actingAs($pemda)->get('/pemda')->assertStatus(200);
+        $this->actingAs($pemda)->get('/pemda/kemitraan')->assertStatus(200);
 
         // Negatif
+        $this->actingAs($pemda)->get('/app')->assertStatus(403);
         $this->actingAs($pemda)->get('/umkm/dashboard')->assertStatus(403);
         $this->actingAs($pemda)->get('/mitra/dashboard')->assertStatus(403);
         $this->actingAs($pemda)->get('/admin/dashboard')->assertStatus(403);
@@ -119,10 +130,12 @@ class RbacAndOwnershipTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         // Positif
-        $this->actingAs($admin)->get('/admin/dashboard')->assertStatus(200);
+        $this->actingAs($admin)->get('/admin/dashboard')->assertRedirect('/pemda');
+        $this->actingAs($admin)->get('/pemda')->assertStatus(200);
         $this->actingAs($admin)->get('/admin/users')->assertStatus(200);
 
         // Negatif
+        $this->actingAs($admin)->get('/app')->assertStatus(403);
         $this->actingAs($admin)->get('/umkm/dashboard')->assertStatus(403);
         $this->actingAs($admin)->get('/mitra/dashboard')->assertStatus(403);
         $this->actingAs($admin)->get('/pemda/dashboard')->assertStatus(403);
@@ -141,12 +154,16 @@ class RbacAndOwnershipTest extends TestCase
             'name' => 'Warung Kopi Milik Sendiri',
         ]);
 
-        $response = $this->actingAs($owner)->putJson("/umkm/business/{$business->id}", [
+        $response = $this->actingAs($owner)->post('/app/profil', [
             'name' => 'Nama Warung Diperbarui',
+            'category' => $this->category->name,
+            'city' => 'Bandung',
+            'description' => 'Kedai kopi nusantara dengan biji pilihan lokal.',
         ]);
 
-        $response->assertStatus(200);
-        $response->assertJson(['message' => 'Profil usaha berhasil diperbarui']);
+        $response->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('Nama Warung Diperbarui', $business->fresh()->name);
+        $this->assertTrue(Gate::forUser($owner)->allows('update', $business));
     }
 
     public function test_umkm_cannot_update_or_delete_other_umkm_business(): void
@@ -160,15 +177,19 @@ class RbacAndOwnershipTest extends TestCase
             'name' => 'Usaha Korban',
         ]);
 
-        // Percobaan modifikasi resource milik user lain ditolak 403
-        $this->actingAs($stranger)
-            ->putJson("/umkm/business/{$business->id}", ['name' => 'Pembajakan Usaha'])
-            ->assertStatus(403);
+        // Policy menolak modifikasi & penghapusan resource milik user lain
+        $this->assertFalse(Gate::forUser($stranger)->allows('update', $business));
+        $this->assertFalse(Gate::forUser($stranger)->allows('delete', $business));
 
-        // Percobaan penghapusan resource milik user lain ditolak 403
-        $this->actingAs($stranger)
-            ->deleteJson("/umkm/business/{$business->id}")
-            ->assertStatus(403);
+        // Endpoint /app/profil hanya memodifikasi organisasi milik user yang login, bukan milik orang lain
+        $this->actingAs($stranger)->post('/app/profil', [
+            'name' => 'Usaha Pribadi Stranger',
+            'category' => $this->category->name,
+            'city' => 'Bandung',
+            'description' => 'Profil usaha milik akun lain yang tidak boleh menimpa korban.',
+        ])->assertRedirect();
+
+        $this->assertSame('Usaha Korban', $business->fresh()->name);
     }
 
     public function test_published_vs_unpublished_business_visibility(): void
@@ -186,13 +207,16 @@ class RbacAndOwnershipTest extends TestCase
         ]);
 
         // Pemilik dapat melihat usahanya
-        $this->actingAs($owner)->getJson("/umkm/business/{$draftBusiness->id}")->assertStatus(200);
+        $this->assertTrue(Gate::forUser($owner)->allows('view', $draftBusiness));
+        $this->actingAs($owner)->get('/app/profil')->assertStatus(200);
 
-        // UMKM lain tidak dapat melihat draft
-        $this->actingAs($otherUmkm)->getJson("/umkm/business/{$draftBusiness->id}")->assertStatus(403);
+        // UMKM lain tidak dapat melihat draft di direktori publik maupun lewat policy
+        $this->assertFalse(Gate::forUser($otherUmkm)->allows('view', $draftBusiness));
+        $this->actingAs($otherUmkm)->get('/umkm/'.$draftBusiness->slug)->assertNotFound();
 
         // Pemda dapat melihat untuk kepentingan monitoring & verifikasi (BR-13)
-        $this->actingAs($pemda)->getJson("/pemda/umkm/{$draftBusiness->id}")->assertStatus(200);
+        $this->assertTrue(Gate::forUser($pemda)->allows('view', $draftBusiness));
+        $this->actingAs($pemda)->get('/pemda/pelaku-usaha/'.$owner->id)->assertStatus(200);
 
         // 2. Usaha Dipublikasikan (Published)
         $owner2 = User::factory()->umkm()->create();
@@ -203,9 +227,10 @@ class RbacAndOwnershipTest extends TestCase
             'published_at' => now(),
         ]);
 
-        // UMKM lain dapat melihat profil publik
-        $this->actingAs($otherUmkm)->getJson("/umkm/business/{$publishedBusiness->id}")->assertStatus(200);
-        $this->actingAs($pemda)->getJson("/pemda/umkm/{$publishedBusiness->id}")->assertStatus(200);
+        // UMKM lain dan Pemda dapat melihat profil publik
+        $this->assertTrue(Gate::forUser($otherUmkm)->allows('view', $publishedBusiness));
+        $this->actingAs($otherUmkm)->get('/umkm/'.$publishedBusiness->slug)->assertStatus(200);
+        $this->actingAs($pemda)->get('/pemda/pelaku-usaha/'.$owner2->id)->assertStatus(200);
     }
 
     // =========================================================================
@@ -220,12 +245,17 @@ class RbacAndOwnershipTest extends TestCase
             'organization_name' => 'PT Mitra Sejahtera',
         ]);
 
-        $response = $this->actingAs($owner)->putJson("/mitra/profile/{$profile->id}", [
-            'organization_name' => 'PT Mitra Sejahtera Makmur',
+        $response = $this->actingAs($owner)->post('/app/profil', [
+            'name' => 'PT Mitra Sejahtera Makmur',
+            'category' => 'Distribusi',
+            'city' => 'Bandung',
+            'description' => 'Perusahaan distribusi nasional pendukung UMKM Jawa Barat.',
+            'partnerKind' => 'distributor',
         ]);
 
-        $response->assertStatus(200);
-        $response->assertJson(['message' => 'Profil organisasi mitra berhasil diperbarui']);
+        $response->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('PT Mitra Sejahtera Makmur', $profile->fresh()->organization_name);
+        $this->assertTrue(Gate::forUser($owner)->allows('update', $profile));
     }
 
     public function test_mitra_cannot_update_or_delete_other_mitra_profile(): void
@@ -238,14 +268,20 @@ class RbacAndOwnershipTest extends TestCase
             'organization_name' => 'PT Korban Industri',
         ]);
 
-        // Ditolak 403
-        $this->actingAs($stranger)
-            ->putJson("/mitra/profile/{$profile->id}", ['organization_name' => 'PT Dibajak'])
-            ->assertStatus(403);
+        // Policy menolak modifikasi & penghapusan milik mitra lain
+        $this->assertFalse(Gate::forUser($stranger)->allows('update', $profile));
+        $this->assertFalse(Gate::forUser($stranger)->allows('delete', $profile));
 
-        $this->actingAs($stranger)
-            ->deleteJson("/mitra/profile/{$profile->id}")
-            ->assertStatus(403);
+        // Endpoint /app/profil hanya memodifikasi organisasi milik user yang login
+        $this->actingAs($stranger)->post('/app/profil', [
+            'name' => 'PT Mitra Lain',
+            'category' => 'Ritel',
+            'city' => 'Bandung',
+            'description' => 'Profil organisasi milik akun mitra lain.',
+            'partnerKind' => 'ritel',
+        ])->assertRedirect();
+
+        $this->assertSame('PT Korban Industri', $profile->fresh()->organization_name);
     }
 
     // =========================================================================

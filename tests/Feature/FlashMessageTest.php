@@ -17,7 +17,7 @@ class FlashMessageTest extends TestCase
 
         $this->actingAs($user)
             ->withSession(['success' => 'Berhasil disimpan.', 'error' => 'Gagal diproses.'])
-            ->get(route('profile.edit'))
+            ->get(route('account'))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('flash.success', 'Berhasil disimpan.')
                 ->where('flash.error', 'Gagal diproses.'));
@@ -27,7 +27,7 @@ class FlashMessageTest extends TestCase
     {
         $user = User::factory()->umkm()->create();
 
-        $this->actingAs($user)->get(route('profile.edit'))
+        $this->actingAs($user)->get(route('account'))
             ->assertInertia(fn (Assert $page) => $page->where('flash.success', null)->where('flash.error', null));
     }
 

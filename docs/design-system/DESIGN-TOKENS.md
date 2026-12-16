@@ -1,50 +1,60 @@
-# Spesifikasi Design Tokens — Koneksa Platform
+# Spesifikasi Design Tokens — Koneksa Platform (Tailwind CSS v4)
 
-Dokumen ini merangkum token visual yang **sudah diimplementasikan**. Sumber kebenaran: `resources/css/app.css` (variabel CSS `:root` dan `.dark`) dan `tailwind.config.js` (pemetaan lewat helper `token('--nama')`). Periksa kedua berkas sebelum memakai atau menambah token, dan perbarui dokumen ini bila nilainya berubah.
+Dokumen ini menyelaraskan spesifikasi token warna, tipografi, radius, dan elevasi dengan sumber kebenaran tunggal di `resources/css/app.css` (`@import "tailwindcss";` + `@theme inline`).
+Semua warna wajib menggunakan token CSS/Tailwind (bukan hex hardcoded) agar mode terang (`:root`) dan mode gelap (`.dark`) tetap konsisten.
 
-Prinsip: komponen memakai **kelas Tailwind berbasis token** (`bg-card`, `text-ink`, `border-hairline`, `text-primary`), bukan hex mentah, agar mode gelap berjalan otomatis.
+---
 
-## 1. Token Warna (mode terang → mode gelap)
+## 1. Token Warna Dashboard (`:root` & `.dark`)
 
-### 1.1 Permukaan & netral
-| Variabel | Terang | Gelap | Kelas Tailwind |
+### 1.1 Permukaan, Teks & Garis
+| Token Tailwind / CSS | Light (`:root`) | Dark (`.dark`) | Penggunaan |
 | :--- | :--- | :--- | :--- |
-| `--background` | `#f2f6fa` | `#111c2d` | `bg-canvas` |
-| `--card` / `--popover` | `#ffffff` | `#1a2537` | `bg-card` |
-| `--foreground` | `#2a3547` | `#e3e9f2` | `text-ink` |
-| `--muted` | `#eff4fa` | `#223047` | `bg-muted` |
-| `--muted-foreground` | `#5a6a85` | `#a4b2c8` | `text-ink-muted`, `text-ink-secondary` |
-| `--subtle` | `#53647f` | `#94a4bf` | `text-ink-subtle` |
-| `--border` | `#e0e6eb` | `#2a3851` | `border-hairline` |
-| `--input` | `#dfe5ef` | `#33435f` | border input |
-| `--ring` | `#00a1ff` | `#1aabff` | `ring-ring` |
+| `bg-canvas` / `--background` | `#f2f6fa` | `#111c2d` | Kanvas latar dashboard |
+| `bg-card` / `--card` | `#ffffff` | `#1a2537` | Kartu utama, panel, tabel, modal |
+| `bg-muted` / `--muted` | `#eff4fa` | `#223047` | Permukaan sekunder, hover lembut |
+| `text-ink` / `--foreground` | `#2a3547` | `#e3e9f2` | Heading, angka KPI, teks utama |
+| `text-ink-muted` / `--muted-foreground` | `#5a6a85` | `#a4b2c8` | Label sekunder, deskripsi |
+| `text-ink-subtle` / `--subtle` | `#7c8fac` | `#8394b0` | Metadata, placeholder, timestamp |
+| `border-hairline` / `--border` | `#e0e6eb` | `#2a3851` | Garis pemisah kartu, tabel, divider |
+| `border-input` / `--input` | `#dfe5ef` | `#33435f` | Border kontrol input |
 
-### 1.2 Merek
-| Peran | Terang | Gelap | Kelas |
-| :--- | :--- | :--- | :--- |
-| Primary (fill) | `#00a1ff` (emphasis `#0088db`, light `#e5f5ff`) | `#1aabff` | `bg-primary`, `bg-lightprimary`, `primary-600` = emphasis. Teks di atas fill memakai `text-primary-foreground` (putih, sesuai keputusan produk) |
-| Secondary (fill) | `#8965e5` (light `#f1ebff`) | `#9d7ff0` | `bg-secondary`, `bg-lightsecondary` |
-| Secondary (teks) | `#6a43d0` (`--secondary-ink`) | `#b8a3f7` | `text-secondary-ink` |
-| Teks merek / tautan | `#006aab` (`--brand-ink`) | `#7ccfff` | `text-brand-ink` (jangan `text-primary`: kontras hanya ±2.5:1) |
+### 1.2 Brand & Status Semantik
+| Peran | Light Base | Light Tint (`light*`) | Dark Base | Penggunaan |
+| :--- | :--- | :--- | :--- | :--- |
+| `primary` | `#00a1ff` (`emphasis: #0088db`) | `#e5f5ff` | `#1aabff` | Aksi primer, item aktif, ring fokus |
+| `secondary` | `#8965e5` | `#f1ebff` | `#9d7ff0` | Aksen sekunder, kategori/mitra |
+| `success` | `#00ceb6` (`emphasis: #00a796`) | `#e3fbf8` | `#1fd8c2` | Terverifikasi, selesai, stok aman |
+| `warning` | `#ffb900` (`emphasis: #c98f00`) | `#fff6df` | `#ffc533` | Menunggu, stok menipis, perlu perhatian |
+| `error` / `destructive` | `#ff6692` (`emphasis: #e5487a`) | `#ffecf2` | `#ff7aa1` | Ditolak, batal, hapus, stok habis |
+| `info` | `#46caeb` (`emphasis: #1aa3c6`) | `#e5f8fd` | `#5fd3f0` | Informasi sistem, filter aktif |
 
-### 1.3 Status semantik
-Fill: Success `#00ceb6`, Warning `#ffb900`, Error `#ff6692`, Info `#46caeb` (teks di atas fill `success`/`error` memakai `text-pop-ink`). Varian `*-emphasis` untuk teks pada tema terang: success `#00796b`, warning `#805b00`, error `#b81f55`, info `#0a7390` (semua ≥4.5:1 di atas `light*`). Tiap status punya `--{status}-emphasis` (teks pada badge) dan `--light{status}` (latar badge). Kelas: `bg-lightsuccess text-success-emphasis`, `bg-lightwarning text-warning-emphasis`, `bg-lighterror text-error-emphasis`, `bg-lightinfo text-info-emphasis`. Gunakan `StatusBadge` agar konsisten.
+### 1.3 Sidebar & Chart Tokens
+- **Sidebar**: `--sidebar` (`#ffffff` / `#1a2537`), `--sidebar-foreground`, `--sidebar-primary` (`#00a1ff`), `--sidebar-accent` (`#e5f5ff` / `rgb(0 161 255 / 0.16)`), `--sidebar-border`, `--sidebar-ring`.
+- **Chart (`recharts`)**: `--chart-1` (`#00a1ff`), `--chart-2` (`#8965e5`), `--chart-3` (`#00ceb6`), `--chart-4` (`#ffb900`), `--chart-5` (`#ff6692`), `--chart-6` (`#46caeb`).
 
-### 1.4 Aksen halaman publik
-`--pop-yellow #ffd66b`, `--pop-lilac #e7deff`, `--pop-lime #def6ac`, `--pop-sky #ceeeff`, `--pop-ink #1a1412` (teks di atas aksen). Permukaan hangat `.public-surface`: background `#faf7f2`, foreground `#1a1412`, border `#e8e1d7`.
+### 1.4 Permukaan Publik (`.public-surface`)
+Digunakan khusus pada landing page, header publik, dan footer publik:
+- Light: `--background: #faf7f2`, `--foreground: #1a1412`, `--card: #ffffff`, `--muted: #f3eee7`, `--border: #e8e1d7`.
+- Dark: `--background: #12100e`, `--foreground: #f6f1ea`, `--card: #1d1a17`, `--muted: #2a2521`, `--border: #3b342f`.
+- Aksen publik: `--brand-ink` (`#006aab` / `#7ccfff`, lolos kontras AA), `--pop-yellow`, `--pop-lilac`, `--pop-lime`, `--pop-sky`, dan teks gelap `--pop-ink` (`#1a1412`).
 
-### 1.5 Grafik & sidebar
-`--chart-1..6`: `#00a1ff #8965e5 #00ceb6 #ffb900 #ff6692 #46caeb`. Token `--sidebar*` mengikuti kartu (`#fff`/`#1a2537`), item aktif `--sidebar-accent` = `lightprimary`.
+---
 
-## 2. Tipografi
-* `font-sans`: Inter. `font-display`: Bricolage Grotesque (judul). `font-mono`: JetBrains Mono. Figtree khusus `.public-surface`.
-* Ukuran memakai skala Tailwind bawaan (`text-xs` 12px untuk badge/header tabel, `text-sm` untuk menu dan tombol, `text-2xl` untuk angka KPI).
+## 2. Token Tipografi
 
-## 3. Radius, elevasi, dan ukuran
-* `--radius: 0.75rem`; `rounded-lg` = radius, `rounded-md` = 0.8×, `rounded-xl` = 1.33×, `rounded-2xl` = 1.6×, `rounded-3xl` = 2.2×. `rounded-full` untuk pill/badge/avatar.
-* Elevasi: `shadow-card` (`--shadow-card`), `shadow-raised` (`--shadow-raised`, popover/modal/toast), serta `shadow-xs`/`shadow-sm` bawaan.
-* Gunakan hanya skala ukuran Tailwind v3 (`size-4`, `size-5`, `size-6`); `size-4.5` **tidak ada** dan membuat ikon SVG tampil raksasa.
+Font dimuat melalui Bunny Fonts di `resources/views/app.blade.php` dan dipetakan di `@theme inline`:
+- `font-sans`: `Inter`, `-apple-system`, `BlinkMacSystemFont`, `"Segoe UI"`, `Roboto`, `sans-serif`
+- `font-display`: `Bricolage Grotesque`, `Inter`, `sans-serif` (heading halaman publik)
+- `font-mono`: `JetBrains Mono`, `ui-monospace`, `SFMono-Regular`, `monospace` (kode invoice, angka tabular, log)
+- Permukaan `.public-surface` memakai `Figtree`, `Inter`, `sans-serif` untuk body teks publik.
 
-## 4. Aturan kontras (WCAG AA 4.5:1)
-* Teks berwarna memakai `text-brand-ink`, `text-secondary-ink`, dan `*-emphasis`; jangan memakai `text-primary` atau `text-secondary` sebagai teks; pada fill `bg-primary` pakai `text-primary-foreground` (putih), pada `bg-success`/`bg-error` pakai `text-pop-ink`.
-* Aset build dipakai halaman, jadi jalankan `npm run build` sebelum memeriksa visual.
+---
+
+## 3. Token Radius & Elevasi
+
+- **Base radius**: `--radius: 0.75rem` (`12px`), dengan turunan `--radius-sm`, `--radius-md`, `--radius-lg`, `--radius-xl`, `--radius-2xl`, `--radius-3xl`.
+- **Elevasi**:
+  - `--shadow-card`: `0 1px 4px 0 rgb(133 146 173 / 0.2)` (light) / `0 0 0 1px rgb(255 255 255 / 0.03)` (dark)
+  - `--shadow-raised`: `0 12px 30px -2px rgb(58 75 116 / 0.14)` (light) / `0 12px 30px -2px rgb(0 0 0 / 0.45)` (dark)
+- **Animasi**: `--animate-highlight` (sorotan stabilo landing page) dan `prefers-reduced-motion: reduce` yang meminimalkan durasi animasi/transisi untuk aksesibilitas.

@@ -45,7 +45,7 @@ class StockSaleTest extends TestCase
         $this->actingAs($owner)->postJson(route('umkm.inventory.sales.store'), $this->payload($variant, 10))->assertCreated();
 
         $this->assertSame(0, $variant->fresh()->stock_quantity);
-        $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('counts.out', 1)->where('lowStockVariants.0.stock_status', 'out'));
+        $this->get(route('umkm.dashboard'))->assertInertia(fn (Assert $page) => $page->where('counts.out', 1)->where('lowStockVariants.0.stock_status', 'out'));
         $this->postJson(route('umkm.inventory.sales.store'), $this->payload($variant, 1))->assertUnprocessable()->assertJsonValidationErrors('items.0.quantity');
         $this->assertDatabaseCount('sales', 1);
         $this->assertDatabaseCount('stock_movements', 1);

@@ -93,7 +93,7 @@ class UserManagementTest extends TestCase
         $this->post('/login', [
             'email' => 'dinkop.bandung@pemda.go.id',
             'password' => 'PemdaSementara123!',
-        ])->assertRedirect(route('profile.edit'));
+        ])->assertRedirect('/pemda/akun');
 
         // Pastikan tercatat di Audit Trail tanpa membocorkan plaintext password
         $audit = AuditLog::where('action', 'user.pemda_created')->first();
