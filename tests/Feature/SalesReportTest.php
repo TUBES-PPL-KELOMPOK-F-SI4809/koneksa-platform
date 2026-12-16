@@ -120,7 +120,7 @@ class SalesReportTest extends TestCase
 
         $variant = $product->variants()->create([
             'variant_key' => 'default',
-            'selling_price' => bcdiv($amount, (string) $qty, 2),
+            'selling_price' => number_format((float) $amount / $qty, 2, '.', ''),
             'stock_quantity' => 20,
             'low_stock_threshold' => 2,
         ]);

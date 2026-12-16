@@ -4,13 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\RespondCollaborationProposalRequest;
 use App\Http\Requests\StoreCollaborationProposalRequest;
+use App\Models\AuditLog;
 use App\Models\Business;
 use App\Models\CollaborationProposal;
 use App\Models\CooperationType;
 use App\Models\PartnerProfile;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -245,7 +248,8 @@ class CollaborationProposalController extends Controller
      */
     public function respond(
         RespondCollaborationProposalRequest $request,
-        CollaborationProposal $proposal
+        CollaborationProposal $proposal,
+        AuditLogService $auditLogService
     ): RedirectResponse|JsonResponse {
         Gate::authorize('respond', $proposal);
 
@@ -255,14 +259,31 @@ class CollaborationProposalController extends Controller
             ? CollaborationProposal::STATUS_ACCEPTED
             : CollaborationProposal::STATUS_REJECTED;
 
-        $proposal->update([
-            'status' => $newStatus,
-            'response_note' => $request->input('response_note'),
-            'responded_at' => now(),
-            'started_at' => $newStatus === CollaborationProposal::STATUS_ACCEPTED
-                ? now()
-                : null,
-        ]);
+        // Kunci baris agar dua respons bersamaan tidak saling menimpa, lalu catat
+        // keputusan ke audit trail karena mengubah status kemitraan (FR-32.1, BR-05).
+        $proposal = DB::transaction(function () use ($request, $proposal, $newStatus, $auditLogService): CollaborationProposal {
+            $locked = CollaborationProposal::query()->lockForUpdate()->findOrFail($proposal->id);
+            Gate::authorize('respond', $locked);
+
+            $locked->update([
+                'status' => $newStatus,
+                'response_note' => $request->input('response_note'),
+                'responded_at' => now(),
+                'started_at' => $newStatus === CollaborationProposal::STATUS_ACCEPTED
+                    ? now()
+                    : null,
+            ]);
+
+            $auditLogService->log(
+                AuditLog::MODULE_COLLABORATION,
+                $newStatus === CollaborationProposal::STATUS_ACCEPTED ? 'proposal.accepted' : 'proposal.rejected',
+                "Proposal kolaborasi \"{$locked->title}\" ".($newStatus === CollaborationProposal::STATUS_ACCEPTED ? 'diterima' : 'ditolak').' oleh pihak penerima',
+                $locked,
+                ['status' => $newStatus],
+            );
+
+            return $locked;
+        });
 
         $statusText = $newStatus === CollaborationProposal::STATUS_ACCEPTED
             ? 'diterima'
