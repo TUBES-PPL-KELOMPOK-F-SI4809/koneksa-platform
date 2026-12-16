@@ -49,7 +49,7 @@ class ProfileController extends Controller
             ['updated_fields' => array_keys($request->validated())]
         );
 
-        return Redirect::route('profile.edit')->with('status', 'profile-updated');
+        return back()->with('status', 'profile-updated');
     }
 
     /**
@@ -72,6 +72,7 @@ class ProfileController extends Controller
 
         Auth::logout();
 
+        $user->revokeSessions();
         $user->delete();
 
         $request->session()->invalidate();

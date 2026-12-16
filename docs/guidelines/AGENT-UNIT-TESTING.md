@@ -38,12 +38,13 @@ Suite Unit saat ini hanya memiliki contoh dasar, sehingga Unit saja tidak memada
 
 ## Frontend dan browser
 
-package.json menyediakan build/dev, belum test runner komponen.
-Jangan menjalankan npm test atau npx vitest sebagai langkah standar yang dianggap tersedia.
-Perubahan perilaku Vue memerlukan test server terkait, build dan pemeriksaan browser;
+`package.json` menyediakan `build`/`dev`, belum test runner komponen.
+Jangan menjalankan `npm test` atau `npx vitest` sebagai langkah standar yang dianggap tersedia.
+Perubahan perilaku React/TSX memerlukan test server terkait, pengecekan TypeScript (`npx tsc --noEmit`), build (`npm run build`), dan pemeriksaan browser;
 component test ditambahkan bila runner tersedia/penambahannya diotorisasi.
 
 ~~~bash
+npx tsc --noEmit
 npm run build
 command -v npx
 bash .agents/skills/playwright/scripts/playwright_cli.sh --help

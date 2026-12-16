@@ -87,7 +87,7 @@ class AuditLogTest extends TestCase
             'password_confirmation' => 'Rahasia12345!',
         ]);
 
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect('/onboarding');
 
         $log = AuditLog::where('action', 'user.registered')->first();
         $this->assertNotNull($log);
@@ -104,7 +104,7 @@ class AuditLogTest extends TestCase
         $this->post('/login', [
             'email' => $user->email,
             'password' => 'password',
-        ])->assertRedirect('/dashboard');
+        ])->assertRedirect('/app');
 
         $this->assertDatabaseHas('audit_logs', [
             'actor_id' => $user->id,

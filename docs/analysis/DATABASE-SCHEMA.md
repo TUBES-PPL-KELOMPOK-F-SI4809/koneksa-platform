@@ -22,9 +22,22 @@ Sumber rancangan tunggal adalah [RANCANGAN_ERD_KONEKSA.md](RANCANGAN_ERD_KONEKSA
   - Progres & Mediasi Kemitraan (`FR-25`, `FR-28`): `collaboration_updates` dan `mediation_requests`, serta kolom kesepakatan/hasil pada `collaboration_proposals` (`FR-24`, `FR-30`).
   - Publikasi Performa UMKM (`FR-22`): kolom `public_performance_config` pada `businesses`.
   - Undangan VIP & Partisipasi Mitra pada Program (`FR-14`, `FR-26`, `FR-27`): kolom `target_participant` pada `programs` serta `partner_profile_id`, `entry_type`, dan `invited_by` pada `program_applications`.
-- **Nama Non-Kanonis yang Tidak Dipakai**: Nama konseptual awal seperti `umkm_profiles`, `transactions`, `transaction_items`, `collaboration_requests`, `collaborations` (terpisah dari proposal), `collaboration_results` (terpisah), `business_needs` (tabel terpisah), atau `program_invitations` (tabel terpisah) telah dikonsolidasikan ke dalam struktur kanonis di atas agar bebas duplikasi dan tetap sederhana.
+- **Tabel & Kolom Perluasan Alur Referensi & Refactor React (Migrasi Desember 2026)**:
+  - `2026_12_15_231026_align_schema_with_reference_flows.php`:
+    - `businesses`: menambah `slug` (unik, nullable), `city`, `production_capacity`, `founded_year`, `verified_at`.
+    - `partner_profiles`: menambah `slug` (unik, nullable), `city`, `partner_kind`, `support_offered`, `published_at`, `verified_at`.
+    - `cooperation_types`: menambah `slug` (unik, nullable) untuk kunci stabil dropdown/filter (`distribusi`, `reseller`, `private_label`, `pendanaan`, `pendampingan`, `lainnya`).
+    - `products`: menambah detail dagang `min_order_qty`, `wholesale_price`, `net_content`, `shelf_life`, `lead_time_days`.
+    - Tabel baru `business_needs`: kebutuhan kerja sama terstruktur milik UMKM (`business_id`, `cooperation_type_id`, `title`, `description`, `volume`, `region`, `budget`, `deadline`, `status` default `open`).
+    - `collaboration_proposals`: menambah `business_need_id`, `region`, `volume`, `pricing_terms`, `duration_months`, `target_start`, `responded_by`, `withdrawn_at`, `current_agreement_version`, `completion_round`, `cancelled_at`, `last_activity_at`.
+    - `collaboration_results`: menambah `declared_value` (unsignedBigInteger, default `0`) di samping capaian target (`achievement_status`, `achievement_percentage`).
+    - Tabel baru `agreement_versions`: riwayat kesepakatan kemitraan berversi (`collaboration_proposal_id`, `version`, `summary`, `scope`, `start_date`, `end_date`, `targets`, `created_by_party`, `created_by`).
+    - Tabel baru `partnership_approvals`: persetujuan dua pihak untuk kesepakatan dan penyelesaian kemitraan (`collaboration_proposal_id`, `subject`, `version`, `party`, `user_id`).
+  - `2026_12_15_231027_create_notifications_table.php`: tabel `notifications` standar Laravel untuk lonceng notifikasi aplikasi.
+  - `2026_12_16_000000_backfill_cooperation_type_slugs.php`: pengisian `cooperation_types.slug` untuk baris lama dan dikombinasikan dengan `CooperationType::idForSlug()` agar FK `cooperation_type_id` selalu terisi aman.
+- **Nama Non-Kanonis yang Tidak Dipakai**: Nama konseptual awal seperti `umkm_profiles`, `transactions`, `transaction_items`, `collaboration_requests`, atau `program_invitations` (tabel terpisah) tetap dikonsolidasikan ke dalam struktur di atas.
 
-Untuk tata cara pembuatan migrasi dan model baru, ikuti [panduan pengembangan fitur](../guidelines/FEATURE-DEVELOPMENT-GUIDE.md).
+Untuk pemetaan perubahan rute, payload, dan migrasi Jira secara rinci, baca [penyesuaian-jira.md](../penyesuaian-jira.md). Untuk tata cara pembuatan migrasi dan model baru, ikuti [panduan pengembangan fitur](../guidelines/FEATURE-DEVELOPMENT-GUIDE.md).
 
 ## Profil Usaha (`FR-04.1`, `KSA-15`)
 
@@ -83,8 +96,18 @@ Untuk tata cara pembuatan migrasi dan model baru, ikuti [panduan pengembangan fi
 
 ## Penjualan Kasir, Dashboard & Rekap Laporan (`FR-07.1`, `FR-07.2`, `FR-08`, `FR-09`, `KSA-23`–`KSA-26`)
 
-- `GET /umkm/sales/create` (`umkm.sales.create`) menampilkan halaman kasir (`Sales/Create.vue`) dengan daftar varian aktif berstok positif (`availableForSale()` dan `stock_quantity > 0`) milik usaha pengguna login.
+- `GET /umkm/sales/create` (`umkm.sales.create`) menampilkan halaman kasir (`Sales/Create.tsx`) dengan daftar varian aktif berstok positif (`availableForSale()` dan `stock_quantity > 0`) milik usaha pengguna login.
 - `POST /umkm/sales` (`umkm.sales.store`) menggunakan `StoreStockSaleRequest` dan `SaleStockService::record()` yang sama dengan `KSA-21`, sehingga pengurangan stok, snapshot `sale_items`, serta pencatatan `sales` dan `stock_movements` tetap atomik tanpa menggandakan mutasi stok.
 - `GET /umkm/sales` (`umkm.sales.index`) dan `GET /umkm/sales/{sale}` (`umkm.sales.show`) menampilkan riwayat penjualan berpaginasi (15 per halaman) serta detail transaksi milik usaha pengguna login; akses usaha lain ditolak dengan `403`.
-- `StockDashboardController` (`GET /dashboard` untuk role UMKM dan `GET /umkm/dashboard`) menambahkan `financials` (`totalRevenue`, `totalSalesCount` untuk `status = recorded`) dan `salesTrend` 7 hari terakhir yang dibatasi pada `business_id` pemilik.
-- `GET /umkm/sales/report` (`umkm.sales.report`) dan `GET /umkm/sales/report/export` (`umkm.sales.report.export`) memfilter transaksi `status = recorded` milik usaha pengguna berdasarkan `start_date` dan `end_date` (`Y-m-d`, default awal bulan s.d. hari ini) serta mengalirkan ekspor CSV UTF-8 (dengan BOM) untuk kebutuhan rekapitulasi.
+- `StockDashboardController` (`GET /umkm/dashboard`) menampilkan ringkasan operasional usaha (`financials`, `salesTrend` 7 hari terakhir, dan peringatan stok rendah) yang dibatasi pada `business_id` pemilik; `GET /dashboard` mengarahkan UMKM/Mitra ke `/app` dan Pemda/Admin ke `/pemda`.
+- `GET /umkm/sales/report` (`umkm.sales.report`) dan `GET /umkm/sales/report/export` (`umkm.sales.report.export`) memfilter transaksi `status = recorded` milik usaha pengguna berdasarkan `start_date` dan `end_date` (`Y-m-d`, default awal bulan s.d. hari ini) serta mengalirkan ekspor CSV UTF-8 (dengan BOM) dengan sanitasi `SafeCsv`.
+
+## 4. Kontrak Rute & Alur Terkini (Pasca Refactor React)
+
+Rute profil organisasi, katalog produk, kebutuhan kerja sama, direktori publik, proposal, kemitraan, dan monitoring Pemda telah disatukan ke pola berikut (rute GET lama seperti `/business-profile`, `/mitra/profile`, `/proposals`, `/partnerships`, `/businesses`, `/direktori`, `/umkm/products`, `/pemda/dashboard`, `/pemda/monitoring` dialihkan melalui redirect):
+
+- **Publik (`PublicController`)**: `GET /`, `GET /umkm`, `GET /umkm/{slug}` (hanya profil terpublikasi dengan pemilik aktif; kolom privat `contact_phone`, `address`, dan data penjualan tidak diekspos; indikator performa mengikuti `public_performance_config` FR-22).
+- **Onboarding & Organisasi (`OnboardingController`, `OrgController`)**: `GET/POST /onboarding`, `GET /app`, `GET /app/profil`, `POST /app/profil` (menangani profil UMKM + identity lock FR-04 + privasi performa FR-22 maupun profil Mitra), `POST /app/profil/publikasi`, `GET/POST/PUT /app/produk`, `POST /app/produk/{product}/arsip`, `GET/POST/PUT /app/kebutuhan`, `POST /app/kebutuhan/{need}/status`, `GET /app/mitra`, `GET /app/cari`, `GET /app/cari/{slug}`.
+- **Proposal & Kemitraan Berversi (`ProposalController`, `Koneksa\PartnershipController`)**: `GET/POST /app/proposal`, `GET /app/proposal/{proposal}`, `POST /app/proposal/{proposal}/respons`, `POST /app/proposal/{proposal}/tarik`; serta `GET /app/kemitraan`, `GET /app/kemitraan/{partnership}`, `POST .../kesepakatan`, `.../kesepakatan/setujui`, `.../progres`, `.../selesai` (mencatat `declaredValueIdr`, `achievementStatus`, `achievementPercentage` FR-30.1), `.../selesai/setujui`, `.../selesai/tolak`, `.../batal`. Pengajuan minat solusi digital UMKM (FR-18.2) juga melalui `POST /app/proposal` dengan `digitalOfferingId`.
+- **Monitoring Pemda (`PemdaController`)**: `GET /pemda` (menggabungkan Dashboard Pemda & Monitoring: ringkasan organisasi, tahap akun, proposal, kemitraan, verifikasi FR-19.1, program & peserta FR-19.2, mediasi terbuka, serta kemitraan macet), `GET /pemda/pelaku-usaha`, `GET /pemda/pelaku-usaha/{user}`, `POST /pemda/organisasi/{org}/verifikasi`, `GET /pemda/kemitraan`, `GET /pemda/kemitraan/{partnership}`, `POST /pemda/kemitraan/{partnership}/pengingat`, `GET /pemda/direktori`.
+- **Akun & Notifikasi (`AccountController`, `NotificationController`, `UploadController`)**: `GET /app/akun`, `GET /pemda/akun`, `DELETE /akun/sesi`, `DELETE /akun/sesi/{session}`, `GET /notifikasi`, `POST /notifikasi/baca`, `POST /uploads`.

@@ -21,10 +21,7 @@ class NewPasswordController extends Controller
      */
     public function create(Request $request): Response
     {
-        return Inertia::render('Auth/ResetPassword', [
-            'email' => $request->email,
-            'token' => $request->route('token'),
-        ]);
+        return Inertia::render('Auth/ResetPassword');
     }
 
     /**
@@ -50,6 +47,8 @@ class NewPasswordController extends Controller
                     'password' => Hash::make($request->password),
                     'remember_token' => Str::random(60),
                 ])->save();
+
+                $user->revokeSessions();
 
                 event(new PasswordReset($user));
             }

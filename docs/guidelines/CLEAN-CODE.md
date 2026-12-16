@@ -25,8 +25,7 @@ type hints, guard clauses, PHPDoc array shape bila perlu, dan enum case TitleCas
 (contoh Draft, Published, Closed). Nilai enum harus mengikuti ERD; jangan mengubah nilai DB
 hanya untuk mengikuti gaya penamaan case.
 
-Vue menggunakan script setup; pisahkan halaman yang sulit dibaca menjadi partial
-berdasarkan tanggung jawab. Gunakan komponen bersama yang sudah ada sebelum membuat baru.
+Frontend menggunakan React 19 + TypeScript (`.tsx`); pisahkan komponen domain ke `resources/js/modules/` atau partial berdasarkan tanggung jawab. Gunakan komponen bersama yang sudah ada di `resources/js/components/ui/` dan `resources/js/components/koneksa/` sebelum membuat baru.
 Lihat [baseline UI](../design-system/BASELINE-DESIGN.md).
 
 ## Integritas dan verifikasi

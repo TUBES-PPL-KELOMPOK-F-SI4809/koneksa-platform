@@ -14,11 +14,9 @@ class ProfileTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this
-            ->actingAs($user)
-            ->get('/profile');
-
-        $response->assertOk();
+        // Halaman profil lama dialihkan ke Pengaturan Akun (alur referensi).
+        $this->actingAs($user)->get('/profile')->assertRedirect('/app/akun');
+        $this->actingAs($user)->get('/app/akun')->assertOk();
     }
 
     public function test_unauthenticated_user_cannot_access_or_update_profile(): void
@@ -39,6 +37,7 @@ class ProfileTest extends TestCase
 
         $response = $this
             ->actingAs($user)
+            ->from('/app/akun')
             ->patch('/profile', [
                 'name' => 'Nama Pengguna Baru',
                 'email' => 'baru@koneksa.id',
@@ -47,7 +46,7 @@ class ProfileTest extends TestCase
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect('/profile');
+            ->assertRedirect('/app/akun');
 
         $user->refresh();
 
@@ -63,6 +62,7 @@ class ProfileTest extends TestCase
 
         $response = $this
             ->actingAs($user)
+            ->from('/app/akun')
             ->patch('/profile', [
                 'name' => 'Valid Name',
                 'email' => $user->email,
@@ -78,6 +78,7 @@ class ProfileTest extends TestCase
 
         $response = $this
             ->actingAs($user)
+            ->from('/app/akun')
             ->patch('/profile', [
                 'name' => 'Test User',
                 'email' => $user->email,
@@ -85,7 +86,7 @@ class ProfileTest extends TestCase
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect('/profile');
+            ->assertRedirect('/app/akun');
 
         $this->assertNotNull($user->refresh()->email_verified_at);
     }
@@ -101,6 +102,7 @@ class ProfileTest extends TestCase
         // Percobaan manipulasi role & status melalui request payload profil
         $response = $this
             ->actingAs($user)
+            ->from('/app/akun')
             ->patch('/profile', [
                 'name' => 'User Biasa',
                 'email' => $user->email,
@@ -144,14 +146,14 @@ class ProfileTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->from('/profile')
+            ->from('/app/akun')
             ->delete('/profile', [
                 'password' => 'wrong-password',
             ]);
 
         $response
             ->assertSessionHasErrors('password')
-            ->assertRedirect('/profile');
+            ->assertRedirect('/app/akun');
 
         $this->assertNotNull(User::find($user->id));
     }

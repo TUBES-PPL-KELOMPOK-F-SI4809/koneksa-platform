@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Sale;
 
 use App\Http\Controllers\Controller;
 use App\Models\Sale;
+use App\Support\SafeCsv;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -15,10 +17,14 @@ class SalesReportController extends Controller
     /**
      * KSA-26 FR-09.1 — Rekap penjualan berdasarkan periode / rentang tanggal.
      */
-    public function index(Request $request): Response
+    public function index(Request $request): Response|RedirectResponse
     {
         $business = $request->user()->business;
-        abort_unless($business, 403);
+        if (! $business) {
+            return redirect()
+                ->route('business-profile.edit')
+                ->with('error', 'Lengkapi profil usaha terlebih dahulu untuk melihat rekap penjualan.');
+        }
 
         $validated = $request->validate([
             'start_date' => ['nullable', 'date_format:Y-m-d'],
@@ -64,10 +70,14 @@ class SalesReportController extends Controller
     /**
      * KSA-26 FR-09.2 — Ekspor laporan penjualan dalam format CSV streaming.
      */
-    public function export(Request $request): StreamedResponse
+    public function export(Request $request): StreamedResponse|RedirectResponse
     {
         $business = $request->user()->business;
-        abort_unless($business, 403);
+        if (! $business) {
+            return redirect()
+                ->route('business-profile.edit')
+                ->with('error', 'Lengkapi profil usaha terlebih dahulu untuk melihat rekap penjualan.');
+        }
 
         $validated = $request->validate([
             'start_date' => ['nullable', 'date_format:Y-m-d'],
@@ -119,7 +129,7 @@ class SalesReportController extends Controller
                 $soldAtFormatted = Carbon::parse($sale->sold_at)->timezone('Asia/Jakarta')->format('Y-m-d H:i:s');
 
                 if ($sale->items->isEmpty()) {
-                    fputcsv($handle, [
+                    fputcsv($handle, SafeCsv::row([
                         $sale->invoice_number,
                         $soldAtFormatted,
                         '-',
@@ -130,14 +140,14 @@ class SalesReportController extends Controller
                         '0.00',
                         $sale->total_amount,
                         $sale->notes ?? '',
-                    ]);
+                    ]));
 
                     continue;
                 }
 
                 foreach ($sale->items as $index => $item) {
                     $subtotal = number_format((float) $item->unit_price * $item->quantity, 2, '.', '');
-                    fputcsv($handle, [
+                    fputcsv($handle, SafeCsv::row([
                         $sale->invoice_number,
                         $soldAtFormatted,
                         $item->product_name_snapshot,
@@ -148,7 +158,7 @@ class SalesReportController extends Controller
                         $subtotal,
                         $index === 0 ? $sale->total_amount : '',
                         $index === 0 ? ($sale->notes ?? '') : '',
-                    ]);
+                    ]));
                 }
             }
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSlug;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'user_id',
     'organization_name',
+    'slug',
     'industry',
+    'partner_kind',
+    'city',
+    'support_offered',
+    'published_at',
+    'verified_at',
     'description',
     'address',
     'contact_phone',
@@ -22,6 +29,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class PartnerProfile extends Model
 {
     use HasFactory;
+    use HasSlug;
+
+    protected function casts(): array
+    {
+        return [
+            'published_at' => 'datetime',
+            'verified_at' => 'datetime',
+        ];
+    }
+
+    protected function slugSourceColumn(): string
+    {
+        return 'organization_name';
+    }
 
     /**
      * Kategori entitas bisnis yang dapat dipilih Mitra (FR-16.1).

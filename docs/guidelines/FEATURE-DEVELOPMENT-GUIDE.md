@@ -18,9 +18,10 @@ sedangkan detail implementasi rutin diselesaikan mengikuti pola proyek.
 | Validasi | app/Http/Requests/{Feature}/ |
 | Bisnis multi-langkah/transaksi | app/Services/{Feature}/ |
 | Model/Policy/Enum | app/Models/, app/Policies/, app/Enums/ |
-| Halaman/partial | resources/js/Pages/{Feature}/ dan Partials/ |
-| Komponen lintas fitur | resources/js/Components/ |
-| HTTP/DB test | tests/Feature/ |
+| Halaman Inertia | resources/js/Pages/{Feature}/ |
+| Modul UI per domain | resources/js/modules/{domain}/ |
+| Komponen UI & domain | resources/js/components/ui/ dan resources/js/components/koneksa/ |
+| HTTP/DB test | tests/Feature/ (alur referensi: tests/Feature/Koneksa/) |
 | Logika murni | tests/Unit/ |
 
 Pertahankan lokasi kode lama kecuali tugas membutuhkan pemindahan.
@@ -36,13 +37,13 @@ php artisan make:test --phpunit ProgramTest --no-interaction
 ~~~
 
 Gunakan make:model, make:factory, make:seeder, make:policy atau make:migration hanya sesuai
-kebutuhan. Periksa --help untuk opsi versi terpasang. Vue/Markdown dibuat langsung.
+kebutuhan. Periksa --help untuk opsi versi terpasang. React (`.tsx`)/Markdown dibuat langsung.
 
 ## 3. Implementasikan kebutuhan
 
 Controller tetap ringkas; service hanya untuk aturan bisnis yang memerlukannya.
-Gunakan Form Request dan Policy/Gate. UI memakai komponen Vue tersedia, Inertia,
-Tailwind aktif dan token proyek; baca [baseline](../design-system/BASELINE-DESIGN.md).
+Gunakan Form Request dan Policy/Gate. UI memakai komponen React/TSX tersedia (`components/ui/*`, `components/koneksa/*`), Inertia,
+Tailwind v4 aktif dan token proyek di `resources/css/app.css`; baca [baseline](../design-system/BASELINE-DESIGN.md).
 
 Untuk database, baca [ERD kanonis](../analysis/RANCANGAN_ERD_KONEKSA.md) dan migrasi:
 - Jangan ubah migrasi lama; buat migrasi baru.

@@ -35,7 +35,7 @@ class UmkmDashboardTest extends TestCase
             'total_amount' => '75000.00',
         ]);
 
-        $response = $this->actingAs($owner)->get(route('dashboard'));
+        $response = $this->actingAs($owner)->get(route('umkm.dashboard'));
 
         $response->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Umkm/Dashboard')
@@ -66,7 +66,7 @@ class UmkmDashboardTest extends TestCase
             'total_amount' => '200000.00',
         ]);
 
-        $this->actingAs($owner1)->get(route('dashboard'))
+        $this->actingAs($owner1)->get(route('umkm.dashboard'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('financials.totalRevenue', fn ($val) => (float) $val === 50000.0)
