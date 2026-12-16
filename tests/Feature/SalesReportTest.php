@@ -10,6 +10,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class SalesReportTest extends TestCase
@@ -100,6 +101,151 @@ class SalesReportTest extends TestCase
         $this->assertStringContainsString('Total Faktur (Rp)', $content);
         $this->assertStringContainsString('Kopi Priangan', $content);
         $this->assertStringContainsString('Catatan ekspor CSV', $content);
+    }
+
+    public function test_sales_report_uses_current_month_as_default_date_filter(): void
+    {
+        $this->travelTo('2026-12-16 11:00:00');
+        [$owner, $business] = $this->setupUmkmWithSale(
+            date: '2026-12-05 14:00:00',
+            amount: '90000.00',
+            qty: 3
+        );
+
+        Sale::create([
+            'business_id' => $business->id,
+            'invoice_number' => 'INV-PREV-MONTH',
+            'sold_at' => Carbon::parse('2026-11-30 23:59:59'),
+            'status' => 'recorded',
+            'total_amount' => '250000.00',
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('umkm.sales.report'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Sales/Report')
+                ->where('filters.start_date', '2026-12-01')
+                ->where('filters.end_date', '2026-12-16')
+                ->where('summary.totalRevenue', fn ($val) => (float) $val === 90000.0)
+                ->where('summary.totalSalesCount', 1)
+                ->where('summary.totalItemsSold', 3)
+            );
+    }
+
+    public function test_sales_report_rejects_end_date_earlier_than_start_date(): void
+    {
+        [$owner] = $this->setupUmkmWithSale('2026-11-15 10:00:00', '50000.00');
+
+        $this->actingAs($owner)
+            ->from(route('umkm.sales.report'))
+            ->get(route('umkm.sales.report', [
+                'start_date' => '2026-11-20',
+                'end_date' => '2026-11-10',
+            ]))
+            ->assertRedirect(route('umkm.sales.report'))
+            ->assertSessionHasErrors(['end_date']);
+    }
+
+    public function test_sales_report_export_rejects_invalid_date_format_or_reversed_range(): void
+    {
+        [$owner] = $this->setupUmkmWithSale('2026-11-15 10:00:00', '50000.00');
+
+        $this->actingAs($owner)
+            ->get(route('umkm.sales.report.export', [
+                'start_date' => '2026-11-20',
+                'end_date' => '2026-11-10',
+            ]))
+            ->assertSessionHasErrors(['end_date']);
+
+        $this->actingAs($owner)
+            ->get(route('umkm.sales.report.export', [
+                'start_date' => '15-11-2026',
+                'end_date' => '2026-11-30',
+            ]))
+            ->assertSessionHasErrors(['start_date']);
+    }
+
+    public function test_sales_report_and_export_respect_filter_range_ownership_and_recorded_status(): void
+    {
+        [$owner, $business] = $this->setupUmkmWithSale(
+            date: '2026-11-15 10:00:00',
+            amount: '60000.00',
+            qty: 2,
+            notes: 'INV-DALAM-PERIODE'
+        );
+
+        Sale::create([
+            'business_id' => $business->id,
+            'invoice_number' => 'INV-LUAR-PERIODE',
+            'sold_at' => Carbon::parse('2026-10-31 23:59:59'),
+            'status' => 'recorded',
+            'total_amount' => '111000.00',
+            'notes' => 'Catatan luar periode',
+        ]);
+
+        Sale::create([
+            'business_id' => $business->id,
+            'invoice_number' => 'INV-VOID-STATUS',
+            'sold_at' => Carbon::parse('2026-11-16 12:00:00'),
+            'status' => 'void',
+            'total_amount' => '222000.00',
+            'notes' => 'Catatan void',
+        ]);
+
+        $this->setupUmkmWithSale(
+            date: '2026-11-15 10:00:00',
+            amount: '99000.00',
+            qty: 4,
+            notes: 'Catatan pemilik lain'
+        );
+
+        $response = $this->actingAs($owner)->get(route('umkm.sales.report.export', [
+            'start_date' => '2026-11-01',
+            'end_date' => '2026-11-30',
+        ]));
+
+        $response->assertOk();
+        $content = $response->streamedContent();
+
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $content);
+        $this->assertStringContainsString('Standar', $content);
+        $this->assertStringContainsString('INV-DALAM-PERIODE', $content);
+        $this->assertStringNotContainsString('INV-LUAR-PERIODE', $content);
+        $this->assertStringNotContainsString('INV-VOID-STATUS', $content);
+        $this->assertStringNotContainsString('Catatan pemilik lain', $content);
+    }
+
+    public function test_guest_is_redirected_to_login_on_report_and_export(): void
+    {
+        $this->get(route('umkm.sales.report'))->assertRedirect(route('login'));
+        $this->get(route('umkm.sales.report.export'))->assertRedirect(route('login'));
+    }
+
+    public function test_umkm_without_business_receives_403_on_report_and_export(): void
+    {
+        $ownerWithoutBusiness = User::factory()->umkm()->create();
+
+        $this->actingAs($ownerWithoutBusiness)->get(route('umkm.sales.report'))->assertForbidden();
+        $this->actingAs($ownerWithoutBusiness)->get(route('umkm.sales.report.export'))->assertForbidden();
+    }
+
+    public static function nonUmkmRoles(): array
+    {
+        return [
+            'mitra' => ['mitra'],
+            'pemda' => ['pemda'],
+            'admin' => ['admin'],
+        ];
+    }
+
+    #[DataProvider('nonUmkmRoles')]
+    public function test_non_umkm_roles_receive_403_on_report_and_export(string $role): void
+    {
+        $user = User::factory()->create(['role' => $role]);
+
+        $this->actingAs($user)->get(route('umkm.sales.report'))->assertForbidden();
+        $this->actingAs($user)->get(route('umkm.sales.report.export'))->assertForbidden();
     }
 
     private function setupUmkmWithSale(string $date, string $amount, int $qty = 1, ?string $notes = null): array
