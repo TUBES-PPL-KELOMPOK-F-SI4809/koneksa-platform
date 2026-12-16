@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Sale;
 use App\Http\Controllers\Controller;
 use App\Models\Sale;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -17,21 +19,7 @@ class SalesReportController extends Controller
      */
     public function index(Request $request): Response
     {
-        $business = $request->user()->business;
-        abort_unless($business, 403);
-
-        $validated = $request->validate([
-            'start_date' => ['nullable', 'date_format:Y-m-d'],
-            'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
-        ]);
-
-        $startDate = $validated['start_date'] ?? Carbon::now()->startOfMonth()->format('Y-m-d');
-        $endDate = $validated['end_date'] ?? Carbon::now()->format('Y-m-d');
-
-        $baseQuery = Sale::where('business_id', $business->id)
-            ->where('status', 'recorded')
-            ->where('sold_at', '>=', Carbon::parse($startDate)->startOfDay())
-            ->where('sold_at', '<=', Carbon::parse($endDate)->endOfDay());
+        [$baseQuery, $startDate, $endDate] = $this->filteredSalesQuery($request);
 
         $totalRevenue = (clone $baseQuery)->sum('total_amount');
         $totalSalesCount = (clone $baseQuery)->count();
@@ -66,6 +54,29 @@ class SalesReportController extends Controller
      */
     public function export(Request $request): StreamedResponse
     {
+        [$baseQuery, $startDate, $endDate] = $this->filteredSalesQuery($request);
+
+        $fileName = "rekap-penjualan-{$startDate}-sd-{$endDate}.csv";
+        $sales = $baseQuery->with('items')->orderBy('sold_at')->get();
+
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
+            'Pragma' => 'no-cache',
+            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
+            'Expires' => '0',
+        ];
+
+        return response()->stream(fn () => $this->streamSalesCsv($sales), 200, $headers);
+    }
+
+    /**
+     * Bangun query dasar penjualan terfilter berdasarkan kepemilikan UMKM dan rentang tanggal.
+     *
+     * @return array{0: Builder<Sale>, 1: string, 2: string}
+     */
+    private function filteredSalesQuery(Request $request): array
+    {
         $business = $request->user()->business;
         abort_unless($business, 403);
 
@@ -77,82 +88,86 @@ class SalesReportController extends Controller
         $startDate = $validated['start_date'] ?? Carbon::now()->startOfMonth()->format('Y-m-d');
         $endDate = $validated['end_date'] ?? Carbon::now()->format('Y-m-d');
 
-        $fileName = "rekap-penjualan-{$startDate}-sd-{$endDate}.csv";
-
-        $sales = Sale::where('business_id', $business->id)
+        $query = Sale::where('business_id', $business->id)
             ->where('status', 'recorded')
             ->where('sold_at', '>=', Carbon::parse($startDate)->startOfDay())
-            ->where('sold_at', '<=', Carbon::parse($endDate)->endOfDay())
-            ->with('items')
-            ->orderBy('sold_at')
-            ->get();
+            ->where('sold_at', '<=', Carbon::parse($endDate)->endOfDay());
 
-        $headers = [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
-            'Pragma' => 'no-cache',
-            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires' => '0',
-        ];
+        return [$query, $startDate, $endDate];
+    }
 
-        return response()->stream(function () use ($sales) {
-            $handle = fopen('php://output', 'w');
+    /**
+     * Tulis stream CSV laporan penjualan beserta UTF-8 BOM dan header kolom.
+     *
+     * @param  Collection<int, Sale>  $sales
+     */
+    private function streamSalesCsv(Collection $sales): void
+    {
+        $handle = fopen('php://output', 'w');
 
-            // BOM untuk dukungan karakter UTF-8 di Excel
-            fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
+        // BOM untuk dukungan karakter UTF-8 di Excel
+        fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
 
-            // Header kolom CSV
+        fputcsv($handle, [
+            'No. Invoice',
+            'Tanggal Penjualan (WIB)',
+            'Nama Produk',
+            'Varian',
+            'Satuan',
+            'Jumlah (Qty)',
+            'Harga Satuan (Rp)',
+            'Subtotal (Rp)',
+            'Total Faktur (Rp)',
+            'Catatan',
+        ]);
+
+        foreach ($sales as $sale) {
+            $this->writeSaleCsvRows($handle, $sale);
+        }
+
+        fclose($handle);
+    }
+
+    /**
+     * Tulis baris CSV untuk satu transaksi penjualan beserta rincian itemnya.
+     *
+     * @param  resource  $handle
+     */
+    private function writeSaleCsvRows($handle, Sale $sale): void
+    {
+        $soldAtFormatted = Carbon::parse($sale->sold_at)->timezone('Asia/Jakarta')->format('Y-m-d H:i:s');
+
+        if ($sale->items->isEmpty()) {
             fputcsv($handle, [
-                'No. Invoice',
-                'Tanggal Penjualan (WIB)',
-                'Nama Produk',
-                'Varian',
-                'Satuan',
-                'Jumlah (Qty)',
-                'Harga Satuan (Rp)',
-                'Subtotal (Rp)',
-                'Total Faktur (Rp)',
-                'Catatan',
+                $sale->invoice_number,
+                $soldAtFormatted,
+                '-',
+                '-',
+                '-',
+                0,
+                '0.00',
+                '0.00',
+                $sale->total_amount,
+                $sale->notes ?? '',
             ]);
 
-            foreach ($sales as $sale) {
-                $soldAtFormatted = Carbon::parse($sale->sold_at)->timezone('Asia/Jakarta')->format('Y-m-d H:i:s');
+            return;
+        }
 
-                if ($sale->items->isEmpty()) {
-                    fputcsv($handle, [
-                        $sale->invoice_number,
-                        $soldAtFormatted,
-                        '-',
-                        '-',
-                        '-',
-                        0,
-                        '0.00',
-                        '0.00',
-                        $sale->total_amount,
-                        $sale->notes ?? '',
-                    ]);
-
-                    continue;
-                }
-
-                foreach ($sale->items as $index => $item) {
-                    $subtotal = number_format((float) $item->unit_price * $item->quantity, 2, '.', '');
-                    fputcsv($handle, [
-                        $sale->invoice_number,
-                        $soldAtFormatted,
-                        $item->product_name_snapshot,
-                        $item->variant_label_snapshot === 'default' ? 'Standar' : $item->variant_label_snapshot,
-                        $item->unit_snapshot,
-                        $item->quantity,
-                        $item->unit_price,
-                        $subtotal,
-                        $index === 0 ? $sale->total_amount : '',
-                        $index === 0 ? ($sale->notes ?? '') : '',
-                    ]);
-                }
-            }
-
-            fclose($handle);
-        }, 200, $headers);
+        foreach ($sale->items as $index => $item) {
+            $subtotal = number_format((float) $item->unit_price * $item->quantity, 2, '.', '');
+            fputcsv($handle, [
+                $sale->invoice_number,
+                $soldAtFormatted,
+                $item->product_name_snapshot,
+                $item->variant_label_snapshot === 'default' ? 'Standar' : $item->variant_label_snapshot,
+                $item->unit_snapshot,
+                $item->quantity,
+                $item->unit_price,
+                $subtotal,
+                $index === 0 ? $sale->total_amount : '',
+                $index === 0 ? ($sale->notes ?? '') : '',
+            ]);
+        }
     }
 }
