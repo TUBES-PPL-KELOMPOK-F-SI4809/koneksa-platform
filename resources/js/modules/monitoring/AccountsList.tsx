@@ -147,80 +147,107 @@ export function AccountsList() {
         </div>
       </div>
 
-      {list.isLoading ? (
-        <div className="flex flex-col gap-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 rounded-xl" />
-          ))}
-        </div>
-      ) : list.data?.items.length ? (
-        <ul className="flex flex-col gap-3">
-          {list.data.items.map((a) => (
-            <li key={a.userId}>
-              <Link
-                href={`/pemda/pelaku-usaha/${a.userId}`}
-                className="group flex flex-col gap-3 rounded-xl border border-hairline bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-raised focus-visible:ring-[3px] focus-visible:ring-primary/25 focus-visible:outline-none md:flex-row md:items-center"
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <OrgAvatar name={a.org?.name ?? a.name} logoUrl={a.org?.logoUrl} />
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 truncate font-semibold text-ink group-hover:text-primary">
-                      {a.org?.name ?? a.name}
-                      {a.org?.verifiedAt ? (
-                        <BadgeCheck
-                          className="size-4 shrink-0 text-success"
-                          aria-label="Terverifikasi"
-                        />
-                      ) : null}
-                    </p>
-                    <p className="truncate text-sm text-ink-muted">
-                      {ROLE_LABEL[a.role as OrgType] ?? a.role}
-                      {a.org ? ` · ${a.org.category} · ${a.org.city}` : ` · ${a.email}`}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 md:justify-end">
-                  {!a.emailVerified ? (
-                    <StatusBadge tone="warning" dot={false}>
-                      <MailWarning className="size-3.5" aria-hidden="true" /> Email belum
-                      diverifikasi
-                    </StatusBadge>
-                  ) : null}
-                  {a.accountStatus === "disabled" ? (
-                    <StatusBadge tone="error">Nonaktif</StatusBadge>
-                  ) : null}
-                  {a.partnerships.total ? (
-                    <StatusBadge tone="primary" dot={false}>
-                      <Handshake className="size-3.5" aria-hidden="true" />
-                      {a.partnerships.active} aktif · {a.partnerships.completed} selesai
-                    </StatusBadge>
-                  ) : null}
-                  <StatusBadge tone={ACCOUNT_STAGE_TONE[a.stage]}>
-                    {ACCOUNT_STAGE_LABEL[a.stage]}
-                  </StatusBadge>
-                  <span className="w-28 text-right text-xs text-ink-subtle">
-                    Daftar {timeAgo(a.registeredAt)}
-                  </span>
-                  <ChevronRight
-                    className="hidden size-5 shrink-0 text-ink-subtle transition group-hover:translate-x-0.5 group-hover:text-primary md:block"
-                    aria-hidden="true"
-                  />
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <EmptyState
-          icon={Users}
-          title={hasFilter ? "Tidak ada akun yang cocok" : "Belum ada pelaku usaha terdaftar"}
-          description={
-            hasFilter
-              ? "Ubah kata kunci, jenis akun, atau tahap."
-              : "Akun UMKM dan Mitra Industri muncul di sini begitu mereka mendaftar."
-          }
-        />
-      )}
+      <AccountsListBody
+        isLoading={list.isLoading}
+        items={list.data?.items ?? []}
+        hasFilter={hasFilter}
+      />
     </>
+  );
+}
+
+type AccountItem = {
+  userId: string;
+  name: string;
+  email: string;
+  role: string;
+  emailVerified: boolean;
+  accountStatus: string;
+  registeredAt: string | null;
+  stage: keyof typeof ACCOUNT_STAGE_LABEL;
+  org: { name: string; logoUrl?: string | null; verifiedAt?: string | null; category: string; city: string } | null;
+  partnerships: { total: number; active: number; completed: number };
+};
+
+function AccountsListBody({
+  isLoading,
+  items,
+  hasFilter,
+}: {
+  isLoading: boolean;
+  items: AccountItem[];
+  hasFilter: boolean;
+}) {
+  if (isLoading) {
+    return (
+      <div className="flex flex-col gap-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <Skeleton key={i} className="h-20 rounded-xl" />
+        ))}
+      </div>
+    );
+  }
+
+  if (!items.length) {
+    return (
+      <EmptyState
+        icon={Users}
+        title={hasFilter ? "Tidak ada akun yang cocok" : "Belum ada pelaku usaha terdaftar"}
+        description={
+          hasFilter
+            ? "Ubah kata kunci, jenis akun, atau tahap."
+            : "Akun UMKM dan Mitra Industri muncul di sini begitu mereka mendaftar."
+        }
+      />
+    );
+  }
+
+  return (
+    <ul className="flex flex-col gap-3">
+      {items.map((a) => (
+        <li key={a.userId}>
+          <Link
+            href={`/pemda/pelaku-usaha/${a.userId}`}
+            className="group flex flex-col gap-3 rounded-xl border border-hairline bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-raised focus-visible:ring-[3px] focus-visible:ring-primary/25 focus-visible:outline-none md:flex-row md:items-center"
+          >
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <OrgAvatar name={a.org?.name ?? a.name} logoUrl={a.org?.logoUrl} />
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 truncate font-semibold text-ink group-hover:text-primary">
+                  {a.org?.name ?? a.name}
+                  {a.org?.verifiedAt ? (
+                    <BadgeCheck className="size-4 shrink-0 text-success" aria-label="Terverifikasi" />
+                  ) : null}
+                </p>
+                <p className="truncate text-sm text-ink-muted">
+                  {ROLE_LABEL[a.role as OrgType] ?? a.role}
+                  {a.org ? ` · ${a.org.category} · ${a.org.city}` : ` · ${a.email}`}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 md:justify-end">
+              {!a.emailVerified ? (
+                <StatusBadge tone="warning" dot={false}>
+                  <MailWarning className="size-3.5" aria-hidden="true" /> Email belum diverifikasi
+                </StatusBadge>
+              ) : null}
+              {a.accountStatus === "disabled" ? <StatusBadge tone="error">Nonaktif</StatusBadge> : null}
+              {a.partnerships.total ? (
+                <StatusBadge tone="primary" dot={false}>
+                  <Handshake className="size-3.5" aria-hidden="true" />
+                  {a.partnerships.active} aktif · {a.partnerships.completed} selesai
+                </StatusBadge>
+              ) : null}
+              <StatusBadge tone={ACCOUNT_STAGE_TONE[a.stage]}>{ACCOUNT_STAGE_LABEL[a.stage]}</StatusBadge>
+              <span className="w-28 text-right text-xs text-ink-subtle">Daftar {timeAgo(a.registeredAt ?? "")}</span>
+              <ChevronRight
+                className="hidden size-5 shrink-0 text-ink-subtle transition group-hover:translate-x-0.5 group-hover:text-primary md:block"
+                aria-hidden="true"
+              />
+            </div>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
