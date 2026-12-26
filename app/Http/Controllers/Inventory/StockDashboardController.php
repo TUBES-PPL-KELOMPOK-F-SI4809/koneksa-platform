@@ -31,27 +31,7 @@ class StockDashboardController extends Controller
         $salesQuery = Sale::where('business_id', $businessId)->where('status', 'recorded');
         $totalRevenue = (clone $salesQuery)->sum('total_amount');
         $totalSalesCount = (clone $salesQuery)->count();
-
-        // Tren penjualan 7 hari terakhir untuk visual bento dashboard
-        $startDate = Carbon::today()->subDays(6);
-        $recentSales = (clone $salesQuery)
-            ->where('sold_at', '>=', $startDate->startOfDay())
-            ->get(['sold_at', 'total_amount']);
-
-        $salesTrend = [];
-        for ($i = 6; $i >= 0; $i--) {
-            $date = Carbon::today()->subDays($i);
-            $dayLabel = match ($date->dayOfWeek) {
-                0 => 'Min', 1 => 'Sen', 2 => 'Sel', 3 => 'Rab', 4 => 'Kam', 5 => 'Jum', 6 => 'Sab'
-            };
-            $daySales = $recentSales->filter(fn ($sale) => Carbon::parse($sale->sold_at)->isSameDay($date));
-            $salesTrend[] = [
-                'day' => $dayLabel,
-                'date' => $date->format('d/m'),
-                'amount' => (float) $daySales->sum('total_amount'),
-                'count' => $daySales->count(),
-            ];
-        }
+        $salesTrend = $this->buildSalesTrend(clone $salesQuery);
 
         $pendingVipInvitationsCount = $businessId
             ? ProgramApplication::query()
@@ -79,5 +59,35 @@ class StockDashboardController extends Controller
             'hasBusiness' => $user->business()->exists(),
             'pendingVipInvitationsCount' => $pendingVipInvitationsCount,
         ]);
+    }
+
+    /**
+     * Susun ringkasan tren penjualan 7 hari terakhir untuk grafik dashboard UMKM.
+     *
+     * @param  Builder<Sale>  $salesQuery
+     * @return array<int, array{day: string, date: string, amount: float, count: int}>
+     */
+    private function buildSalesTrend(Builder $salesQuery): array
+    {
+        $startDate = Carbon::today()->subDays(6);
+        $recentSales = $salesQuery
+            ->where('sold_at', '>=', $startDate->startOfDay())
+            ->get(['sold_at', 'total_amount']);
+
+        $dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+        $salesTrend = [];
+
+        for ($i = 6; $i >= 0; $i--) {
+            $date = Carbon::today()->subDays($i);
+            $daySales = $recentSales->filter(fn ($sale) => Carbon::parse($sale->sold_at)->isSameDay($date));
+            $salesTrend[] = [
+                'day' => $dayNames[$date->dayOfWeek],
+                'date' => $date->format('d/m'),
+                'amount' => (float) $daySales->sum('total_amount'),
+                'count' => $daySales->count(),
+            ];
+        }
+
+        return $salesTrend;
     }
 }

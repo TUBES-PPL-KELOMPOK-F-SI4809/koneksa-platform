@@ -42,6 +42,7 @@ import { errorMessage } from "@/lib/errors";
 import { formatDateId, formatDateTime, formatRupiah } from "@/lib/format";
 import { useMe } from "@/lib/me";
 import { useTRPC } from "@/lib/trpc/client";
+import type { AccountDetailData } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const ROLE_LABEL: Record<OrgType, string> = { umkm: "UMKM", mitra: "Mitra Industri" };
@@ -64,6 +65,19 @@ const STAGE_HINT: Record<(typeof ACCOUNT_STAGES)[number], string> = {
   verified: "Diverifikasi Pemda",
 };
 
+const ACTOR_LABEL: Record<string, string> = { pemda: "Pemda", admin: "Admin" };
+const DEFAULT_ACTOR_LABEL = "Pemilik akun";
+
+type Account = AccountDetailData;
+type AccountOrg = NonNullable<Account["org"]>;
+type VerifyHandler = (orgId: string, verified: boolean, note?: string) => Promise<unknown>;
+type StatusHandler = (status: "enabled" | "disabled") => Promise<unknown>;
+
+function stepLabelTone(index: number, currentIndex: number) {
+  if (index === currentIndex) return "text-primary";
+  return index < currentIndex ? "text-ink" : "text-ink-subtle";
+}
+
 function StageStepper({ stage }: { stage: (typeof ACCOUNT_STAGES)[number] }) {
   const idx = ACCOUNT_STAGES.indexOf(stage);
   return (
@@ -79,7 +93,7 @@ function StageStepper({ stage }: { stage: (typeof ACCOUNT_STAGES)[number] }) {
               aria-current={i === idx ? "step" : undefined}
               className={cn(
                 "text-xs font-semibold",
-                i === idx ? "text-primary" : done ? "text-ink" : "text-ink-subtle"
+                stepLabelTone(i, idx)
               )}
             >
               {ACCOUNT_STAGE_LABEL[s]}
@@ -109,6 +123,470 @@ function Row({
         <div className="break-words text-ink">{value}</div>
       </div>
     </div>
+  );
+}
+
+function AccountHeader({ a, org }: { a: Account; org: AccountOrg | null }) {
+  const title = org?.name ?? a.name;
+  const description = org
+    ? `${ROLE_LABEL[a.role]} · ${org.category} · ${org.city}`
+    : `${ROLE_LABEL[a.role]} · belum melengkapi profil organisasi`;
+  const showPublicProfile = org?.status === "published" && a.role === "umkm";
+  return (
+    <PageHeader
+      title={title}
+      description={description}
+      crumbs={[
+        { label: "Monitoring", href: "/pemda" },
+        { label: "Pelaku Usaha", href: "/pemda/pelaku-usaha" },
+        { label: title },
+      ]}
+      actions={
+        showPublicProfile ? (
+          <Button variant="outline" asChild>
+            <Link href={`/umkm/${org.slug}`} target="_blank">
+              Profil publik <ExternalLink />
+            </Link>
+          </Button>
+        ) : undefined
+      }
+    />
+  );
+}
+
+function AccountSummaryCard({ a }: { a: Account }) {
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge tone={ACCOUNT_STAGE_TONE[a.stage]}>{ACCOUNT_STAGE_LABEL[a.stage]}</StatusBadge>
+          {a.accountStatus === "disabled" ? (
+            <StatusBadge tone="error">Akun nonaktif</StatusBadge>
+          ) : null}
+          {!a.emailVerified ? (
+            <StatusBadge tone="warning">Email belum diverifikasi</StatusBadge>
+          ) : null}
+          <span className="ml-auto text-xs text-ink-subtle">
+            Terdaftar {formatDateTime(a.registeredAt)}
+          </span>
+        </div>
+        <StageStepper stage={a.stage} />
+      </CardContent>
+    </Card>
+  );
+}
+
+function OrgRoleRows({ org, role }: { org: AccountOrg; role: OrgType }) {
+  if (role === "umkm") {
+    return (
+      <>
+        <Row label="Kapasitas produksi" value={org.productionCapacity || "—"} />
+        <Row label="Tahun berdiri" value={org.foundedYear ?? "—"} />
+      </>
+    );
+  }
+  return (
+    <>
+      <Row label="Jenis Mitra" value={org.partnerKind ? PARTNER_KIND_LABEL[org.partnerKind] : "—"} />
+      <Row
+        label="Dukungan"
+        value={
+          org.supportTypes.length
+            ? org.supportTypes.map((t) => COLLAB_TYPE_LABEL[t]).join(", ")
+            : "—"
+        }
+      />
+    </>
+  );
+}
+
+function OrgProfileCard({ org, role }: { org: AccountOrg | null; role: OrgType }) {
+  if (!org) {
+    return (
+      <EmptyState
+        icon={UserCheck}
+        title="Profil organisasi belum diisi"
+        description="Akun sudah terdaftar tetapi pemilik belum menyelesaikan onboarding. Profil, produk, dan kebutuhan akan tampil di sini setelah diisi."
+      />
+    );
+  }
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-3">
+          <OrgAvatar name={org.name} logoUrl={org.logoUrl} size="lg" />
+          <div>
+            <CardTitle>Profil organisasi</CardTitle>
+            <CardDescription>
+              {org.status === "published" ? "Terpublikasi" : "Masih draf"} · diperbarui{" "}
+              {formatDateId(org.updatedAt)}
+            </CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-5">
+        <p className="text-sm leading-relaxed text-ink-muted">
+          {org.description || "Belum ada deskripsi."}
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Row icon={MapPin} label="Alamat" value={org.address || `${org.city}`} />
+          <Row icon={Phone} label="Kontak" value={org.contactPhone || "—"} />
+          <OrgRoleRows org={org} role={role} />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ProductsCard({ products }: { products: Account["products"] }) {
+  const activeProducts = products.filter((p) => !p.archivedAt);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Package className="size-5 text-primary" aria-hidden="true" /> Produk
+        </CardTitle>
+        <CardDescription>{activeProducts.length} aktif</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {activeProducts.length ? (
+          <ul className="flex flex-col divide-y divide-hairline">
+            {activeProducts.slice(0, 8).map((p) => (
+              <li key={p.id} className="flex justify-between gap-3 py-2 text-sm">
+                <span className="truncate text-ink">{p.name}</span>
+                <span className="shrink-0 text-ink-muted tabular-nums">
+                  {formatRupiah(p.priceIdr)}/{p.unit}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-ink-muted">Belum ada produk aktif.</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function NeedsCard({ needs }: { needs: Account["needs"] }) {
+  const openNeeds = needs.filter((n) => n.status === "open");
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Target className="size-5 text-primary" aria-hidden="true" /> Kebutuhan
+        </CardTitle>
+        <CardDescription>{openNeeds.length} terbuka</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {needs.length ? (
+          <ul className="flex flex-col divide-y divide-hairline">
+            {needs.slice(0, 8).map((n) => (
+              <li key={n.id} className="flex items-center justify-between gap-3 py-2">
+                <span className="min-w-0">
+                  <span className="block truncate text-sm text-ink">{n.title}</span>
+                  <span className="text-xs text-ink-subtle">{COLLAB_TYPE_LABEL[n.type]}</span>
+                </span>
+                <StatusBadge tone={n.status === "open" ? "success" : "neutral"}>
+                  {n.status === "open" ? "Terbuka" : "Ditutup"}
+                </StatusBadge>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-ink-muted">Belum ada kebutuhan kerja sama.</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function PartnershipsCard({ partnerships }: { partnerships: Account["partnerships"] }) {
+  return (
+    <Card>
+      <CardHeader>
+        <div>
+          <CardTitle className="flex items-center gap-2">
+            <Handshake className="size-5 text-primary" aria-hidden="true" /> Kemitraan
+          </CardTitle>
+          <CardDescription>Seluruh kemitraan yang melibatkan organisasi ini</CardDescription>
+        </div>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {partnerships.length ? (
+          partnerships.map((p) => (
+            <PartnershipRow key={p.id} p={p} href={`/pemda/kemitraan/${p.id}`} />
+          ))
+        ) : (
+          <p className="text-sm text-ink-muted">Belum terlibat dalam kemitraan.</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function HistoryCard({ a }: { a: Account }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <History className="size-5 text-primary" aria-hidden="true" /> Riwayat
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ol className="flex flex-col gap-4">
+          <li className="flex gap-3">
+            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-lightprimary text-primary">
+              <UserCheck className="size-4" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-sm text-ink">
+                <span className="font-semibold">Pemilik akun</span> — Mendaftar sebagai{" "}
+                {ROLE_LABEL[a.role]}
+              </p>
+              <p className="text-xs text-ink-subtle">{formatDateTime(a.registeredAt)}</p>
+            </div>
+          </li>
+          {a.timeline.map((e) => (
+            <li key={e.id} className="flex gap-3">
+              <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-ink-muted">
+                <History className="size-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm text-ink">
+                  <span className="font-semibold">
+                    {ACTOR_LABEL[e.actorRole ?? ""] ?? DEFAULT_ACTOR_LABEL}
+                  </span>{" "}
+                  — {ACTION_LABEL[e.action] ?? e.action}
+                </p>
+                {typeof e.meta?.reason === "string" ? (
+                  <p className="text-sm text-ink-muted">Catatan: {e.meta.reason}</p>
+                ) : null}
+                <p className="text-xs text-ink-subtle">{formatDateTime(e.createdAt)}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </CardContent>
+    </Card>
+  );
+}
+
+function VerificationAction({ org, onVerify }: { org: AccountOrg | null; onVerify: VerifyHandler }) {
+  if (!org) {
+    return (
+      <p className="text-sm text-ink-muted">
+        Verifikasi tersedia setelah pelaku usaha melengkapi dan mempublikasikan profil.
+      </p>
+    );
+  }
+  if (org.verifiedAt) {
+    return (
+      <>
+        <div className="flex items-start gap-3 rounded-xl bg-lightsuccess p-3 text-sm">
+          <BadgeCheck className="size-5 shrink-0 text-success" aria-hidden="true" />
+          <p className="text-ink">
+            Terverifikasi administratif sejak {formatDateId(org.verifiedAt)}.
+          </p>
+        </div>
+        <ConfirmDialog
+          key="unverify"
+          title="Cabut verifikasi?"
+          description="Badge terverifikasi hilang dari direktori. Pemilik akun menerima notifikasi beserta alasannya."
+          confirmLabel="Cabut verifikasi"
+          tone="destructive"
+          reasonLabel="Alasan pencabutan"
+          onConfirm={(note) => onVerify(org.id, false, note)}
+          trigger={
+            <Button variant="soft-error">
+              <ShieldOff /> Cabut verifikasi
+            </Button>
+          }
+        />
+      </>
+    );
+  }
+  if (org.status === "published") {
+    return (
+      <>
+        <p className="text-sm text-ink-muted">
+          Verifikasi administratif menandai profil sudah ditinjau Pemda. Bukan sertifikasi legal.
+        </p>
+        <ConfirmDialog
+          key="verify"
+          title={`Verifikasi ${org.name}?`}
+          description="Badge terverifikasi tampil di direktori dan profil publik. Pemilik akun menerima notifikasi."
+          confirmLabel="Verifikasi"
+          onConfirm={() => onVerify(org.id, true)}
+          trigger={
+            <Button variant="success">
+              <Check /> Verifikasi profil
+            </Button>
+          }
+        />
+      </>
+    );
+  }
+  return (
+    <p className="text-sm text-ink-muted">
+      Profil masih draf. Verifikasi tersedia setelah pemilik mempublikasikannya.
+    </p>
+  );
+}
+
+function AdminStatusAction({ disabled, onSetStatus }: { disabled: boolean; onSetStatus: StatusHandler }) {
+  return (
+    <div className="mt-2 border-t border-hairline pt-4">
+      <p className="mb-2 text-xs font-semibold tracking-wide text-ink-subtle uppercase">Admin</p>
+      {disabled ? (
+        <ConfirmDialog
+          key="enable"
+          title="Aktifkan kembali akun?"
+          description="Pemilik dapat masuk lagi dan profilnya kembali tampil bila terpublikasi."
+          confirmLabel="Aktifkan"
+          onConfirm={() => onSetStatus("enabled")}
+          trigger={
+            <Button variant="outline" className="w-full">
+              <UserCheck /> Aktifkan akun
+            </Button>
+          }
+        />
+      ) : (
+        <ConfirmDialog
+          key="disable"
+          title="Nonaktifkan akun?"
+          description="Semua sesi dicabut dan profil disembunyikan dari direktori. Kemitraan yang ada tetap tercatat."
+          confirmLabel="Nonaktifkan"
+          tone="destructive"
+          onConfirm={() => onSetStatus("disabled")}
+          trigger={
+            <Button variant="soft-error" className="w-full">
+              <UserX /> Nonaktifkan akun
+            </Button>
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+function FollowUpCard({
+  a,
+  isAdmin,
+  onVerify,
+  onSetStatus,
+}: {
+  a: Account;
+  isAdmin: boolean;
+  onVerify: VerifyHandler;
+  onSetStatus: StatusHandler;
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Tindak lanjut Pemda</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <VerificationAction org={a.org} onVerify={onVerify} />
+        {isAdmin ? (
+          <AdminStatusAction disabled={a.accountStatus === "disabled"} onSetStatus={onSetStatus} />
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+function AccountInfoCard({ a }: { a: Account }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Akun</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <Row icon={UserCheck} label="Nama pemilik" value={a.name} />
+        <Row
+          icon={Mail}
+          label="Email"
+          value={
+            <span className="flex flex-wrap items-center gap-2">
+              {a.email}
+              {a.emailVerified ? (
+                <StatusBadge tone="success">Terverifikasi</StatusBadge>
+              ) : (
+                <StatusBadge tone="warning">Belum</StatusBadge>
+              )}
+            </span>
+          }
+        />
+        {a.phone ? <Row icon={Phone} label="Telepon akun" value={a.phone} /> : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+function ProposalCountsCard({ proposals }: { proposals: Account["proposals"] }) {
+  const proposalCount = (dir: "sent" | "received", s: string) =>
+    proposals.find((p) => p.direction === dir && p.status === s)?.count ?? 0;
+  return (
+    <Card>
+      <CardHeader>
+        <div>
+          <CardTitle>Proposal</CardTitle>
+          <CardDescription>Hanya hitungan; isi proposal tidak ditampilkan.</CardDescription>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-xs text-ink-subtle">
+              <th className="pb-2 text-left font-medium">Status</th>
+              <th className="pb-2 text-right font-medium">Dikirim</th>
+              <th className="pb-2 text-right font-medium">Diterima</th>
+            </tr>
+          </thead>
+          <tbody>
+            {PROPOSAL_STATUSES.map((s) => (
+              <tr key={s} className="border-t border-hairline">
+                <td className="py-2">
+                  <StatusBadge tone={PROPOSAL_TONE[s]}>{proposalLabel(s)}</StatusBadge>
+                </td>
+                <td className="py-2 text-right text-ink tabular-nums">{proposalCount("sent", s)}</td>
+                <td className="py-2 text-right text-ink tabular-nums">
+                  {proposalCount("received", s)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </CardContent>
+    </Card>
+  );
+}
+
+function AccountDetailSkeleton() {
+  return (
+    <div className="flex flex-col gap-6">
+      <Skeleton className="h-24 rounded-xl" />
+      <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
+        <Skeleton className="h-96 rounded-xl" />
+        <Skeleton className="h-72 rounded-xl" />
+      </div>
+    </div>
+  );
+}
+
+function AccountNotFound() {
+  return (
+    <EmptyState
+      icon={AlertTriangle}
+      title="Pelaku usaha tidak ditemukan"
+      description="Akun ini tidak ada atau bukan akun UMKM/Mitra."
+      action={
+        <Button asChild variant="outline">
+          <Link href="/pemda/pelaku-usaha">Kembali ke daftar</Link>
+        </Button>
+      }
+    />
   );
 }
 
@@ -147,424 +625,39 @@ export function AccountDetail({ userId }: { userId: string }) {
     })
   );
 
-  const crumbs = [
-    { label: "Monitoring", href: "/pemda" },
-    { label: "Pelaku Usaha", href: "/pemda/pelaku-usaha" },
-  ];
-
-  if (q.isLoading) {
-    return (
-      <div className="flex flex-col gap-6">
-        <Skeleton className="h-24 rounded-xl" />
-        <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
-          <Skeleton className="h-96 rounded-xl" />
-          <Skeleton className="h-72 rounded-xl" />
-        </div>
-      </div>
-    );
-  }
-  if (q.error || !q.data) {
-    return (
-      <EmptyState
-        icon={AlertTriangle}
-        title="Pelaku usaha tidak ditemukan"
-        description="Akun ini tidak ada atau bukan akun UMKM/Mitra."
-        action={
-          <Button asChild variant="outline">
-            <Link href="/pemda/pelaku-usaha">Kembali ke daftar</Link>
-          </Button>
-        }
-      />
-    );
-  }
+  if (q.isLoading) return <AccountDetailSkeleton />;
+  if (q.error || !q.data) return <AccountNotFound />;
 
   const a = q.data;
   const org = a.org;
-  const role = a.role as OrgType;
-  const isAdmin = me.role === "admin";
-  const activeProducts = a.products.filter((p) => !p.archivedAt);
-  const openNeeds = a.needs.filter((n) => n.status === "open");
-  const proposalCount = (dir: "sent" | "received", s: string) =>
-    a.proposals.find((p) => p.direction === dir && p.status === s)?.count ?? 0;
 
   return (
     <>
-      <PageHeader
-        title={org?.name ?? a.name}
-        description={
-          org
-            ? `${ROLE_LABEL[role]} · ${org.category} · ${org.city}`
-            : `${ROLE_LABEL[role]} · belum melengkapi profil organisasi`
-        }
-        crumbs={[...crumbs, { label: org?.name ?? a.name }]}
-        actions={
-          org?.status === "published" && role === "umkm" ? (
-            <Button variant="outline" asChild>
-              <Link href={`/umkm/${org.slug}`} target="_blank">
-                Profil publik <ExternalLink />
-              </Link>
-            </Button>
-          ) : undefined
-        }
-      />
+      <AccountHeader a={a} org={org} />
 
       <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
         <div className="flex min-w-0 flex-col gap-6">
-          <Card>
-            <CardContent className="flex flex-col gap-5">
-              <div className="flex flex-wrap items-center gap-2">
-                <StatusBadge tone={ACCOUNT_STAGE_TONE[a.stage]}>
-                  {ACCOUNT_STAGE_LABEL[a.stage]}
-                </StatusBadge>
-                {a.accountStatus === "disabled" ? (
-                  <StatusBadge tone="error">Akun nonaktif</StatusBadge>
-                ) : null}
-                {!a.emailVerified ? (
-                  <StatusBadge tone="warning">Email belum diverifikasi</StatusBadge>
-                ) : null}
-                <span className="ml-auto text-xs text-ink-subtle">
-                  Terdaftar {formatDateTime(a.registeredAt)}
-                </span>
-              </div>
-              <StageStepper stage={a.stage} />
-            </CardContent>
-          </Card>
-
-          {org ? (
-            <Card>
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <OrgAvatar name={org.name} logoUrl={org.logoUrl} size="lg" />
-                  <div>
-                    <CardTitle>Profil organisasi</CardTitle>
-                    <CardDescription>
-                      {org.status === "published" ? "Terpublikasi" : "Masih draf"} · diperbarui{" "}
-                      {formatDateId(org.updatedAt)}
-                    </CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-5">
-                <p className="text-sm leading-relaxed text-ink-muted">
-                  {org.description || "Belum ada deskripsi."}
-                </p>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Row icon={MapPin} label="Alamat" value={org.address || `${org.city}`} />
-                  <Row icon={Phone} label="Kontak" value={org.contactPhone || "—"} />
-                  {role === "umkm" ? (
-                    <>
-                      <Row label="Kapasitas produksi" value={org.productionCapacity || "—"} />
-                      <Row label="Tahun berdiri" value={org.foundedYear ?? "—"} />
-                    </>
-                  ) : (
-                    <>
-                      <Row
-                        label="Jenis Mitra"
-                        value={org.partnerKind ? PARTNER_KIND_LABEL[org.partnerKind] : "—"}
-                      />
-                      <Row
-                        label="Dukungan"
-                        value={
-                          org.supportTypes.length
-                            ? org.supportTypes.map((t) => COLLAB_TYPE_LABEL[t]).join(", ")
-                            : "—"
-                        }
-                      />
-                    </>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          ) : (
-            <EmptyState
-              icon={UserCheck}
-              title="Profil organisasi belum diisi"
-              description="Akun sudah terdaftar tetapi pemilik belum menyelesaikan onboarding. Profil, produk, dan kebutuhan akan tampil di sini setelah diisi."
-            />
-          )}
-
-          {org && role === "umkm" ? (
+          <AccountSummaryCard a={a} />
+          <OrgProfileCard org={org} role={a.role} />
+          {org && a.role === "umkm" ? (
             <div className="grid gap-6 lg:grid-cols-2">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Package className="size-5 text-primary" aria-hidden="true" /> Produk
-                  </CardTitle>
-                  <CardDescription>{activeProducts.length} aktif</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {activeProducts.length ? (
-                    <ul className="flex flex-col divide-y divide-hairline">
-                      {activeProducts.slice(0, 8).map((p) => (
-                        <li key={p.id} className="flex justify-between gap-3 py-2 text-sm">
-                          <span className="truncate text-ink">{p.name}</span>
-                          <span className="shrink-0 text-ink-muted tabular-nums">
-                            {formatRupiah(p.priceIdr)}/{p.unit}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-sm text-ink-muted">Belum ada produk aktif.</p>
-                  )}
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Target className="size-5 text-primary" aria-hidden="true" /> Kebutuhan
-                  </CardTitle>
-                  <CardDescription>{openNeeds.length} terbuka</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {a.needs.length ? (
-                    <ul className="flex flex-col divide-y divide-hairline">
-                      {a.needs.slice(0, 8).map((n) => (
-                        <li key={n.id} className="flex items-center justify-between gap-3 py-2">
-                          <span className="min-w-0">
-                            <span className="block truncate text-sm text-ink">{n.title}</span>
-                            <span className="text-xs text-ink-subtle">
-                              {COLLAB_TYPE_LABEL[n.type]}
-                            </span>
-                          </span>
-                          <StatusBadge tone={n.status === "open" ? "success" : "neutral"}>
-                            {n.status === "open" ? "Terbuka" : "Ditutup"}
-                          </StatusBadge>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-sm text-ink-muted">Belum ada kebutuhan kerja sama.</p>
-                  )}
-                </CardContent>
-              </Card>
+              <ProductsCard products={a.products} />
+              <NeedsCard needs={a.needs} />
             </div>
           ) : null}
-
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <Handshake className="size-5 text-primary" aria-hidden="true" /> Kemitraan
-                </CardTitle>
-                <CardDescription>Seluruh kemitraan yang melibatkan organisasi ini</CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              {a.partnerships.length ? (
-                a.partnerships.map((p) => (
-                  <PartnershipRow key={p.id} p={p} href={`/pemda/kemitraan/${p.id}`} />
-                ))
-              ) : (
-                <p className="text-sm text-ink-muted">Belum terlibat dalam kemitraan.</p>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <History className="size-5 text-primary" aria-hidden="true" /> Riwayat
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ol className="flex flex-col gap-4">
-                <li className="flex gap-3">
-                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-lightprimary text-primary">
-                    <UserCheck className="size-4" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="text-sm text-ink">
-                      <span className="font-semibold">Pemilik akun</span> — Mendaftar sebagai{" "}
-                      {ROLE_LABEL[role]}
-                    </p>
-                    <p className="text-xs text-ink-subtle">{formatDateTime(a.registeredAt)}</p>
-                  </div>
-                </li>
-                {a.timeline.map((e) => (
-                  <li key={e.id} className="flex gap-3">
-                    <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-ink-muted">
-                      <History className="size-4" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-sm text-ink">
-                        <span className="font-semibold">
-                          {e.actorRole === "pemda"
-                            ? "Pemda"
-                            : e.actorRole === "admin"
-                              ? "Admin"
-                              : "Pemilik akun"}
-                        </span>{" "}
-                        — {ACTION_LABEL[e.action] ?? e.action}
-                      </p>
-                      {typeof e.meta?.reason === "string" ? (
-                        <p className="text-sm text-ink-muted">Catatan: {e.meta.reason}</p>
-                      ) : null}
-                      <p className="text-xs text-ink-subtle">{formatDateTime(e.createdAt)}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </CardContent>
-          </Card>
+          <PartnershipsCard partnerships={a.partnerships} />
+          <HistoryCard a={a} />
         </div>
 
         <aside className="flex flex-col gap-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Tindak lanjut Pemda</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              {!org ? (
-                <p className="text-sm text-ink-muted">
-                  Verifikasi tersedia setelah pelaku usaha melengkapi dan mempublikasikan profil.
-                </p>
-              ) : org.verifiedAt ? (
-                <>
-                  <div className="flex items-start gap-3 rounded-xl bg-lightsuccess p-3 text-sm">
-                    <BadgeCheck className="size-5 shrink-0 text-success" aria-hidden="true" />
-                    <p className="text-ink">
-                      Terverifikasi administratif sejak {formatDateId(org.verifiedAt)}.
-                    </p>
-                  </div>
-                  <ConfirmDialog
-                    key="unverify"
-                    title="Cabut verifikasi?"
-                    description="Badge terverifikasi hilang dari direktori. Pemilik akun menerima notifikasi beserta alasannya."
-                    confirmLabel="Cabut verifikasi"
-                    tone="destructive"
-                    reasonLabel="Alasan pencabutan"
-                    onConfirm={(note) =>
-                      verify.mutateAsync({ orgId: org.id, verified: false, note })
-                    }
-                    trigger={
-                      <Button variant="soft-error">
-                        <ShieldOff /> Cabut verifikasi
-                      </Button>
-                    }
-                  />
-                </>
-              ) : org.status === "published" ? (
-                <>
-                  <p className="text-sm text-ink-muted">
-                    Verifikasi administratif menandai profil sudah ditinjau Pemda. Bukan sertifikasi
-                    legal.
-                  </p>
-                  <ConfirmDialog
-                    key="verify"
-                    title={`Verifikasi ${org.name}?`}
-                    description="Badge terverifikasi tampil di direktori dan profil publik. Pemilik akun menerima notifikasi."
-                    confirmLabel="Verifikasi"
-                    onConfirm={() => verify.mutateAsync({ orgId: org.id, verified: true })}
-                    trigger={
-                      <Button variant="success">
-                        <Check /> Verifikasi profil
-                      </Button>
-                    }
-                  />
-                </>
-              ) : (
-                <p className="text-sm text-ink-muted">
-                  Profil masih draf. Verifikasi tersedia setelah pemilik mempublikasikannya.
-                </p>
-              )}
-
-              {isAdmin ? (
-                <div className="mt-2 border-t border-hairline pt-4">
-                  <p className="mb-2 text-xs font-semibold tracking-wide text-ink-subtle uppercase">
-                    Admin
-                  </p>
-                  {a.accountStatus === "disabled" ? (
-                    <ConfirmDialog
-                      key="enable"
-                      title="Aktifkan kembali akun?"
-                      description="Pemilik dapat masuk lagi dan profilnya kembali tampil bila terpublikasi."
-                      confirmLabel="Aktifkan"
-                      onConfirm={() => status.mutateAsync({ userId, status: "enabled" })}
-                      trigger={
-                        <Button variant="outline" className="w-full">
-                          <UserCheck /> Aktifkan akun
-                        </Button>
-                      }
-                    />
-                  ) : (
-                    <ConfirmDialog
-                      key="disable"
-                      title="Nonaktifkan akun?"
-                      description="Semua sesi dicabut dan profil disembunyikan dari direktori. Kemitraan yang ada tetap tercatat."
-                      confirmLabel="Nonaktifkan"
-                      tone="destructive"
-                      onConfirm={() => status.mutateAsync({ userId, status: "disabled" })}
-                      trigger={
-                        <Button variant="soft-error" className="w-full">
-                          <UserX /> Nonaktifkan akun
-                        </Button>
-                      }
-                    />
-                  )}
-                </div>
-              ) : null}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Akun</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <Row icon={UserCheck} label="Nama pemilik" value={a.name} />
-              <Row
-                icon={Mail}
-                label="Email"
-                value={
-                  <span className="flex flex-wrap items-center gap-2">
-                    {a.email}
-                    {a.emailVerified ? (
-                      <StatusBadge tone="success">Terverifikasi</StatusBadge>
-                    ) : (
-                      <StatusBadge tone="warning">Belum</StatusBadge>
-                    )}
-                  </span>
-                }
-              />
-              {a.phone ? <Row icon={Phone} label="Telepon akun" value={a.phone} /> : null}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>Proposal</CardTitle>
-                <CardDescription>Hanya hitungan; isi proposal tidak ditampilkan.</CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-xs text-ink-subtle">
-                    <th className="pb-2 text-left font-medium">Status</th>
-                    <th className="pb-2 text-right font-medium">Dikirim</th>
-                    <th className="pb-2 text-right font-medium">Diterima</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {PROPOSAL_STATUSES.map((s) => (
-                    <tr key={s} className="border-t border-hairline">
-                      <td className="py-2">
-                        <StatusBadge tone={PROPOSAL_TONE[s]}>{proposalLabel(s)}</StatusBadge>
-                      </td>
-                      <td className="py-2 text-right text-ink tabular-nums">
-                        {proposalCount("sent", s)}
-                      </td>
-                      <td className="py-2 text-right text-ink tabular-nums">
-                        {proposalCount("received", s)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </CardContent>
-          </Card>
+          <FollowUpCard
+            a={a}
+            isAdmin={me.role === "admin"}
+            onVerify={(orgId, verified, note) => verify.mutateAsync({ orgId, verified, note })}
+            onSetStatus={(next) => status.mutateAsync({ userId, status: next })}
+          />
+          <AccountInfoCard a={a} />
+          <ProposalCountsCard proposals={a.proposals} />
         </aside>
       </div>
     </>
