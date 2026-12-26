@@ -40,23 +40,7 @@ class PemdaVerificationController extends Controller
             ->latest('created_at')
             ->paginate(15)
             ->withQueryString()
-            ->through(fn (VerificationRequest $item): array => [
-                'id' => $item->id,
-                'status' => $item->status,
-                'submitted_data' => $item->submitted_data ?? [],
-                'attachment_path' => $item->attachment_path,
-                'review_note' => $item->review_note,
-                'reviewer_name' => $item->reviewer?->name,
-                'created_at' => $item->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i'),
-                'reviewed_at' => $item->reviewed_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i'),
-                'business' => [
-                    'id' => $item->business?->id,
-                    'name' => $item->business?->name ?? '-',
-                    'category_name' => $item->business?->category?->name ?? 'Umum',
-                    'district' => $item->business?->district ?? '-',
-                    'owner_name' => $item->business?->user?->name ?? '-',
-                ],
-            ]);
+            ->through(fn (VerificationRequest $item): array => $this->formatVerificationRequest($item));
 
         return Inertia::render('Pemda/Verifications/Index', [
             'requests' => $requests,
@@ -64,12 +48,53 @@ class PemdaVerificationController extends Controller
                 'status' => $statusFilter,
                 'search' => $search,
             ],
-            'counts' => [
-                'pending' => VerificationRequest::query()->where('status', 'pending')->count(),
-                'approved' => VerificationRequest::query()->where('status', 'approved')->count(),
-                'rejected' => VerificationRequest::query()->where('status', 'rejected')->count(),
-            ],
+            'counts' => $this->statusCounts(),
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function formatVerificationRequest(VerificationRequest $item): array
+    {
+        $business = $item->business;
+        $category = $business?->category;
+        $owner = $business?->user;
+
+        return [
+            'id' => $item->id,
+            'status' => $item->status,
+            'submitted_data' => $item->submitted_data ?? [],
+            'attachment_path' => $item->attachment_path,
+            'review_note' => $item->review_note,
+            'reviewer_name' => $item->reviewer?->name,
+            'created_at' => $item->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i'),
+            'reviewed_at' => $item->reviewed_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i'),
+            'business' => [
+                'id' => $business?->id,
+                'name' => $business?->name ?? '-',
+                'category_name' => $category?->name ?? 'Umum',
+                'district' => $business?->district ?? '-',
+                'owner_name' => $owner?->name ?? '-',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function statusCounts(): array
+    {
+        $grouped = VerificationRequest::query()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        return [
+            'pending' => (int) ($grouped['pending'] ?? 0),
+            'approved' => (int) ($grouped['approved'] ?? 0),
+            'rejected' => (int) ($grouped['rejected'] ?? 0),
+        ];
     }
 
     /**
