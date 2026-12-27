@@ -6,6 +6,7 @@ use App\Models\CollaborationProposal;
 use App\Models\Sale;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\KoneksaFixtures;
@@ -154,5 +155,19 @@ class PublicAndMonitoringTest extends TestCase
         $business = $this->umkmOrg();
         $this->get('/umkm/'.$business->slug)->assertInertia(fn (Assert $p) => $p->missing('org.sales')->missing('org.revenue'));
         $this->assertTrue(class_exists(Sale::class));
+    }
+
+    public function test_directory_and_detail_fallback_when_business_slug_is_empty(): void
+    {
+        $business = $this->umkmOrg(['name' => 'Batik Shibori Priangan']);
+        DB::table('businesses')->where('id', $business->id)->update(['slug' => null]);
+        $mitra = $this->mitraOrg();
+
+        $this->actingAs($mitra->user)->get('/app/cari')->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->where('result.items.0.slug', 'u'.$business->id));
+
+        $this->actingAs($mitra->user)->get('/app/cari/u'.$business->id)->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->component('App/UmkmDetail')
+            ->where('org.name', 'Batik Shibori Priangan'));
     }
 }
