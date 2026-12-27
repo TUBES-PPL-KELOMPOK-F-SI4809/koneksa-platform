@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPartnershipState;
+use App\Models\Concerns\HasProposalParties;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -48,6 +50,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class CollaborationProposal extends Model
 {
     use HasFactory;
+    use HasPartnershipState;
+    use HasProposalParties;
 
     public const STATUS_PENDING = 'pending';
 
@@ -176,128 +180,5 @@ class CollaborationProposal extends Model
     public function mediationRequests(): HasMany
     {
         return $this->hasMany(MediationRequest::class);
-    }
-
-    /**
-     * Daftar status kemitraan tujuan yang valid dari status saat ini.
-     *
-     * @return array<int, string>
-     */
-    public function allowedNextPartnershipStatuses(): array
-    {
-        return self::PARTNERSHIP_TRANSITIONS[$this->status] ?? [];
-    }
-
-    public function hasPendingTransition(): bool
-    {
-        return $this->pending_transition_status !== null;
-    }
-
-    public function isPartnershipManageable(): bool
-    {
-        return in_array($this->status, [self::STATUS_ACCEPTED, self::STATUS_ONGOING], true);
-    }
-
-    public function canRecordCollaborationResult(): bool
-    {
-        return in_array($this->status, [self::STATUS_ONGOING, self::STATUS_COMPLETED], true);
-    }
-
-    public function isPending(): bool
-    {
-        return $this->status === self::STATUS_PENDING;
-    }
-
-    public function isAccepted(): bool
-    {
-        return $this->status === self::STATUS_ACCEPTED;
-    }
-
-    public function isRejected(): bool
-    {
-        return $this->status === self::STATUS_REJECTED;
-    }
-
-    /**
-     * Tentukan apakah user tertentu adalah penerima proposal (pihak lawan dari initiator).
-     */
-    public function isRecipient(User $user): bool
-    {
-        if ($this->initiated_by === $user->id) {
-            return false;
-        }
-
-        // Jika diajukan oleh UMKM, penerima adalah Mitra pemilik partner_profile
-        if ($this->business && $this->business->user_id === $this->initiated_by) {
-            return $this->partnerProfile && $this->partnerProfile->user_id === $user->id;
-        }
-
-        // Jika diajukan oleh Mitra, penerima adalah UMKM pemilik business
-        if ($this->partnerProfile && $this->partnerProfile->user_id === $this->initiated_by) {
-            return $this->business && $this->business->user_id === $user->id;
-        }
-
-        return false;
-    }
-
-    /**
-     * Tentukan apakah user terlibat dalam proposal (sebagai pemilik UMKM atau pemilik Mitra).
-     */
-    public function isParticipant(User $user): bool
-    {
-        return ($this->business && $this->business->user_id === $user->id)
-            || ($this->partnerProfile && $this->partnerProfile->user_id === $user->id);
-    }
-
-    /** Pihak pengirim proposal: pemilik organisasi yang membuat proposal. */
-    public function senderParty(): string
-    {
-        return $this->business && $this->business->user_id === $this->initiated_by ? 'umkm' : 'mitra';
-    }
-
-    /** Pihak user dalam kemitraan ini ('umkm' | 'mitra'), null bila bukan peserta. */
-    public function partyOf(?User $user): ?string
-    {
-        if (! $user) {
-            return null;
-        }
-        if ($this->business && $this->business->user_id === $user->id) {
-            return 'umkm';
-        }
-        if ($this->partnerProfile && $this->partnerProfile->user_id === $user->id) {
-            return 'mitra';
-        }
-
-        return null;
-    }
-
-    public function ownerOfParty(string $party): ?User
-    {
-        return $party === 'umkm' ? $this->business?->user : $this->partnerProfile?->user;
-    }
-
-    /** Proposal yang sudah diterima diperlakukan sebagai kemitraan. */
-    public function isPartnership(): bool
-    {
-        return in_array($this->status, [
-            self::STATUS_ACCEPTED, self::STATUS_ONGOING, self::STATUS_COMPLETED, self::STATUS_TERMINATED,
-        ], true);
-    }
-
-    /**
-     * Status kemitraan versi alur referensi, diturunkan dari kolom yang ada:
-     * accepted tanpa versi = drafting, accepted dengan versi = awaiting_approval,
-     * ongoing + transisi selesai tertunda = completion_requested, terminated = cancelled.
-     */
-    public function partnershipStatus(): string
-    {
-        return match ($this->status) {
-            self::STATUS_ACCEPTED => $this->current_agreement_version > 0 ? 'awaiting_approval' : 'drafting',
-            self::STATUS_ONGOING => $this->pending_transition_status === self::STATUS_COMPLETED
-                ? 'completion_requested' : 'ongoing',
-            self::STATUS_COMPLETED => 'completed',
-            self::STATUS_TERMINATED => 'cancelled',
-            default => $this->status,
-        };
     }
 }
