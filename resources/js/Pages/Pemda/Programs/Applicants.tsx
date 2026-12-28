@@ -27,6 +27,9 @@ type Application = {
   status: AppStatus;
   entry_type: "application" | "vip_invitation";
   entry_type_label?: string;
+  is_vip?: boolean;
+  can_decide?: boolean;
+  invited_by_name?: string | null;
   participant_type: "umkm" | "mitra";
   participant_type_label: string;
   organization_name: string;
@@ -41,6 +44,7 @@ type Application = {
   reviewer_name: string | null;
   reviewed_at: string | null;
   created_at: string;
+  status_label?: string;
   attendance_label?: string;
 };
 type Props = {
@@ -67,6 +71,31 @@ const STATUS: Record<AppStatus, { label: string; tone: Tone }> = {
   confirmed: { label: "Hadir (VIP)", tone: "success" },
   rejected: { label: "Ditolak", tone: "error" },
 };
+
+const VIP_STATUS: Record<AppStatus, { label: string; tone: Tone }> = {
+  pending: { label: "Menunggu konfirmasi (RSVP)", tone: "warning" },
+  accepted: { label: "Hadir (VIP)", tone: "success" },
+  confirmed: { label: "Hadir (VIP)", tone: "success" },
+  rejected: { label: "Menolak undangan", tone: "error" },
+};
+
+function isVipApplication(a: Pick<Application, "entry_type" | "is_vip">): boolean {
+  return a.is_vip ?? a.entry_type === "vip_invitation";
+}
+
+function isSelectableApplication(a: Pick<Application, "entry_type" | "status" | "is_vip" | "can_decide">): boolean {
+  if (typeof a.can_decide === "boolean") {
+    return a.can_decide;
+  }
+
+  return !isVipApplication(a) && a.status !== "confirmed";
+}
+
+function applicationStatusMeta(a: Pick<Application, "entry_type" | "status" | "is_vip" | "status_label">): { label: string; tone: Tone } {
+  const base = isVipApplication(a) ? VIP_STATUS[a.status] : STATUS[a.status];
+
+  return a.status_label ? { label: a.status_label, tone: base.tone } : base;
+}
 
 /** Dialog keputusan tunggal / massal (FR-15, KSA-127). */
 function DecisionDialog({
