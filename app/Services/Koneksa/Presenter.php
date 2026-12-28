@@ -257,8 +257,9 @@ class Presenter
         return AuditLog::query()
             ->where('auditable_type', $p->getMorphClass())
             ->where('auditable_id', $p->id)
-            ->where('module', 'partnership')
+            ->where('module', 'collaboration')
             ->orderBy('created_at')
+            ->orderBy('id')
             ->get()
             ->map(fn (AuditLog $log): array => [
                 'id' => (string) $log->id,

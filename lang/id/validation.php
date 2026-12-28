@@ -1,5 +1,8 @@
 <?php
 
+$invalidSelection = ':attribute yang dipilih tidak valid.';
+$invalidFormat = 'Format :attribute tidak valid.';
+
 return [
     'accepted' => ':attribute harus disetujui.',
     'active_url' => ':attribute bukan URL yang valid.',
@@ -30,7 +33,7 @@ return [
     'distinct' => ':attribute memiliki nilai yang duplikat.',
     'email' => ':attribute harus berupa alamat email yang valid.',
     'ends_with' => ':attribute harus diakhiri salah satu dari: :values.',
-    'exists' => ':attribute yang dipilih tidak valid.',
+    'exists' => $invalidSelection,
     'file' => ':attribute harus berupa berkas.',
     'filled' => ':attribute wajib diisi.',
     'gt' => [
@@ -46,7 +49,7 @@ return [
         'string' => ':attribute harus minimal :value karakter.',
     ],
     'image' => ':attribute harus berupa gambar.',
-    'in' => ':attribute yang dipilih tidak valid.',
+    'in' => $invalidSelection,
     'in_array' => ':attribute tidak ada di dalam :other.',
     'integer' => ':attribute harus berupa bilangan bulat.',
     'ip' => ':attribute harus berupa alamat IP yang valid.',
@@ -78,8 +81,8 @@ return [
         'string' => ':attribute harus minimal :min karakter.',
     ],
     'multiple_of' => ':attribute harus kelipatan :value.',
-    'not_in' => ':attribute yang dipilih tidak valid.',
-    'not_regex' => 'Format :attribute tidak valid.',
+    'not_in' => $invalidSelection,
+    'not_regex' => $invalidFormat,
     'numeric' => ':attribute harus berupa angka.',
     'password' => [
         'letters' => ':attribute harus mengandung minimal satu huruf.',
@@ -90,7 +93,7 @@ return [
     ],
     'present' => ':attribute harus ada.',
     'prohibited' => ':attribute tidak diperbolehkan.',
-    'regex' => 'Format :attribute tidak valid.',
+    'regex' => $invalidFormat,
     'required' => ':attribute wajib diisi.',
     'required_if' => ':attribute wajib diisi jika :other bernilai :value.',
     'required_unless' => ':attribute wajib diisi kecuali :other bernilai :values.',
@@ -110,7 +113,7 @@ return [
     'timezone' => ':attribute harus berupa zona waktu yang valid.',
     'unique' => ':attribute sudah digunakan.',
     'uploaded' => ':attribute gagal diunggah.',
-    'url' => 'Format :attribute tidak valid.',
+    'url' => $invalidFormat,
     'uuid' => ':attribute harus berupa UUID yang valid.',
 
     'custom' => [],

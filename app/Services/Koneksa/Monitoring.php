@@ -200,8 +200,7 @@ class Monitoring
             'stages' => $stages,
             'items' => $users->map(function (User $u) use ($partnerships) {
                 $org = Org::of($u);
-                $mine = $org ? $partnerships->filter(fn ($p) => $org instanceof Business
-                    ? $p->business_id === $org->id : $p->partner_profile_id === $org->id) : collect();
+                $mine = $this->filterOrgPartnerships($partnerships, $org);
 
                 return [
                     ...$this->accountColumns($u),
@@ -211,6 +210,23 @@ class Monitoring
                 ];
             })->values()->all(),
         ];
+    }
+
+    /**
+     * @param  Collection<int, CollaborationProposal>  $partnerships
+     * @return Collection<int, CollaborationProposal>
+     */
+    private function filterOrgPartnerships(Collection $partnerships, Business|PartnerProfile|null $org): Collection
+    {
+        if (! $org) {
+            return collect();
+        }
+
+        if ($org instanceof Business) {
+            return $partnerships->filter(fn ($p) => $p->business_id === $org->id);
+        }
+
+        return $partnerships->filter(fn ($p) => $p->partner_profile_id === $org->id);
     }
 
     /**
@@ -233,25 +249,54 @@ class Monitoring
 
         return [
             ...$base,
-            'products' => $org instanceof Business
-                ? $org->products()->with('variants')->orderBy('name')->get()->map(fn ($p) => [
-                    'id' => (string) $p->id,
-                    'name' => $p->name,
-                    'priceIdr' => Presenter::product($p)['priceIdr'],
-                    'unit' => $p->unit ?? 'pcs',
-                    'archivedAt' => $p->archived_at?->toIso8601String(),
-                ])->all()
-                : [],
-            'needs' => $org instanceof Business
-                ? $org->needs()->with('cooperationType')->latest()->get()->map(fn ($n) => Presenter::need($n))->all()
-                : [],
+            'products' => $this->orgProducts($org),
+            'needs' => $this->orgNeeds($org),
             'partnerships' => $this->sortByActivity($this->partnershipQuery()->where($column, $org->id)->get())
                 ->map(fn ($p) => Presenter::partnership($p))->all(),
-            'proposals' => $proposals->groupBy(fn ($p) => ($p->initiated_by === $user->id ? 'sent' : 'received').'|'.Presenter::proposalStatus($p))
-                ->map(fn ($g, $k) => ['direction' => explode('|', $k)[0], 'status' => explode('|', $k)[1], 'count' => $g->count()])
-                ->values()->all(),
+            'proposals' => $this->proposalStats($proposals, $user->id),
             'timeline' => $timeline,
         ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function orgProducts(Business|PartnerProfile $org): array
+    {
+        if (! $org instanceof Business) {
+            return [];
+        }
+
+        return $org->products()->with('variants')->orderBy('name')->get()->map(fn ($p) => [
+            'id' => (string) $p->id,
+            'name' => $p->name,
+            'priceIdr' => Presenter::product($p)['priceIdr'],
+            'unit' => $p->unit ?? 'pcs',
+            'archivedAt' => $p->archived_at?->toIso8601String(),
+        ])->all();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function orgNeeds(Business|PartnerProfile $org): array
+    {
+        if (! $org instanceof Business) {
+            return [];
+        }
+
+        return $org->needs()->with('cooperationType')->latest()->get()->map(fn ($n) => Presenter::need($n))->all();
+    }
+
+    /**
+     * @param  Collection<int, CollaborationProposal>  $proposals
+     * @return array<int, array<string, mixed>>
+     */
+    private function proposalStats(Collection $proposals, int $userId): array
+    {
+        return $proposals->groupBy(fn ($p) => ($p->initiated_by === $userId ? 'sent' : 'received').'|'.Presenter::proposalStatus($p))
+            ->map(fn ($g, $k) => ['direction' => explode('|', $k)[0], 'status' => explode('|', $k)[1], 'count' => $g->count()])
+            ->values()->all();
     }
 
     /**
@@ -263,15 +308,27 @@ class Monitoring
             if ($verified && ! Org::isPublished($org)) {
                 throw new HttpException(422, 'Hanya profil terpublikasi yang dapat diverifikasi.');
             }
+
             $org->update(['verified_at' => $verified ? now() : null]);
-            $this->audit->log('verification', $verified ? 'organization.verify' : 'organization.unverify',
-                ($verified ? 'Memverifikasi ' : 'Mencabut verifikasi ').Org::name($org), $org,
-                array_filter(['note' => $note]), $actor);
-            $this->notifier->toUsers([$org->user], $verified ? 'org_verified' : 'org_unverified',
-                $verified ? 'Profil Anda terverifikasi Pemda' : 'Verifikasi profil Anda dicabut',
-                $verified ? 'Lencana terverifikasi kini tampil di direktori.' : ($note ? "Catatan: {$note}" : ''),
-                '/app/profil');
+
+            $action = $verified ? 'organization.verify' : 'organization.unverify';
+            $verb = $verified ? 'Memverifikasi ' : 'Mencabut verifikasi ';
+            $this->audit->log('verification', $action, $verb.Org::name($org), $org, array_filter(['note' => $note]), $actor);
+
+            $type = $verified ? 'org_verified' : 'org_unverified';
+            $title = $verified ? 'Profil Anda terverifikasi Pemda' : 'Verifikasi profil Anda dicabut';
+            $body = $this->verificationNotificationBody($verified, $note);
+            $this->notifier->toUsers([$org->user], $type, $title, $body, '/app/profil');
         });
+    }
+
+    private function verificationNotificationBody(bool $verified, ?string $note): string
+    {
+        if ($verified) {
+            return 'Lencana terverifikasi kini tampil di direktori.';
+        }
+
+        return $note ? "Catatan: {$note}" : '';
     }
 
     /**

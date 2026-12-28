@@ -52,6 +52,6 @@ class MediationRequestPolicy
 
     public function update(User $user, MediationRequest $mediationRequest): bool
     {
-        return $this->manage($user);
+        return $this->manage($user) && $mediationRequest->exists;
     }
 }

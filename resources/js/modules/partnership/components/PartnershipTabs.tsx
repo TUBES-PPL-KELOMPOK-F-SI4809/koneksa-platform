@@ -25,6 +25,8 @@ type PartnershipData = RouterOutputs["partnership"]["get"];
 type AgreementVersion = PartnershipData["versions"][number];
 
 const ACTION_LABEL: Record<string, string> = {
+  "proposal.send": "Mengirim proposal",
+  "proposal.accept": "Menerima proposal",
   "partnership.create": "Kemitraan dibuat dari proposal yang diterima",
   "agreement.propose": "Mengajukan kesepakatan",
   "agreement.approve": "Menyetujui kesepakatan",

@@ -91,6 +91,61 @@ function ApplicationRow({ item }: { item: Application }) {
   );
 }
 
+function MyApplicationsContent({
+  hasProfile,
+  applications,
+  totalSummary,
+  hasFilter,
+}: {
+  hasProfile: boolean;
+  applications: Paginated<Application>;
+  totalSummary: number;
+  hasFilter: boolean;
+}) {
+  if (!hasProfile) {
+    return (
+      <EmptyState
+        title="Profil organisasi belum dilengkapi"
+        description="Lengkapi profil terlebih dahulu sebelum mendaftar program pemerintah."
+        action={
+          <Button asChild>
+            <Link href="/app/profil">Lengkapi profil</Link>
+          </Button>
+        }
+      />
+    );
+  }
+
+  if (!applications.data.length) {
+    return (
+      <EmptyState
+        title={totalSummary ? "Pendaftaran tidak ditemukan" : "Belum ada pendaftaran program"}
+        description={
+          totalSummary ? "Coba kata kunci atau status lainnya." : "Anda belum mendaftar program atau event pemerintah mana pun."
+        }
+        action={
+          hasFilter ? undefined : (
+            <Button asChild>
+              <Link href="/programs">Lihat program terbuka</Link>
+            </Button>
+          )
+        }
+      />
+    );
+  }
+
+  return (
+    <>
+      <ul className="divide-y divide-hairline">
+        {applications.data.map((a) => (
+          <ApplicationRow key={a.id} item={a} />
+        ))}
+      </ul>
+      <Pagination page={applications} className="mt-4" />
+    </>
+  );
+}
+
 /** FR-14.2: riwayat pendaftaran program milik UMKM/Mitra. */
 export default function MyApplications({ applications, summary, filters, hasProfile, organizationName }: Props) {
   const [search, setSearch] = useState(filters.search ?? "");
@@ -157,40 +212,12 @@ export default function MyApplications({ applications, summary, filters, hasProf
               Cari
             </Button>
           </form>
-          {!hasProfile ? (
-            <EmptyState
-              title="Profil organisasi belum dilengkapi"
-              description="Lengkapi profil terlebih dahulu sebelum mendaftar program pemerintah."
-              action={
-                <Button asChild>
-                  <Link href="/app/profil">Lengkapi profil</Link>
-                </Button>
-              }
-            />
-          ) : applications.data.length ? (
-            <>
-              <ul className="divide-y divide-hairline">
-                {applications.data.map((a) => (
-                  <ApplicationRow key={a.id} item={a} />
-                ))}
-              </ul>
-              <Pagination page={applications} className="mt-4" />
-            </>
-          ) : (
-            <EmptyState
-              title={summary.total ? "Pendaftaran tidak ditemukan" : "Belum ada pendaftaran program"}
-              description={
-                summary.total ? "Coba kata kunci atau status lainnya." : "Anda belum mendaftar program atau event pemerintah mana pun."
-              }
-              action={
-                hasFilter ? undefined : (
-                  <Button asChild>
-                    <Link href="/programs">Lihat program terbuka</Link>
-                  </Button>
-                )
-              }
-            />
-          )}
+          <MyApplicationsContent
+            hasProfile={hasProfile}
+            applications={applications}
+            totalSummary={summary.total}
+            hasFilter={hasFilter}
+          />
         </CardContent>
       </Card>
     </ShellLayout>

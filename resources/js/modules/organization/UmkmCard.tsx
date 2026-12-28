@@ -1,6 +1,6 @@
 import type { DirectoryItem } from "@/lib/types";
 import { Link } from "@inertiajs/react";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { BadgeCheck, MapPin, Package } from "lucide-react";
 import { OrgAvatar } from "@/components/koneksa/OrgAvatar";
 import { COLLAB_TYPE_LABEL } from "@/lib/domain";
@@ -25,14 +25,21 @@ function coverTone(name: string) {
 /** Banner foto kartu: foto produk/logo bila ada, jika tidak gradien berinisial. */
 function CardCover({ umkm }: { umkm: UmkmCardData }) {
   const src = umkm.coverUrl ?? umkm.logoUrl;
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
   return (
     <div className="relative aspect-[16/9] overflow-hidden bg-muted">
-      {src ? (
+      {src && !failed ? (
         // eslint-disable-next-line @next/next/no-img-element -- URL gambar eksternal milik pengguna
         <img
           src={src}
           alt=""
           loading="lazy"
+          onError={() => setFailed(true)}
           className="size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
         />
       ) : (
@@ -74,32 +81,33 @@ export function UmkmCard({
         <div className="flex items-start gap-3.5">
           <OrgAvatar name={umkm.name} logoUrl={umkm.logoUrl} />
           <div className="min-w-0 flex-1">
-            <h3 className="flex items-center gap-1.5 font-semibold text-ink">
+            <h3 className="flex items-start gap-1.5 font-semibold leading-snug text-ink">
               <Link
                 href={href}
-                className="truncate transition group-hover:text-primary after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
+                className="line-clamp-2 min-w-0 transition group-hover:text-primary after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
               >
                 {umkm.name}
               </Link>
               {umkm.verifiedAt ? (
                 <BadgeCheck
-                  className="size-4.5 shrink-0 text-primary"
+                  className="mt-0.5 size-4.5 shrink-0 text-primary"
                   aria-label="Terverifikasi administratif"
                 />
               ) : null}
             </h3>
-            <p className="mt-0.5 flex items-center gap-1 text-sm text-ink-muted">
-              <MapPin className="size-3.5" aria-hidden="true" /> {umkm.city}
+            <p className="mt-1 flex items-center gap-1 text-sm text-ink-muted">
+              <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{umkm.city}</span>
             </p>
           </div>
-          <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-ink-muted">
-            {umkm.category}
-          </span>
         </div>
         <p className="mt-4 line-clamp-2 text-sm leading-relaxed text-ink-muted">
           {umkm.description}
         </p>
-        <div className="mt-4 flex flex-wrap gap-1.5">
+        <div className="mt-4 flex flex-wrap items-center gap-1.5">
+          <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-ink-muted">
+            {umkm.category}
+          </span>
           {umkm.openNeedTypes.length ? (
             umkm.openNeedTypes.map((t) => (
               <span

@@ -35,63 +35,26 @@ class ProposalFlow
             throw new HttpException(422, 'Publikasikan profil organisasi Anda sebelum mengirim proposal.');
         }
 
-        $receiver = Org::find((string) $input['receiverOrgId']);
-        $expected = $sender instanceof Business ? PartnerProfile::class : Business::class;
-        if (! $receiver instanceof $expected || ! Org::isPublished($receiver) || ! $receiver->user?->isEnabled()) {
-            throw ValidationException::withMessages(['receiverOrgId' => $sender instanceof Business
-                ? 'Proposal hanya dapat dikirim ke Mitra Industri yang terpublikasi.'
-                : 'Proposal hanya dapat dikirim ke UMKM yang terpublikasi.']);
-        }
-
+        $receiver = $this->resolvePublishedReceiver($sender, (string) $input['receiverOrgId']);
         $business = $sender instanceof Business ? $sender : $receiver;
         $partner = $sender instanceof PartnerProfile ? $sender : $receiver;
         $needId = $input['needId'] ?? null;
-        if ($needId && ! BusinessNeed::query()->whereKey($needId)->where('business_id', $business->id)
-            ->where('status', BusinessNeed::STATUS_OPEN)->exists()) {
-            throw ValidationException::withMessages(['needId' => 'Kebutuhan tidak ditemukan atau sudah ditutup.']);
-        }
-
         $offeringId = $input['digitalOfferingId'] ?? null;
-        if ($offeringId && (! $sender instanceof Business || ! DigitalOffering::query()->published()->whereKey($offeringId)
-            ->where('partner_profile_id', $partner->id)->exists())) {
-            throw ValidationException::withMessages(['digitalOfferingId' => 'Penawaran solusi digital tidak tersedia.']);
-        }
 
-        $duplicate = CollaborationProposal::query()
-            ->where('business_id', $business->id)
-            ->where('partner_profile_id', $partner->id)
-            ->where('status', CollaborationProposal::STATUS_PENDING)
-            ->where('business_need_id', $needId)
-            ->exists();
-        if ($duplicate) {
-            throw new HttpException(409, 'Masih ada proposal yang menunggu respons untuk pihak dan kebutuhan yang sama.');
-        }
+        $this->assertValidNeed($business, $needId);
+        $this->assertValidDigitalOffering($sender, $partner, $offeringId);
+        $this->assertNoDuplicatePendingProposal($business, $partner, $needId);
 
-        return DB::transaction(function () use ($actor, $sender, $receiver, $business, $partner, $needId, $offeringId, $input) {
-            $proposal = CollaborationProposal::create([
-                'business_id' => $business->id,
-                'partner_profile_id' => $partner->id,
-                'initiated_by' => $actor->id,
-                'cooperation_type_id' => CooperationType::idForSlug($input['type']),
-                'business_need_id' => $needId,
-                'digital_offering_id' => $offeringId,
-                'title' => $input['title'],
-                'description' => $input['message'],
-                'region' => $input['region'] ?? null,
-                'volume' => $input['volume'] ?? null,
-                'pricing_terms' => $input['pricingTerms'] ?? null,
-                'duration_months' => $input['durationMonths'] ?? null,
-                'target_start' => $input['targetStart'] ?? null,
-                'status' => CollaborationProposal::STATUS_PENDING,
-            ]);
-
-            $this->audit->log('collaboration', 'proposal.send', "Mengirim proposal \"{$proposal->title}\"", $proposal,
-                ['receiver' => Org::id($receiver), 'type' => $input['type']], $actor);
-            $this->notifier->toUsers([$receiver->user], 'proposal_received',
-                'Proposal baru dari '.Org::name($sender), $proposal->title, "/app/proposal/{$proposal->id}");
-
-            return $proposal;
-        });
+        return DB::transaction(fn () => $this->createProposalAndNotify(
+            $actor,
+            $sender,
+            $receiver,
+            $business,
+            $partner,
+            $needId,
+            $offeringId,
+            $input,
+        ));
     }
 
     /**
@@ -115,27 +78,7 @@ class ProposalFlow
                 'last_activity_at' => now(),
             ]);
 
-            $this->audit->log('collaboration', $decision === 'accepted' ? 'proposal.accept' : 'proposal.reject',
-                ($decision === 'accepted' ? 'Menerima' : 'Menolak')." proposal \"{$p->title}\"", $p,
-                ['from' => 'pending', 'to' => $decision], $actor);
-
-            $receiverOrg = $p->partyOf($actor) === 'umkm' ? $p->business : $p->partnerProfile;
-            $senderOwner = $p->ownerOfParty($p->senderParty());
-
-            if ($decision === 'accepted') {
-                $this->audit->log('collaboration', 'partnership.create', "Kemitraan dibentuk dari proposal \"{$p->title}\"", $p,
-                    ['status' => 'drafting', 'proposalId' => (string) $p->id], $actor);
-                $this->notifier->toStaff('partnership_created', "Kemitraan baru: {$p->title}",
-                    'Proposal diterima; para pihak sedang menyusun kesepakatan.', "/pemda/kemitraan/{$p->id}");
-            }
-
-            $this->notifier->toUsers([$senderOwner],
-                $decision === 'accepted' ? 'proposal_accepted' : 'proposal_rejected',
-                Org::name($receiverOrg).($decision === 'accepted' ? ' menerima proposal Anda' : ' menolak proposal Anda'),
-                $decision === 'accepted'
-                    ? "\"{$p->title}\" — kemitraan dibuat. Susun kesepakatan bersama."
-                    : ($note ? "Catatan: {$note}" : "\"{$p->title}\""),
-                $decision === 'accepted' ? "/app/kemitraan/{$p->id}" : "/app/proposal/{$p->id}");
+            $this->recordResponseAuditAndNotify($actor, $p, $decision, $note);
 
             return $p;
         });
@@ -167,6 +110,171 @@ class ProposalFlow
                 'proposal_withdrawn', Org::name($senderOrg).' menarik proposalnya', "\"{$p->title}\"",
                 "/app/proposal/{$p->id}");
         });
+    }
+
+    private function resolvePublishedReceiver(Business|PartnerProfile $sender, string $receiverOrgId): Business|PartnerProfile
+    {
+        $receiver = Org::find($receiverOrgId);
+        $expected = $sender instanceof Business ? PartnerProfile::class : Business::class;
+        if (! $receiver instanceof $expected || ! Org::isPublished($receiver) || ! $receiver->user?->isEnabled()) {
+            $message = $sender instanceof Business
+                ? 'Proposal hanya dapat dikirim ke Mitra Industri yang terpublikasi.'
+                : 'Proposal hanya dapat dikirim ke UMKM yang terpublikasi.';
+
+            throw ValidationException::withMessages(['receiverOrgId' => $message]);
+        }
+
+        return $receiver;
+    }
+
+    private function assertValidNeed(Business $business, mixed $needId): void
+    {
+        if (! $needId) {
+            return;
+        }
+        $exists = BusinessNeed::query()
+            ->whereKey($needId)
+            ->where('business_id', $business->id)
+            ->where('status', BusinessNeed::STATUS_OPEN)
+            ->exists();
+        if (! $exists) {
+            throw ValidationException::withMessages(['needId' => 'Kebutuhan tidak ditemukan atau sudah ditutup.']);
+        }
+    }
+
+    private function assertValidDigitalOffering(
+        Business|PartnerProfile $sender,
+        PartnerProfile $partner,
+        mixed $offeringId,
+    ): void {
+        if (! $offeringId) {
+            return;
+        }
+        $valid = $sender instanceof Business
+            && DigitalOffering::query()
+                ->published()
+                ->whereKey($offeringId)
+                ->where('partner_profile_id', $partner->id)
+                ->exists();
+        if (! $valid) {
+            throw ValidationException::withMessages(['digitalOfferingId' => 'Penawaran solusi digital tidak tersedia.']);
+        }
+    }
+
+    private function assertNoDuplicatePendingProposal(Business $business, PartnerProfile $partner, mixed $needId): void
+    {
+        $duplicate = CollaborationProposal::query()
+            ->where('business_id', $business->id)
+            ->where('partner_profile_id', $partner->id)
+            ->where('status', CollaborationProposal::STATUS_PENDING)
+            ->where('business_need_id', $needId)
+            ->exists();
+        if ($duplicate) {
+            throw new HttpException(409, 'Masih ada proposal yang menunggu respons untuk pihak dan kebutuhan yang sama.');
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    private function createProposalAndNotify(
+        User $actor,
+        Business|PartnerProfile $sender,
+        Business|PartnerProfile $receiver,
+        Business $business,
+        PartnerProfile $partner,
+        mixed $needId,
+        mixed $offeringId,
+        array $input,
+    ): CollaborationProposal {
+        $proposal = CollaborationProposal::create([
+            'business_id' => $business->id,
+            'partner_profile_id' => $partner->id,
+            'initiated_by' => $actor->id,
+            'cooperation_type_id' => CooperationType::idForSlug($input['type']),
+            'business_need_id' => $needId,
+            'digital_offering_id' => $offeringId,
+            'title' => $input['title'],
+            'description' => $input['message'],
+            'region' => $input['region'] ?? null,
+            'volume' => $input['volume'] ?? null,
+            'pricing_terms' => $input['pricingTerms'] ?? null,
+            'duration_months' => $input['durationMonths'] ?? null,
+            'target_start' => $input['targetStart'] ?? null,
+            'status' => CollaborationProposal::STATUS_PENDING,
+        ]);
+
+        $this->audit->log(
+            'collaboration',
+            'proposal.send',
+            "Mengirim proposal \"{$proposal->title}\"",
+            $proposal,
+            ['receiver' => Org::id($receiver), 'type' => $input['type']],
+            $actor,
+        );
+        $this->notifier->toUsers(
+            [$receiver->user],
+            'proposal_received',
+            'Proposal baru dari '.Org::name($sender),
+            $proposal->title,
+            "/app/proposal/{$proposal->id}",
+        );
+
+        return $proposal;
+    }
+
+    private function recordResponseAuditAndNotify(
+        User $actor,
+        CollaborationProposal $p,
+        string $decision,
+        ?string $note,
+    ): void {
+        $accepted = $decision === 'accepted';
+        $this->audit->log(
+            'collaboration',
+            $accepted ? 'proposal.accept' : 'proposal.reject',
+            ($accepted ? 'Menerima' : 'Menolak')." proposal \"{$p->title}\"",
+            $p,
+            ['from' => 'pending', 'to' => $decision],
+            $actor,
+        );
+
+        $receiverOrg = $p->partyOf($actor) === 'umkm' ? $p->business : $p->partnerProfile;
+        $senderOwner = $p->ownerOfParty($p->senderParty());
+
+        if ($accepted) {
+            $this->audit->log(
+                'collaboration',
+                'partnership.create',
+                "Kemitraan dibentuk dari proposal \"{$p->title}\"",
+                $p,
+                ['status' => 'drafting', 'proposalId' => (string) $p->id],
+                $actor,
+            );
+            $this->notifier->toStaff(
+                'partnership_created',
+                "Kemitraan baru: {$p->title}",
+                'Proposal diterima; para pihak sedang menyusun kesepakatan.',
+                "/pemda/kemitraan/{$p->id}",
+            );
+            $this->notifier->toUsers(
+                [$senderOwner],
+                'proposal_accepted',
+                Org::name($receiverOrg).' menerima proposal Anda',
+                "\"{$p->title}\" — kemitraan dibuat. Susun kesepakatan bersama.",
+                "/app/kemitraan/{$p->id}",
+            );
+
+            return;
+        }
+
+        $this->notifier->toUsers(
+            [$senderOwner],
+            'proposal_rejected',
+            Org::name($receiverOrg).' menolak proposal Anda',
+            $note ? "Catatan: {$note}" : "\"{$p->title}\"",
+            "/app/proposal/{$p->id}",
+        );
     }
 
     private function assertPending(CollaborationProposal $p): void

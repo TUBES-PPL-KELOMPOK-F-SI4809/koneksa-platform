@@ -8,6 +8,7 @@ use App\Models\PartnerProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class RbacAndOwnershipTest extends TestCase
@@ -287,6 +288,28 @@ class RbacAndOwnershipTest extends TestCase
     // =========================================================================
     // 6. PENGUJIAN ADMINISTRASI SUPERADMIN & SELF-PROTECTION INVARIANT
     // =========================================================================
+
+    #[TestWith(['admin', true])]
+    #[TestWith(['umkm', false])]
+    #[TestWith(['mitra', false])]
+    #[TestWith(['pemda', false])]
+    public function test_business_supervision_depends_only_on_admin_role(string $role, bool $allowed): void
+    {
+        $user = User::factory()->create(['role' => $role]);
+        $business = Business::create([
+            'user_id' => User::factory()->umkm()->create()->id,
+            'business_category_id' => $this->category->id,
+            'name' => 'Usaha Supervisi',
+        ]);
+        $otherBusiness = Business::create([
+            'user_id' => User::factory()->umkm()->create()->id,
+            'business_category_id' => $this->category->id,
+            'name' => 'Usaha Lain',
+        ]);
+
+        $this->assertSame($allowed, Gate::forUser($user)->allows('supervise', $business));
+        $this->assertSame($allowed, Gate::forUser($user)->allows('supervise', $otherBusiness));
+    }
 
     public function test_admin_can_update_other_user_status(): void
     {

@@ -150,25 +150,43 @@ export function MonitoringList() {
         </div>
       </div>
 
-      {list.isLoading ? (
-        <div className="flex flex-col gap-3">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 rounded-xl" />
-          ))}
-        </div>
-      ) : list.data?.length ? (
-        <div className="flex flex-col gap-3">
-          {list.data.map((p) => (
-            <PartnershipRow key={p.id} p={p} href={`/pemda/kemitraan/${p.id}`} />
-          ))}
-        </div>
-      ) : (
-        <EmptyState
-          icon={ListChecks}
-          title="Tidak ada kemitraan yang cocok"
-          description="Ubah kata kunci atau filter status, jenis, dan periode."
-        />
-      )}
+      <MonitoringListBody isLoading={list.isLoading} items={list.data ?? []} />
     </>
+  );
+}
+
+function MonitoringListBody({
+  isLoading,
+  items,
+}: {
+  isLoading: boolean;
+  items: Parameters<typeof PartnershipRow>[0]["p"][];
+}) {
+  if (isLoading) {
+    return (
+      <div className="flex flex-col gap-3">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <Skeleton key={i} className="h-20 rounded-xl" />
+        ))}
+      </div>
+    );
+  }
+
+  if (!items.length) {
+    return (
+      <EmptyState
+        icon={ListChecks}
+        title="Tidak ada kemitraan yang cocok"
+        description="Ubah kata kunci atau filter status, jenis, dan periode."
+      />
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {items.map((p) => (
+        <PartnershipRow key={p.id} p={p} href={`/pemda/kemitraan/${p.id}`} />
+      ))}
+    </div>
   );
 }
