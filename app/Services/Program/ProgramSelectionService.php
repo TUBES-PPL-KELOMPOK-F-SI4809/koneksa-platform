@@ -151,6 +151,12 @@ class ProgramSelectionService
                 ]);
             }
 
+            if ($applications->contains(fn (ProgramApplication $app): bool => $app->isVipInvitation())) {
+                throw ValidationException::withMessages([
+                    'application_ids' => 'Undangan VIP tidak dapat diproses melalui aksi seleksi massal.',
+                ]);
+            }
+
             if ($applications->contains(fn (ProgramApplication $app): bool => $app->status === ProgramApplication::STATUS_CONFIRMED)) {
                 throw ValidationException::withMessages([
                     'application_ids' => 'Peserta yang sudah terkonfirmasi hadir tidak dapat diubah status seleksinya.',
