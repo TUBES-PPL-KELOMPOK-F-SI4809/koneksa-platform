@@ -2,6 +2,8 @@
 
 namespace App\Models\Concerns;
 
+use App\Models\Business;
+use App\Models\PartnerProfile;
 use App\Models\User;
 
 trait HasProposalParties
@@ -62,5 +64,15 @@ trait HasProposalParties
     public function ownerOfParty(string $party): ?User
     {
         return $party === 'umkm' ? $this->business?->user : $this->partnerProfile?->user;
+    }
+
+    public function partyOfUserId(?int $userId): string
+    {
+        return $this->business && $this->business->user_id === $userId ? 'umkm' : 'mitra';
+    }
+
+    public function organizationOfParty(string $party): Business|PartnerProfile|null
+    {
+        return $party === 'umkm' ? $this->business : $this->partnerProfile;
     }
 }

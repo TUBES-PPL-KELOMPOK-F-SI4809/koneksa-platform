@@ -70,6 +70,11 @@ class Business extends Model
         return $this->belongsTo(BusinessCategory::class, 'business_category_id');
     }
 
+    public function categoryName(): ?string
+    {
+        return $this->category?->name;
+    }
+
     /**
      * Katalog produk milik usaha.
      */
