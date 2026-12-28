@@ -19,7 +19,7 @@ class NewPasswordController extends Controller
     /**
      * Display the password reset view.
      */
-    public function create(Request $request): Response
+    public function create(): Response
     {
         return Inertia::render('Auth/ResetPassword');
     }
