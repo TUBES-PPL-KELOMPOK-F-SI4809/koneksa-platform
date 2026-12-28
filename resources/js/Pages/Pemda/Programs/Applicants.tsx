@@ -169,7 +169,7 @@ function ApplicationCard({
   return (
     <li className="py-4">
       <div className="flex flex-wrap items-start gap-3">
-        {a.status !== "confirmed" ? (
+        {canDecide ? (
           <input
             type="checkbox"
             className="mt-1.5 size-4 accent-primary"
@@ -339,7 +339,8 @@ export default function ProgramApplicants({ program, applications, attendanceRos
   const [single, setSingle] = useState<{ app: Application; status: "accepted" | "rejected" } | null>(null);
   const [bulk, setBulk] = useState<"accepted" | "rejected" | null>(null);
   const [inviting, setInviting] = useState(false);
-  const selectable = useMemo(() => applications.data.filter((a) => a.status !== "confirmed").map((a) => a.id), [applications.data]);
+  const selectable = useMemo(() => applications.data.filter(isSelectableApplication).map((a) => a.id), [applications.data]);
+  const selectedSelectable = useMemo(() => selected.filter((id) => selectable.includes(id)), [selected, selectable]);
 
   const go = (v: typeof f) =>
     router.get(
@@ -467,14 +468,14 @@ export default function ProgramApplicants({ program, applications, attendanceRos
                         <input
                           type="checkbox"
                           className="size-4 accent-primary"
-                          checked={selectable.every((id) => selected.includes(id))}
+                          checked={selectable.every((id) => selectedSelectable.includes(id))}
                           onChange={(e) => setSelected(e.target.checked ? selectable : [])}
                         />
                         Pilih semua ({selectable.length})
                       </label>
-                      {selected.length ? (
+                      {selectedSelectable.length ? (
                         <div className="ml-auto flex items-center gap-2">
-                          <span className="text-ink-muted">{selected.length} dipilih</span>
+                          <span className="text-ink-muted">{selectedSelectable.length} dipilih</span>
                           <Button size="sm" variant="success" onClick={() => setBulk("accepted")}>
                             Terima
                           </Button>
@@ -490,7 +491,7 @@ export default function ProgramApplicants({ program, applications, attendanceRos
                       <ApplicationCard
                         key={a.id}
                         a={a}
-                        selected={selected.includes(a.id)}
+                        selected={selectedSelectable.includes(a.id)}
                         onSelect={(v) => setSelected((s) => (v ? [...s, a.id] : s.filter((x) => x !== a.id)))}
                         onDecide={(status) => setSingle({ app: a, status })}
                       />
@@ -519,9 +520,9 @@ export default function ProgramApplicants({ program, applications, attendanceRos
         onClose={() => setSingle(null)}
       />
       <DecisionDialog
-        target={bulk ? { status: bulk, label: `${selected.length} pendaftar dipilih` } : null}
+        target={bulk ? { status: bulk, label: `${selectedSelectable.length} pendaftar dipilih` } : null}
         url={`/pemda/programs/${program.id}/applicants-bulk`}
-        ids={selected}
+        ids={selectedSelectable}
         onClose={() => {
           setBulk(null);
           setSelected([]);
