@@ -440,4 +440,30 @@ class ProgramSelectionTest extends TestCase
         $this->assertSame(ProgramApplication::STATUS_PENDING, $pendingVip->fresh()->status);
         $this->assertSame(ProgramApplication::STATUS_REJECTED, $rejectedVip->fresh()->status);
     }
+
+    public function test_bulk_selection_rejects_batches_containing_vip_invitations(): void
+    {
+        $pemda = User::factory()->pemda()->create();
+        $program = $this->createProgram($pemda, quota: 5);
+
+        $regularApp = $this->createUmkmApplication($program, ProgramApplication::STATUS_PENDING);
+        $pendingVip = $this->createVipInvitation($program, $pemda, ProgramApplication::STATUS_PENDING);
+
+        $this->actingAs($pemda)
+            ->patch(route('pemda.programs.applicants.bulk', $program), [
+                'application_ids' => [$regularApp->id, $pendingVip->id],
+                'status' => ProgramApplication::STATUS_ACCEPTED,
+            ])
+            ->assertSessionHasErrors('application_ids');
+
+        $this->actingAs($pemda)
+            ->patch(route('pemda.programs.applicants.bulk', $program), [
+                'application_ids' => [$pendingVip->id],
+                'status' => ProgramApplication::STATUS_REJECTED,
+            ])
+            ->assertSessionHasErrors('application_ids');
+
+        $this->assertSame(ProgramApplication::STATUS_PENDING, $regularApp->fresh()->status);
+        $this->assertSame(ProgramApplication::STATUS_PENDING, $pendingVip->fresh()->status);
+    }
 }
