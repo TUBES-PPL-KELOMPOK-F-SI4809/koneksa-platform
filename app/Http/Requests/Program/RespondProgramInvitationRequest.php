@@ -3,11 +3,9 @@
 namespace App\Http\Requests\Program;
 
 use App\Models\ProgramApplication;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 
-class RespondProgramInvitationRequest extends FormRequest
+class RespondProgramInvitationRequest extends ProgramDecisionRequest
 {
     public function authorize(): bool
     {
@@ -17,40 +15,28 @@ class RespondProgramInvitationRequest extends FormRequest
         return Gate::allows('respondVip', $application);
     }
 
-    protected function prepareForValidation(): void
+    protected function allowedStatuses(): array
     {
-        if ($this->has('response_note') && is_string($this->input('response_note'))) {
-            $trimmed = trim($this->input('response_note'));
-            $this->merge([
-                'response_note' => $trimmed === '' ? null : $trimmed,
-            ]);
-        }
+        return [ProgramApplication::STATUS_CONFIRMED, ProgramApplication::STATUS_REJECTED];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function rules(): array
+    protected function noteField(): string
     {
-        return [
-            'status' => [
-                'required',
-                'string',
-                Rule::in([ProgramApplication::STATUS_CONFIRMED, ProgramApplication::STATUS_REJECTED]),
-            ],
-            'response_note' => ['nullable', 'string', 'max:2000'],
-        ];
+        return 'response_note';
     }
 
-    /**
-     * @return array<string, string>
-     */
-    public function messages(): array
+    protected function noteLabel(): string
     {
-        return [
-            'status.required' => 'Keputusan kehadiran wajib dipilih.',
-            'status.in' => 'Keputusan kehadiran harus berupa konfirmasi atau penolakan.',
-            'response_note.max' => 'Catatan respon maksimal 2.000 karakter.',
-        ];
+        return 'Catatan respon';
+    }
+
+    protected function requiredStatusMessage(): string
+    {
+        return 'Keputusan kehadiran wajib dipilih.';
+    }
+
+    protected function invalidStatusMessage(): string
+    {
+        return 'Keputusan kehadiran harus berupa konfirmasi atau penolakan.';
     }
 }

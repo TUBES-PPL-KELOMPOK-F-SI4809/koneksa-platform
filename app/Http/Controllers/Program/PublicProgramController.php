@@ -109,7 +109,7 @@ class PublicProgramController extends Controller
                 'role' => $user?->role,
                 'can_apply_role' => $user !== null && $user->hasRole([User::ROLE_UMKM, User::ROLE_MITRA]),
                 'has_profile' => $organization['id'] !== null,
-                'profile_route' => $user?->isUmkm() ? 'business-profile.edit' : ($user?->isMitra() ? 'mitra.profile.edit' : null),
+                'profile_route' => $this->resolveProfileRoute($user),
             ],
         ];
 
@@ -165,6 +165,19 @@ class PublicProgramController extends Controller
         }
 
         return Inertia::render('Programs/Show', $payload);
+    }
+
+    private function resolveProfileRoute(?User $user): ?string
+    {
+        if ($user?->isUmkm()) {
+            return 'business-profile.edit';
+        }
+
+        if ($user?->isMitra()) {
+            return 'mitra.profile.edit';
+        }
+
+        return null;
     }
 
     /**
