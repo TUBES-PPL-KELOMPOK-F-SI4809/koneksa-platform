@@ -62,7 +62,7 @@ export function PartnershipRow({
           </p>
         </div>
       </div>
-      <div className="flex items-center gap-4 md:w-[420px]">
+      <div className="flex min-w-0 items-center gap-4 md:w-[320px] md:shrink-0 lg:w-[360px]">
         <div className="min-w-0 flex-1">
           <div className="mb-1.5 flex items-center justify-between text-xs">
             <span className="text-ink-subtle">

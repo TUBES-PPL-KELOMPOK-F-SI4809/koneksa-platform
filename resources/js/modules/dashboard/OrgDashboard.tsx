@@ -241,7 +241,7 @@ function PendingTasksCard({
   onPrefetch: (id: string) => void;
 }) {
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
         <div>
           <CardTitle>Perlu tindakan Anda</CardTitle>
@@ -272,7 +272,7 @@ function PartnershipStatusCard({
   slices: Slice[];
 }) {
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
         <div>
           <CardTitle>Status kemitraan</CardTitle>
@@ -352,7 +352,7 @@ function RecentPartnershipsCard({
   orgType: OrgType;
 }) {
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
         <div>
           <CardTitle>Aktivitas kemitraan terbaru</CardTitle>
@@ -426,7 +426,7 @@ function InboxProposalsCard({
   onPrefetch: (id: string) => void;
 }) {
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
         <div>
           <CardTitle>Proposal masuk</CardTitle>
@@ -465,8 +465,8 @@ export function OrgDashboard() {
   const inboxCount = inbox.data ? inbox.data.length : "–";
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid gap-6 xl:grid-cols-[1.25fr_2fr]">
+    <div className="flex min-w-0 flex-col gap-6">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,2fr)]">
         <WelcomeHeroCard
           firstName={name.split(" ")[0]}
           orgName={org.name}
@@ -477,7 +477,7 @@ export function OrgDashboard() {
         <DashboardStatGrid dashData={dash.data} inboxCount={inboxCount} />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <PendingTasksCard
           isLoading={dash.isLoading}
           tasks={dash.data?.tasks ?? []}
@@ -491,7 +491,7 @@ export function OrgDashboard() {
         />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <RecentPartnershipsCard
           isLoading={dash.isLoading}
           recent={dash.data?.recent ?? []}

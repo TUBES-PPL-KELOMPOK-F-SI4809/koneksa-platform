@@ -126,7 +126,7 @@ export default function AuditLogIndex({ logs, filters, modules }: { logs: Pagina
                           </StatusBadge>
                           <p className="mt-1 font-mono text-xs text-ink-muted">{l.action}</p>
                         </TableCell>
-                        <TableCell className="max-w-sm">{l.description}</TableCell>
+                        <TableCell className="max-w-sm whitespace-normal break-words">{l.description}</TableCell>
                         <TableCell className="font-mono text-xs">{l.ip_address ?? "-"}</TableCell>
                         <TableCell className="text-right">
                           {l.metadata ? (
