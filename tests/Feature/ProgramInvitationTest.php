@@ -420,4 +420,53 @@ class ProgramInvitationTest extends TestCase
                 ->component('App/Dashboard')
                 ->where('pendingVipInvitationsCount', 1));
     }
+
+    public function test_confirmed_vip_rsvp_enters_attendance_roster_without_pemda_reapproval(): void
+    {
+        $pemda = User::factory()->pemda()->create();
+        $program = $this->createProgram($pemda, ['quota' => 5]);
+        [$umkm, $business] = $this->createUmkm();
+
+        $this->actingAs($pemda)
+            ->post(route('pemda.programs.invitations.store', $program), [
+                'participant_type' => 'umkm',
+                'organization_id' => $business->id,
+                'invitation_note' => 'Undangan VIP sesi utama.',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $invitation = ProgramApplication::query()
+            ->where('program_id', $program->id)
+            ->where('business_id', $business->id)
+            ->firstOrFail();
+
+        // Saat masih pending RSVP: tampil di manajemen pendaftar dengan label RSVP & tidak bisa diseleksi Pemda, belum masuk daftar hadir
+        $this->actingAs($pemda)
+            ->get(route('pemda.programs.applicants.index', $program))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('applications.data.0.id', $invitation->id)
+                ->where('applications.data.0.status_label', 'Menunggu konfirmasi (RSVP)')
+                ->where('applications.data.0.can_decide', false)
+                ->has('attendanceRoster', 0));
+
+        // Penerima mengonfirmasi RSVP -> otomatis masuk daftar hadir tanpa persetujuan ulang Pemda
+        $this->actingAs($umkm)
+            ->patch(route('program-invitations.respond', $invitation), [
+                'status' => ProgramApplication::STATUS_CONFIRMED,
+                'response_note' => 'Hadir penuh.',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($pemda)
+            ->get(route('pemda.programs.participants.index', $program))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('activeView', 'attendance')
+                ->has('attendanceRoster', 1)
+                ->where('attendanceRoster.0.id', $invitation->id)
+                ->where('attendanceRoster.0.status', ProgramApplication::STATUS_CONFIRMED)
+                ->where('attendanceRoster.0.status_label', 'Hadir (VIP)')
+                ->where('summary.occupied_quota', 1));
+    }
 }
