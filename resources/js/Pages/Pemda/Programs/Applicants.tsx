@@ -458,7 +458,7 @@ export default function ProgramApplicants({ program, applications, attendanceRos
                   onValueChange={(v) => set("status", v)}
                   options={[
                     { value: "all", label: "Semua status" },
-                    { value: "pending", label: "Menunggu seleksi" },
+                    { value: "pending", label: "Menunggu seleksi / RSVP" },
                     { value: "attending", label: "Siap hadir" },
                     { value: "accepted", label: "Diterima" },
                     { value: "confirmed", label: "Hadir (VIP)" },
