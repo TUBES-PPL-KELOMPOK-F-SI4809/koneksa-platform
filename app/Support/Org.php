@@ -82,7 +82,7 @@ final class Org
             'id' => self::id($org),
             'type' => self::type($org),
             'name' => self::name($org),
-            'slug' => (string) $org->slug,
+            'slug' => $org->slug ?: self::id($org),
             'status' => self::isPublished($org) ? 'published' : 'draft',
         ];
     }
@@ -118,7 +118,7 @@ final class Org
             'id' => self::id($org),
             'type' => self::type($org),
             'name' => self::name($org),
-            'slug' => (string) $org->slug,
+            'slug' => $org->slug ?: self::id($org),
             'category' => self::category($org) ?? 'Lainnya',
             'city' => $city,
             'description' => (string) ($org->description ?? ''),
