@@ -93,79 +93,118 @@ export function MitraSearchView() {
         />
       </div>
 
-      {list.isLoading ? (
-        <div className="grid gap-5 md:grid-cols-2">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-56 rounded-xl" />
-          ))}
-        </div>
-      ) : list.data?.length ? (
-        <div className="grid gap-5 md:grid-cols-2">
-          {list.data.map((m) => (
-            <article
-              key={m.id}
-              className="flex flex-col rounded-xl bg-card p-5 shadow-card transition hover:-translate-y-0.5 hover:shadow-raised dark:border dark:border-hairline"
-            >
-              <div className="flex items-start gap-3.5">
-                <OrgAvatar name={m.name} logoUrl={m.logoUrl} size="lg" />
-                <div className="min-w-0 flex-1">
-                  <h3 className="flex items-center gap-1.5 font-semibold text-ink">
-                    <span className="min-w-0 truncate">{m.name}</span>
-                    {m.verifiedAt ? (
-                      <BadgeCheck
-                        className="size-4 shrink-0 text-primary"
-                        aria-label="Terverifikasi administratif"
-                      />
-                    ) : null}
-                  </h3>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-ink-muted">
-                    {m.partnerKind ? (
-                      <span className="inline-flex items-center gap-1">
-                        <Building2 className="size-3.5" aria-hidden="true" />{" "}
-                        {PARTNER_KIND_LABEL[m.partnerKind]}
-                      </span>
-                    ) : null}
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="size-3.5" aria-hidden="true" /> {m.city}
-                    </span>
-                  </p>
-                </div>
-              </div>
-              <p className="mt-4 text-sm leading-relaxed text-ink-muted">{m.description}</p>
-              {m.supportOffered ? (
-                <p className="mt-3 rounded-lg bg-canvas p-3 text-sm text-ink">{m.supportOffered}</p>
-              ) : null}
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {m.supportTypes.map((t) => (
-                  <span
-                    key={t}
-                    className="rounded-full bg-lightsecondary px-2.5 py-1 text-xs font-semibold text-secondary"
-                  >
-                    {COLLAB_TYPE_LABEL[t]}
-                  </span>
-                ))}
-              </div>
-              <div className="mt-auto pt-5">
-                <SendProposalDialog
-                  receiver={{ id: m.id, name: m.name }}
-                  needs={openNeeds.map((n) => ({ id: n.id, type: n.type, title: n.title }))}
-                  trigger={
-                    <Button className="w-full sm:w-auto" disabled={!published}>
-                      <Send /> Kirim proposal
-                    </Button>
-                  }
-                />
-              </div>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <EmptyState
-          icon={Building2}
-          title="Mitra tidak ditemukan"
-          description="Ubah kata kunci atau filter jenis dukungan."
-        />
-      )}
+      <MitraListSection
+        isLoading={list.isLoading}
+        items={list.data}
+        published={published}
+        openNeeds={openNeeds}
+      />
     </>
+  );
+}
+
+function MitraListSection({
+  isLoading,
+  items,
+  published,
+  openNeeds,
+}: {
+  isLoading: boolean;
+  items:
+    | {
+        id: string;
+        name: string;
+        logoUrl?: string | null;
+        verifiedAt?: string | null;
+        partnerKind?: PartnerKind | null;
+        city: string;
+        description: string;
+        supportOffered?: string | null;
+        supportTypes: CollabType[];
+      }[]
+    | undefined;
+  published: boolean;
+  openNeeds: { id: string; type: CollabType; title: string }[];
+}) {
+  if (isLoading) {
+    return (
+      <div className="grid gap-5 md:grid-cols-2">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-56 rounded-xl" />
+        ))}
+      </div>
+    );
+  }
+
+  if (!items?.length) {
+    return (
+      <EmptyState
+        icon={Building2}
+        title="Mitra tidak ditemukan"
+        description="Ubah kata kunci atau filter jenis dukungan."
+      />
+    );
+  }
+
+  return (
+    <div className="grid gap-5 md:grid-cols-2">
+      {items.map((m) => (
+        <article
+          key={m.id}
+          className="flex flex-col rounded-xl bg-card p-5 shadow-card transition hover:-translate-y-0.5 hover:shadow-raised dark:border dark:border-hairline"
+        >
+          <div className="flex items-start gap-3.5">
+            <OrgAvatar name={m.name} logoUrl={m.logoUrl} size="lg" />
+            <div className="min-w-0 flex-1">
+              <h3 className="flex items-center gap-1.5 font-semibold text-ink">
+                <span className="min-w-0 truncate">{m.name}</span>
+                {m.verifiedAt ? (
+                  <BadgeCheck
+                    className="size-4 shrink-0 text-primary"
+                    aria-label="Terverifikasi administratif"
+                  />
+                ) : null}
+              </h3>
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-ink-muted">
+                {m.partnerKind ? (
+                  <span className="inline-flex items-center gap-1">
+                    <Building2 className="size-3.5" aria-hidden="true" />{" "}
+                    {PARTNER_KIND_LABEL[m.partnerKind]}
+                  </span>
+                ) : null}
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="size-3.5" aria-hidden="true" /> {m.city}
+                </span>
+              </p>
+            </div>
+          </div>
+          <p className="mt-4 text-sm leading-relaxed text-ink-muted">{m.description}</p>
+          {m.supportOffered ? (
+            <p className="mt-3 rounded-lg bg-canvas p-3 text-sm text-ink">{m.supportOffered}</p>
+          ) : null}
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {m.supportTypes.map((t) => (
+              <span
+                key={t}
+                className="rounded-full bg-lightsecondary px-2.5 py-1 text-xs font-semibold text-secondary"
+              >
+                {COLLAB_TYPE_LABEL[t]}
+              </span>
+            ))}
+          </div>
+          <div className="mt-auto pt-5">
+            <SendProposalDialog
+              receiver={{ id: m.id, name: m.name }}
+              needs={openNeeds.map((n) => ({ id: n.id, type: n.type, title: n.title }))}
+              trigger={
+                <Button className="w-full sm:w-auto" disabled={!published}>
+                  <Send /> Kirim proposal
+                </Button>
+              }
+            />
+          </div>
+        </article>
+      ))}
+    </div>
   );
 }
