@@ -390,4 +390,54 @@ class ProgramSelectionTest extends TestCase
         $this->assertSame(ProgramApplication::STATUS_ACCEPTED, $app2->fresh()->status);
         $this->assertSame(ProgramApplication::STATUS_PENDING, $app3->fresh()->status);
     }
+
+    private function createVipInvitation(Program $program, User $inviter, string $status = ProgramApplication::STATUS_PENDING): ProgramApplication
+    {
+        $umkm = User::factory()->umkm()->create();
+        $category = BusinessCategory::firstOrCreate(['name' => 'Kuliner & Pangan']);
+        $business = Business::create([
+            'user_id' => $umkm->id,
+            'business_category_id' => $category->id,
+            'name' => 'VIP '.$umkm->name,
+        ]);
+
+        return ProgramApplication::create([
+            'program_id' => $program->id,
+            'business_id' => $business->id,
+            'entry_type' => ProgramApplication::ENTRY_VIP_INVITATION,
+            'invited_by' => $inviter->id,
+            'application_note' => 'Undangan VIP khusus.',
+            'status' => $status,
+        ]);
+    }
+
+    public function test_pemda_cannot_decide_pending_or_rejected_vip_invitation_via_selection(): void
+    {
+        $pemda = User::factory()->pemda()->create();
+        $program = $this->createProgram($pemda, quota: 5);
+
+        $pendingVip = $this->createVipInvitation($program, $pemda, ProgramApplication::STATUS_PENDING);
+        $rejectedVip = $this->createVipInvitation($program, $pemda, ProgramApplication::STATUS_REJECTED);
+
+        $this->actingAs($pemda)
+            ->patch(route('pemda.programs.applicants.decide', [$program, $pendingVip]), [
+                'status' => ProgramApplication::STATUS_ACCEPTED,
+            ])
+            ->assertSessionHasErrors('decision');
+
+        $this->actingAs($pemda)
+            ->patch(route('pemda.programs.applicants.decide', [$program, $pendingVip]), [
+                'status' => ProgramApplication::STATUS_REJECTED,
+            ])
+            ->assertSessionHasErrors('decision');
+
+        $this->actingAs($pemda)
+            ->patch(route('pemda.programs.applicants.decide', [$program, $rejectedVip]), [
+                'status' => ProgramApplication::STATUS_ACCEPTED,
+            ])
+            ->assertSessionHasErrors('decision');
+
+        $this->assertSame(ProgramApplication::STATUS_PENDING, $pendingVip->fresh()->status);
+        $this->assertSame(ProgramApplication::STATUS_REJECTED, $rejectedVip->fresh()->status);
+    }
 }
