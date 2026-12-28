@@ -35,11 +35,13 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 Cara kerja
               </Link>
             </li>
-            <li>
-              <Link className="hover:text-ink" href="/register">
-                Daftar akun
-              </Link>
-            </li>
+            {me ? null : (
+              <li>
+                <Link className="hover:text-ink" href="/register">
+                  Daftar akun
+                </Link>
+              </li>
+            )}
           </ul>
         </div>
         <div className="border-t border-hairline px-4 py-5 text-center text-xs text-ink-subtle">

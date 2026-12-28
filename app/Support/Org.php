@@ -82,7 +82,7 @@ final class Org
             'id' => self::id($org),
             'type' => self::type($org),
             'name' => self::name($org),
-            'slug' => (string) $org->slug,
+            'slug' => $org->slug ?: self::id($org),
             'status' => self::isPublished($org) ? 'published' : 'draft',
         ];
     }
@@ -94,22 +94,36 @@ final class Org
      */
     public static function publicColumns(Business|PartnerProfile $org): array
     {
-        $isUmkm = $org instanceof Business;
+        if ($org instanceof Business) {
+            $city = $org->city ?? $org->district ?? '-';
+            $details = [
+                'partnerKind' => null,
+                'supportTypes' => [],
+                'supportOffered' => null,
+                'productionCapacity' => $org->production_capacity,
+                'foundedYear' => $org->founded_year,
+            ];
+        } else {
+            $city = $org->city ?? '-';
+            $details = [
+                'partnerKind' => $org->partner_kind,
+                'supportTypes' => $org->cooperationTypes->pluck('slug')->filter()->values()->all(),
+                'supportOffered' => $org->support_offered,
+                'productionCapacity' => null,
+                'foundedYear' => null,
+            ];
+        }
 
         return [
             'id' => self::id($org),
             'type' => self::type($org),
             'name' => self::name($org),
-            'slug' => (string) $org->slug,
+            'slug' => $org->slug ?: self::id($org),
             'category' => self::category($org) ?? 'Lainnya',
-            'city' => $org->city ?? ($isUmkm ? $org->district : null) ?? '-',
+            'city' => $city,
             'description' => (string) ($org->description ?? ''),
             'logoUrl' => self::imageUrl($org->logo_path),
-            'partnerKind' => $isUmkm ? null : $org->partner_kind,
-            'supportTypes' => $isUmkm ? [] : $org->cooperationTypes->pluck('slug')->filter()->values()->all(),
-            'supportOffered' => $isUmkm ? null : $org->support_offered,
-            'productionCapacity' => $isUmkm ? $org->production_capacity : null,
-            'foundedYear' => $isUmkm ? $org->founded_year : null,
+            ...$details,
             'verifiedAt' => $org->verified_at?->toIso8601String(),
         ];
     }

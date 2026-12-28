@@ -19,62 +19,82 @@ class CheckRole
     {
         $user = $request->user();
 
-        // 1. Pastikan pengguna terautentikasi
         if (! $user) {
-            if ($request->expectsJson() || $request->is('api/*')) {
-                abort(Response::HTTP_UNAUTHORIZED, 'Unauthenticated.');
-            }
-
-            return redirect()->guest(route('login'));
+            return $this->handleUnauthenticated($request);
         }
 
-        // 2. Pastikan akun dalam status aktif (account_status === 'enabled')
         if ($user->account_status !== User::STATUS_ENABLED || $user->trashed()) {
-            Auth::guard('web')->logout();
-
-            if ($request->hasSession()) {
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-            }
-
-            if ($request->expectsJson() || $request->is('api/*')) {
-                abort(Response::HTTP_FORBIDDEN, 'Akun Anda telah dinonaktifkan. Silakan hubungi administrator.');
-            }
-
-            return redirect()->route('login')->withErrors([
-                'email' => 'Akun Anda telah dinonaktifkan. Silakan hubungi administrator.',
-            ]);
+            return $this->handleDisabledAccount($request);
         }
 
-        // 3. Akun yang wajib mengganti password (mis. petugas Pemda baru) belum boleh
-        //    mengakses fitur operasional sampai password diganti (ERD 1.1, FR-03.2).
+        // Akun wajib ganti password (mis. petugas Pemda baru) belum boleh mengakses fitur operasional (ERD 1.1, FR-03.2).
         if ($user->must_change_password) {
             abort(Response::HTTP_FORBIDDEN, 'Ganti password Anda terlebih dahulu melalui Pengaturan Akun sebelum mengakses fitur ini.');
         }
 
-        // 4. Jika tidak ada spesifikasi role, loloskan pengguna aktif
-        if (empty($roles)) {
+        if ($roles === []) {
             return $next($request);
         }
 
-        // 5. Normalisasi variadic roles (mendukung koma, pipe, atau multi-arg)
-        $allowedRoles = [];
-        foreach ($roles as $roleParam) {
-            foreach (explode('|', $roleParam) as $subRole) {
-                foreach (explode(',', $subRole) as $cleanRole) {
-                    $trimmed = trim($cleanRole);
-                    if ($trimmed !== '') {
-                        $allowedRoles[] = $trimmed;
-                    }
-                }
-            }
-        }
-
-        // 6. Periksa otorisasi role
-        if (! in_array($user->role, $allowedRoles, true)) {
+        if (! in_array($user->role, $this->normalizeRoles($roles), true)) {
             abort(Response::HTTP_FORBIDDEN, 'Akses ditolak: role Anda tidak memiliki izin untuk mengakses halaman ini.');
         }
 
         return $next($request);
+    }
+
+    private function expectsJsonOrApi(Request $request): bool
+    {
+        return $request->expectsJson() || $request->is('api/*');
+    }
+
+    private function handleUnauthenticated(Request $request): Response
+    {
+        if ($this->expectsJsonOrApi($request)) {
+            abort(Response::HTTP_UNAUTHORIZED, 'Unauthenticated.');
+        }
+
+        return redirect()->guest(route('login'));
+    }
+
+    private function handleDisabledAccount(Request $request): Response
+    {
+        Auth::guard('web')->logout();
+
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
+        if ($this->expectsJsonOrApi($request)) {
+            abort(Response::HTTP_FORBIDDEN, 'Akun Anda telah dinonaktifkan. Silakan hubungi administrator.');
+        }
+
+        return redirect()->route('login')->withErrors([
+            'email' => 'Akun Anda telah dinonaktifkan. Silakan hubungi administrator.',
+        ]);
+    }
+
+    /**
+     * Normalisasi variadic roles (mendukung koma, pipe, atau multi-arg).
+     *
+     * @param  array<int, string>  $roles
+     * @return array<int, string>
+     */
+    private function normalizeRoles(array $roles): array
+    {
+        $allowedRoles = [];
+
+        foreach ($roles as $roleParam) {
+            $parts = preg_split('/[|,]/', $roleParam) ?: [];
+            foreach ($parts as $part) {
+                $trimmed = trim($part);
+                if ($trimmed !== '') {
+                    $allowedRoles[] = $trimmed;
+                }
+            }
+        }
+
+        return $allowedRoles;
     }
 }

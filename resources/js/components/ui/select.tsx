@@ -8,6 +8,11 @@ import { cn } from "@/lib/utils";
 /** Radix Select tidak mengizinkan item bernilai "", jadi opsi kosong dipetakan ke sentinel ini. */
 const EMPTY = "__empty__";
 
+function resolveRootValue(value: string, hasEmptyOption: boolean, placeholder?: string): string {
+  if (value !== "") return value;
+  return hasEmptyOption && !placeholder ? EMPTY : "";
+}
+
 export type SelectOption = { value: string; label: React.ReactNode };
 
 type SelectProps = {
@@ -41,7 +46,7 @@ function Select({
   ...aria
 }: SelectProps) {
   const hasEmptyOption = options.some((o) => o.value === "");
-  const rootValue = value === "" ? (hasEmptyOption && !placeholder ? EMPTY : "") : value;
+  const rootValue = resolveRootValue(value, hasEmptyOption, placeholder);
 
   return (
     <SelectPrimitive.Root

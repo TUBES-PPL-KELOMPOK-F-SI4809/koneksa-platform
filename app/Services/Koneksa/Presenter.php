@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Business;
 use App\Models\BusinessNeed;
 use App\Models\CollaborationProposal;
+use App\Models\CollaborationResult;
 use App\Models\CooperationType;
 use App\Models\PartnerProfile;
 use App\Models\Product;
@@ -32,7 +33,7 @@ class Presenter
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<string, mixed>|null
      */
     public static function orgSummary(Business|PartnerProfile|null $org): ?array
     {
@@ -46,7 +47,7 @@ class Presenter
             'name' => Org::name($org),
             'slug' => (string) $org->slug,
             'category' => Org::category($org) ?? 'Lainnya',
-            'city' => $org->city ?? ($org instanceof Business ? $org->district : null) ?? '-',
+            'city' => self::resolveOrgCity($org),
             'logoUrl' => Org::imageUrl($org->logo_path),
             'status' => Org::isPublished($org) ? 'published' : 'draft',
             'verifiedAt' => $org->verified_at?->toIso8601String(),
@@ -114,9 +115,6 @@ class Presenter
         $latestPct = $p->relationLoaded('updates')
             ? $p->updates->sortByDesc('created_at')->first()?->progress_percentage
             : $p->updates()->latest('created_at')->value('progress_percentage');
-        $requestedParty = $status === 'completion_requested' && $p->transition_requested_by
-            ? ($p->business?->user_id === $p->transition_requested_by ? 'umkm' : 'mitra')
-            : null;
 
         return [
             'id' => (string) $p->id,
@@ -128,9 +126,7 @@ class Presenter
             'status' => $status,
             'currentVersion' => (int) $p->current_agreement_version,
             'completionRound' => (int) $p->completion_round,
-            'completionRequestedBy' => $requestedParty
-                ? Org::id($requestedParty === 'umkm' ? $p->business : $p->partnerProfile)
-                : null,
+            'completionRequestedBy' => self::resolveCompletionRequestedBy($p, $status),
             'lastActivityAt' => self::lastActivity($p)->toIso8601String(),
             'startedAt' => $p->started_at?->toIso8601String(),
             'completedAt' => $p->completed_at?->toIso8601String(),
@@ -151,67 +147,16 @@ class Presenter
     public static function partnershipDetail(CollaborationProposal $p, ?string $viewerParty): array
     {
         $p->loadMissing(['agreementVersions', 'approvals', 'updates', 'result']);
-        $orgIdOf = fn (string $party) => Org::id($party === 'umkm' ? $p->business : $p->partnerProfile);
-        $partyOfUser = fn (?int $userId) => $p->business?->user_id === $userId ? 'umkm' : 'mitra';
-
-        $timeline = AuditLog::query()
-            ->where('auditable_type', $p->getMorphClass())
-            ->where('auditable_id', $p->id)
-            ->where('module', 'partnership')
-            ->orderBy('created_at')
-            ->get()
-            ->map(fn (AuditLog $log) => [
-                'id' => (string) $log->id,
-                'action' => $log->action,
-                'actorOrgId' => in_array($log->actor_role, ['umkm', 'mitra'], true) ? $orgIdOf($log->actor_role) : null,
-                'actorRole' => $log->actor_role,
-                'meta' => $log->metadata,
-                'createdAt' => $log->created_at?->toIso8601String(),
-            ])->values();
 
         return [
             ...self::partnership($p),
-            'versions' => $p->agreementVersions->map(fn ($v) => [
-                'id' => (string) $v->id,
-                'partnershipId' => (string) $p->id,
-                'version' => $v->version,
-                'summary' => $v->summary,
-                'scope' => $v->scope,
-                'startDate' => $v->start_date?->toDateString(),
-                'endDate' => $v->end_date?->toDateString(),
-                'targets' => $v->targets,
-                'createdByOrgId' => $orgIdOf($v->created_by_party),
-                'createdBy' => (string) $v->created_by,
-                'createdAt' => $v->created_at?->toIso8601String(),
-            ])->values(),
-            'approvals' => $p->approvals->sortBy('created_at')->map(fn ($a) => [
-                'subject' => $a->subject,
-                'version' => $a->version,
-                'orgId' => $orgIdOf($a->party),
-                'createdAt' => $a->created_at?->toIso8601String(),
-            ])->values(),
-            'progress' => $p->updates->sortByDesc('created_at')->map(fn ($u) => [
-                'id' => (string) $u->id,
-                'partnershipId' => (string) $p->id,
-                'orgId' => $orgIdOf($partyOfUser($u->created_by)),
-                'authorId' => (string) $u->created_by,
-                'title' => $u->activity_title,
-                'note' => $u->progress_note,
-                'progressPct' => (int) $u->progress_percentage,
-                'createdAt' => $u->created_at?->toIso8601String(),
-            ])->values(),
-            'result' => $p->result ? [
-                'summary' => $p->result->result_summary,
-                'realization' => $p->result->activity_realization,
-                'declaredValueIdr' => (int) $p->result->declared_value,
-                'achievementStatus' => $p->result->achievement_status,
-                'achievementPercentage' => $p->result->achievement_percentage,
-                'createdAt' => $p->result->created_at?->toIso8601String(),
-                'updatedAt' => $p->result->updated_at?->toIso8601String(),
-            ] : null,
-            'timeline' => $timeline,
+            'versions' => self::agreementVersions($p),
+            'approvals' => self::partnershipApprovals($p),
+            'progress' => self::progressUpdates($p),
+            'result' => self::partnershipResult($p->result),
+            'timeline' => self::partnershipTimeline($p),
             'viewer' => [
-                'orgId' => $viewerParty ? $orgIdOf($viewerParty) : null,
+                'orgId' => $viewerParty ? self::orgIdForParty($p, $viewerParty) : null,
                 'side' => $viewerParty,
                 'readOnly' => $viewerParty === null,
             ],
@@ -277,6 +222,116 @@ class Presenter
             'total' => $partnerships->count(),
             'active' => $partnerships->filter(fn ($p) => in_array($p->partnershipStatus(), ['ongoing', 'completion_requested'], true))->count(),
             'completed' => $partnerships->filter(fn ($p) => $p->status === CollaborationProposal::STATUS_COMPLETED)->count(),
+        ];
+    }
+
+    private static function resolveOrgCity(Business|PartnerProfile $org): string
+    {
+        if ($org->city) {
+            return $org->city;
+        }
+
+        if ($org instanceof Business && $org->district) {
+            return $org->district;
+        }
+
+        return '-';
+    }
+
+    private static function resolveCompletionRequestedBy(CollaborationProposal $p, string $status): ?string
+    {
+        if ($status !== 'completion_requested' || ! $p->transition_requested_by) {
+            return null;
+        }
+
+        return self::orgIdForParty($p, $p->partyOfUserId($p->transition_requested_by));
+    }
+
+    private static function orgIdForParty(CollaborationProposal $p, string $party): string
+    {
+        return Org::id($p->organizationOfParty($party));
+    }
+
+    private static function partnershipTimeline(CollaborationProposal $p): Collection
+    {
+        return AuditLog::query()
+            ->where('auditable_type', $p->getMorphClass())
+            ->where('auditable_id', $p->id)
+            ->where('module', 'collaboration')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (AuditLog $log): array => [
+                'id' => (string) $log->id,
+                'action' => $log->action,
+                'actorOrgId' => in_array($log->actor_role, ['umkm', 'mitra'], true)
+                    ? self::orgIdForParty($p, $log->actor_role)
+                    : null,
+                'actorRole' => $log->actor_role,
+                'meta' => $log->metadata,
+                'createdAt' => $log->created_at?->toIso8601String(),
+            ])
+            ->values();
+    }
+
+    private static function agreementVersions(CollaborationProposal $p): Collection
+    {
+        return $p->agreementVersions->map(fn ($v): array => [
+            'id' => (string) $v->id,
+            'partnershipId' => (string) $p->id,
+            'version' => $v->version,
+            'summary' => $v->summary,
+            'scope' => $v->scope,
+            'startDate' => $v->start_date?->toDateString(),
+            'endDate' => $v->end_date?->toDateString(),
+            'targets' => $v->targets,
+            'createdByOrgId' => self::orgIdForParty($p, $v->created_by_party),
+            'createdBy' => (string) $v->created_by,
+            'createdAt' => $v->created_at?->toIso8601String(),
+        ])->values();
+    }
+
+    private static function partnershipApprovals(CollaborationProposal $p): Collection
+    {
+        return $p->approvals->sortBy('created_at')->map(fn ($a): array => [
+            'subject' => $a->subject,
+            'version' => $a->version,
+            'orgId' => self::orgIdForParty($p, $a->party),
+            'createdAt' => $a->created_at?->toIso8601String(),
+        ])->values();
+    }
+
+    private static function progressUpdates(CollaborationProposal $p): Collection
+    {
+        return $p->updates->sortByDesc('created_at')->map(fn ($u): array => [
+            'id' => (string) $u->id,
+            'partnershipId' => (string) $p->id,
+            'orgId' => self::orgIdForParty($p, $p->partyOfUserId($u->created_by)),
+            'authorId' => (string) $u->created_by,
+            'title' => $u->activity_title,
+            'note' => $u->progress_note,
+            'progressPct' => (int) $u->progress_percentage,
+            'createdAt' => $u->created_at?->toIso8601String(),
+        ])->values();
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private static function partnershipResult(?CollaborationResult $result): ?array
+    {
+        if (! $result) {
+            return null;
+        }
+
+        return [
+            'summary' => $result->result_summary,
+            'realization' => $result->activity_realization,
+            'declaredValueIdr' => (int) $result->declared_value,
+            'achievementStatus' => $result->achievement_status,
+            'achievementPercentage' => $result->achievement_percentage,
+            'createdAt' => $result->created_at?->toIso8601String(),
+            'updatedAt' => $result->updated_at?->toIso8601String(),
         ];
     }
 }

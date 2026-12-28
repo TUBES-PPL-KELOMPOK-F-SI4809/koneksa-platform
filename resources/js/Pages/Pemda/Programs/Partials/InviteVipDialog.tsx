@@ -10,6 +10,15 @@ import type { ProgramTarget } from "@/lib/programs";
 
 export type Candidate = { id: number; name: string; subtitle?: string | null; is_verified?: boolean };
 
+const PARTICIPANT_TYPE_OPTIONS: Record<ProgramTarget, { value: string; label: string }[]> = {
+  both: [
+    { value: "umkm", label: "UMKM" },
+    { value: "mitra", label: "Mitra Industri" },
+  ],
+  mitra: [{ value: "mitra", label: "Mitra Industri" }],
+  umkm: [{ value: "umkm", label: "UMKM" }],
+};
+
 /** FR-27: undangan khusus (VIP) untuk UMKM/Mitra sesuai sasaran program. */
 export function InviteVipDialog({
   open,
@@ -22,15 +31,7 @@ export function InviteVipDialog({
   program: { id: number; title: string; target_participant: ProgramTarget; remaining_quota: number };
   candidates: { umkm?: Candidate[]; mitra?: Candidate[] };
 }) {
-  const types =
-    program.target_participant === "both"
-      ? [
-          { value: "umkm", label: "UMKM" },
-          { value: "mitra", label: "Mitra Industri" },
-        ]
-      : program.target_participant === "mitra"
-        ? [{ value: "mitra", label: "Mitra Industri" }]
-        : [{ value: "umkm", label: "UMKM" }];
+  const types = PARTICIPANT_TYPE_OPTIONS[program.target_participant];
   const form = useForm({ participant_type: types[0].value, organization_id: "", invitation_note: "" });
   const [q, setQ] = useState("");
   const list = useMemo(() => {

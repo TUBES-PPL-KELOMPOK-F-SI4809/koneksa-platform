@@ -2,6 +2,20 @@ import type { ReactNode } from "react";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
+function FieldMessage({ id, error, hint }: { id: string; error?: string; hint?: string }) {
+  if (error) {
+    return (
+      <p id={`${id}-error`} role="alert" className="text-xs font-medium text-error">
+        {error}
+      </p>
+    );
+  }
+  if (hint) {
+    return <p className="text-xs text-ink-subtle">{hint}</p>;
+  }
+  return null;
+}
+
 /** Label + kontrol + pesan bantuan/error yang konsisten untuk semua form. */
 export function Field({
   id,
@@ -27,13 +41,7 @@ export function Field({
         {required ? <span className="text-error">*</span> : null}
       </Label>
       {children}
-      {error ? (
-        <p id={`${id}-error`} role="alert" className="text-xs font-medium text-error">
-          {error}
-        </p>
-      ) : hint ? (
-        <p className="text-xs text-ink-subtle">{hint}</p>
-      ) : null}
+      <FieldMessage id={id} error={error} hint={hint} />
     </div>
   );
 }

@@ -1,30 +1,41 @@
 import { Head, Link } from "@inertiajs/react";
 import { Send } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import AdaptiveLayout from "@/layouts/AdaptiveLayout";
-import { useMaybeMe } from "@/lib/me";
+import { useMaybeMe, type MeData } from "@/lib/me";
 import type { UmkmProfile as UmkmProfileData } from "@/lib/types";
 import { UmkmProfileView } from "@/modules/organization/UmkmProfileView";
 
-export default function UmkmProfile({ org }: { org: UmkmProfileData }) {
-  const me = useMaybeMe();
-  // Proposal hanya dikirim dari panel Mitra; halaman publik cukup mengantar ke sana.
-  const panelHref = `/app/cari/${org.slug}`;
-
-  const proposalCta =
-    me?.role === "mitra" ? (
+function renderProposalCta(me: MeData | null, panelHref: string): ReactNode {
+  if (me?.role === "mitra") {
+    return (
       <Button asChild>
         <Link href={panelHref}>
           <Send /> Ajukan proposal di panel Mitra
         </Link>
       </Button>
-    ) : !me ? (
+    );
+  }
+
+  if (!me) {
+    return (
       <Button asChild>
         <Link href={`/login?next=${panelHref}`}>
           Masuk sebagai Mitra untuk mengajukan kerja sama
         </Link>
       </Button>
-    ) : null;
+    );
+  }
+
+  return null;
+}
+
+export default function UmkmProfile({ org }: { org: UmkmProfileData }) {
+  const me = useMaybeMe();
+  // Proposal hanya dikirim dari panel Mitra; halaman publik cukup mengantar ke sana.
+  const panelHref = `/app/cari/${org.slug}`;
+  const proposalCta = renderProposalCta(me, panelHref);
 
   return (
     <AdaptiveLayout title={org.name}>

@@ -20,6 +20,7 @@ import { UmkmCard } from "@/modules/organization/UmkmCard";
 import { Button } from "@/components/ui/button";
 import { COLLAB_TYPES, COLLAB_TYPE_LABEL } from "@/lib/domain";
 import { publicFonts } from "@/lib/public-fonts";
+import { homeFor, useMaybeMe } from "@/lib/me";
 import { cn } from "@/lib/utils";
 
 export type LandingStatsData = { umkm: number; mitra: number; ongoing: number; completed: number };
@@ -126,6 +127,9 @@ function SectionHeading({ title, children }: { title: string; children?: ReactNo
 }
 
 export function LandingPage({ stats, featured }: LandingProps) {
+  // Yang sudah login tidak diarahkan ke /register (middleware guest akan melemparnya ke dashboard).
+  const me = useMaybeMe();
+  const dashboardHref = me ? homeFor(me) : null;
   const statItems = stats
     ? [
         { label: "UMKM terpublikasi", value: stats.umkm },
@@ -162,8 +166,8 @@ export function LandingPage({ stats, featured }: LandingProps) {
           </p>
           <div className={cn("mt-8 flex justify-center", RISE, "motion-safe:delay-300")}>
             <Button size="lg" className={cn("min-w-40", SOLID, ARROW)} asChild>
-              <Link href="/register">
-                Daftar <ArrowRight />
+              <Link href={dashboardHref ?? "/register"}>
+                {dashboardHref ? "Buka Dashboard" : "Daftar"} <ArrowRight />
               </Link>
             </Button>
           </div>
@@ -238,11 +242,13 @@ export function LandingPage({ stats, featured }: LandingProps) {
                       </li>
                     ))}
                   </ul>
-                  <Button variant="outline" className={cn("mt-5 md:mt-auto", PLAIN, ARROW)} asChild>
-                    <Link href={r.cta.href}>
-                      {r.cta.label} <ArrowRight />
-                    </Link>
-                  </Button>
+                  {dashboardHref ? null : (
+                    <Button variant="outline" className={cn("mt-5 md:mt-auto", PLAIN, ARROW)} asChild>
+                      <Link href={r.cta.href}>
+                        {r.cta.label} <ArrowRight />
+                      </Link>
+                    </Button>
+                  )}
                 </article>
               </Reveal>
             ))}
@@ -323,8 +329,8 @@ export function LandingPage({ stats, featured }: LandingProps) {
                 )}
                 asChild
               >
-                <Link href="/register">
-                  Daftar <ArrowRight />
+                <Link href={dashboardHref ?? "/register"}>
+                  {dashboardHref ? "Buka Dashboard" : "Daftar"} <ArrowRight />
                 </Link>
               </Button>
             </div>

@@ -22,6 +22,14 @@ use Inertia\Response;
 
 class ProgramController extends Controller
 {
+    private const ACCEPTED_COUNT_RELATION = 'acceptedApplications as accepted_count';
+
+    /** @var list<string> */
+    private const PROGRAM_COUNT_RELATIONS = [
+        'applications',
+        self::ACCEPTED_COUNT_RELATION,
+    ];
+
     public function __construct(
         protected AuditLogService $auditLogService,
         protected ProgramParticipantService $participantService
@@ -41,10 +49,7 @@ class ProgramController extends Controller
 
         $programs = Program::query()
             ->with('creator:id,name')
-            ->withCount([
-                'applications',
-                'acceptedApplications as accepted_count',
-            ])
+            ->withCount(self::PROGRAM_COUNT_RELATIONS)
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $sub) use ($search): void {
                     $sub->where('title', 'like', "%{$search}%")
@@ -121,18 +126,7 @@ class ProgramController extends Controller
         $program = DB::transaction(function () use ($request, $validated): Program {
             $program = Program::create([
                 'created_by' => $request->user()->id,
-                'title' => $validated['title'],
-                'category' => $validated['category'],
-                'description' => $validated['description'],
-                'target_participant' => $validated['target_participant'],
-                'requirements' => $validated['requirements'] ?? null,
-                'location' => $validated['location'] ?? null,
-                'quota' => (int) $validated['quota'],
-                'registration_opens_at' => $validated['registration_opens_at'],
-                'registration_closes_at' => $validated['registration_closes_at'],
-                'starts_at' => $validated['starts_at'],
-                'ends_at' => $validated['ends_at'],
-                'status' => $validated['status'] ?? Program::STATUS_DRAFT,
+                ...$this->extractProgramAttributes($validated, Program::STATUS_DRAFT),
             ]);
 
             $this->auditLogService->log(
@@ -140,27 +134,20 @@ class ProgramController extends Controller
                 'program.created',
                 "Pemda membuat program baru: {$program->title}",
                 $program,
-                [
-                    'category' => $program->category,
-                    'target_participant' => $program->target_participant,
-                    'quota' => $program->quota,
-                    'status' => $program->status,
-                ],
+                $this->programAuditContext($program),
                 $request->user()
             );
 
             return $program;
         });
 
-        if ($request->wantsJson()) {
-            return response()->json([
-                'message' => 'Program berhasil dibuat.',
-                'program' => $this->serializeProgram($program->load('creator:id,name')->loadCount(['applications', 'acceptedApplications as accepted_count'])),
-            ], 201);
-        }
-
-        return to_route('pemda.programs.index')
-            ->with('status', 'Program/event berhasil dibuat.');
+        return $this->respondWithProgram(
+            $request,
+            $program,
+            'Program berhasil dibuat.',
+            'Program/event berhasil dibuat.',
+            201
+        );
     }
 
     /**
@@ -181,47 +168,26 @@ class ProgramController extends Controller
                 ]);
             }
 
-            $locked->update([
-                'title' => $validated['title'],
-                'category' => $validated['category'],
-                'description' => $validated['description'],
-                'target_participant' => $validated['target_participant'],
-                'requirements' => $validated['requirements'] ?? null,
-                'location' => $validated['location'] ?? null,
-                'quota' => (int) $validated['quota'],
-                'registration_opens_at' => $validated['registration_opens_at'],
-                'registration_closes_at' => $validated['registration_closes_at'],
-                'starts_at' => $validated['starts_at'],
-                'ends_at' => $validated['ends_at'],
-                'status' => $validated['status'] ?? $locked->status,
-            ]);
+            $locked->update($this->extractProgramAttributes($validated, $locked->status));
 
             $this->auditLogService->log(
                 AuditLog::MODULE_PROGRAM,
                 'program.updated',
                 "Pemda memperbarui program: {$locked->title}",
                 $locked,
-                [
-                    'category' => $locked->category,
-                    'target_participant' => $locked->target_participant,
-                    'quota' => $locked->quota,
-                    'status' => $locked->status,
-                ],
+                $this->programAuditContext($locked),
                 $request->user()
             );
 
             return $locked;
         });
 
-        if ($request->wantsJson()) {
-            return response()->json([
-                'message' => 'Program berhasil diperbarui.',
-                'program' => $this->serializeProgram($updated->load('creator:id,name')->loadCount(['applications', 'acceptedApplications as accepted_count'])),
-            ]);
-        }
-
-        return to_route('pemda.programs.index')
-            ->with('status', 'Program/event berhasil diperbarui.');
+        return $this->respondWithProgram(
+            $request,
+            $updated,
+            'Program berhasil diperbarui.',
+            'Program/event berhasil diperbarui.'
+        );
     }
 
     /**
@@ -259,14 +225,7 @@ class ProgramController extends Controller
             default => 'Program dikembalikan ke status draft.',
         };
 
-        if ($request->wantsJson()) {
-            return response()->json([
-                'message' => $message,
-                'program' => $this->serializeProgram($updated->load('creator:id,name')->loadCount(['applications', 'acceptedApplications as accepted_count'])),
-            ]);
-        }
-
-        return to_route('pemda.programs.index')->with('status', $message);
+        return $this->respondWithProgram($request, $updated, $message, $message);
     }
 
     /**
@@ -353,5 +312,59 @@ class ProgramController extends Controller
             'created_at' => $program->created_at?->toIso8601String(),
             'updated_at' => $program->updated_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function extractProgramAttributes(array $validated, string $defaultStatus): array
+    {
+        return [
+            'title' => $validated['title'],
+            'category' => $validated['category'],
+            'description' => $validated['description'],
+            'target_participant' => $validated['target_participant'],
+            'requirements' => $validated['requirements'] ?? null,
+            'location' => $validated['location'] ?? null,
+            'quota' => (int) $validated['quota'],
+            'registration_opens_at' => $validated['registration_opens_at'],
+            'registration_closes_at' => $validated['registration_closes_at'],
+            'starts_at' => $validated['starts_at'],
+            'ends_at' => $validated['ends_at'],
+            'status' => $validated['status'] ?? $defaultStatus,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function programAuditContext(Program $program): array
+    {
+        return [
+            'category' => $program->category,
+            'target_participant' => $program->target_participant,
+            'quota' => $program->quota,
+            'status' => $program->status,
+        ];
+    }
+
+    private function respondWithProgram(
+        Request $request,
+        Program $program,
+        string $jsonMessage,
+        string $flashMessage,
+        int $status = 200
+    ): RedirectResponse|JsonResponse {
+        if ($request->wantsJson()) {
+            $loaded = $program->load('creator:id,name')->loadCount(self::PROGRAM_COUNT_RELATIONS);
+
+            return response()->json([
+                'message' => $jsonMessage,
+                'program' => $this->serializeProgram($loaded),
+            ], $status);
+        }
+
+        return to_route('pemda.programs.index')->with('status', $flashMessage);
     }
 }

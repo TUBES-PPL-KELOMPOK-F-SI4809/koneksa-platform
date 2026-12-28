@@ -116,7 +116,17 @@ class Directory
      */
     public function publicProfile(string $slug): array
     {
-        $business = $this->visibleUmkm()->with('category')->where('slug', $slug)->firstOrFail();
+        $business = $this->visibleUmkm()
+            ->with('category')
+            ->where(function (Builder $q) use ($slug): void {
+                $q->where('slug', $slug);
+                if (preg_match('/^u(\d+)$/', $slug, $m)) {
+                    $q->orWhere(fn (Builder $fallback) => $fallback
+                        ->whereKey($m[1])
+                        ->where(fn (Builder $empty) => $empty->whereNull('slug')->orWhere('slug', '')));
+                }
+            })
+            ->firstOrFail();
 
         return [...Org::publicColumns($business), ...$this->catalog($business), 'performance' => $this->performance($business)];
     }

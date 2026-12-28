@@ -201,6 +201,32 @@ export default function PemdaPrograms({ programs, summary, filters, categories, 
     go(f);
   };
   const filtered = Boolean(f.search) || [f.status, f.target, f.category].some((x) => x && x !== "all");
+  const renderEmptyAction = () => {
+    if (filtered) {
+      return (
+        <Button
+          variant="outline"
+          onClick={() => {
+            const empty = { search: "", status: "all", target: "all", category: "all" };
+            setF(empty);
+            go(empty);
+          }}
+        >
+          Reset filter
+        </Button>
+      );
+    }
+
+    if (!summary.total) {
+      return (
+        <Button onClick={() => setEditing(null)}>
+          <Plus /> Program baru
+        </Button>
+      );
+    }
+
+    return undefined;
+  };
 
   return (
     <ShellLayout title="Program Pemda">
@@ -271,24 +297,7 @@ export default function PemdaPrograms({ programs, summary, filters, categories, 
           icon={CalendarDays}
           title={summary.total ? "Program tidak ditemukan" : "Belum ada program"}
           description={summary.total ? "Ubah kata kunci atau filter." : "Buat program pertama untuk dipublikasikan ke UMKM dan Mitra."}
-          action={
-            filtered ? (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  const empty = { search: "", status: "all", target: "all", category: "all" };
-                  setF(empty);
-                  go(empty);
-                }}
-              >
-                Reset filter
-              </Button>
-            ) : !summary.total ? (
-              <Button onClick={() => setEditing(null)}>
-                <Plus /> Program baru
-              </Button>
-            ) : undefined
-          }
+          action={renderEmptyAction()}
         />
       )}
       <Dialog open={editing !== undefined} onOpenChange={(o) => !o && setEditing(undefined)}>

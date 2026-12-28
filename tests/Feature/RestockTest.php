@@ -177,6 +177,17 @@ class RestockTest extends TestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
+    public function test_deleted_owner_cannot_restock_or_sell_inventory(): void
+    {
+        [$owner, $variant] = $this->inventory();
+        $owner->delete();
+
+        $this->assertFalse($owner->can('restock', $variant));
+        $this->assertFalse($owner->can('sell', $variant));
+        $this->assertSame(10, $variant->fresh()->stock_quantity);
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
     public function test_another_owner_cannot_restock_a_published_business_product(): void
     {
         [, $variant] = $this->inventory();

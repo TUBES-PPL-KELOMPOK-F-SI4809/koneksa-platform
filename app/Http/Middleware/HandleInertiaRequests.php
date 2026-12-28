@@ -33,6 +33,7 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
         $org = Org::of($user);
+        $orgSummary = $org ? Org::summary($org) : null;
 
         return [
             ...parent::share($request),
@@ -45,7 +46,7 @@ class HandleInertiaRequests extends Middleware
                     'role' => $user->role,
                     'accountStatus' => $user->account_status,
                     'mustChangePassword' => (bool) $user->must_change_password,
-                    'org' => $org ? Org::summary($org) : null,
+                    'org' => $orgSummary,
                 ] : null,
             ],
             'flash' => [

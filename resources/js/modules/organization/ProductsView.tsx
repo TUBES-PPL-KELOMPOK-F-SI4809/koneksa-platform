@@ -279,32 +279,19 @@ export function ProductsView() {
     setOpen(true);
   };
 
-  return (
-    <>
-      <PageHeader
-        title="Produk"
-        description="Katalog ringkas agar Mitra mengetahui apa yang Anda produksi."
-        crumbs={[{ label: "Dashboard", href: "/app" }, { label: "Produk" }]}
-        actions={
-          <Button onClick={() => openDialog(null)}>
-            <Plus /> Tambah produk
-          </Button>
-        }
-      />
-      <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="mb-5">
-        <TabsList>
-          <TabsTrigger value="active">Aktif</TabsTrigger>
-          <TabsTrigger value="archived">Diarsipkan</TabsTrigger>
-        </TabsList>
-      </Tabs>
-
-      {list.isLoading ? (
+  function renderList() {
+    if (list.isLoading) {
+      return (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} className="h-64 rounded-xl" />
           ))}
         </div>
-      ) : list.data?.length ? (
+      );
+    }
+
+    if (list.data?.length) {
+      return (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {list.data.map((p) => (
             <article
@@ -365,24 +352,49 @@ export function ProductsView() {
             </article>
           ))}
         </div>
-      ) : (
-        <EmptyState
-          icon={Package}
-          title={tab === "active" ? "Belum ada produk aktif" : "Tidak ada produk diarsipkan"}
-          description={
-            tab === "active"
-              ? "Tambahkan minimal satu produk agar profil usaha dapat dipublikasikan ke direktori."
-              : "Produk yang Anda arsipkan akan muncul di sini."
-          }
-          action={
-            tab === "active" ? (
-              <Button onClick={() => openDialog(null)}>
-                <Plus /> Tambah produk pertama
-              </Button>
-            ) : undefined
-          }
-        />
-      )}
+      );
+    }
+
+    return (
+      <EmptyState
+        icon={Package}
+        title={tab === "active" ? "Belum ada produk aktif" : "Tidak ada produk diarsipkan"}
+        description={
+          tab === "active"
+            ? "Tambahkan minimal satu produk agar profil usaha dapat dipublikasikan ke direktori."
+            : "Produk yang Anda arsipkan akan muncul di sini."
+        }
+        action={
+          tab === "active" ? (
+            <Button onClick={() => openDialog(null)}>
+              <Plus /> Tambah produk pertama
+            </Button>
+          ) : undefined
+        }
+      />
+    );
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Produk"
+        description="Katalog ringkas agar Mitra mengetahui apa yang Anda produksi."
+        crumbs={[{ label: "Dashboard", href: "/app" }, { label: "Produk" }]}
+        actions={
+          <Button onClick={() => openDialog(null)}>
+            <Plus /> Tambah produk
+          </Button>
+        }
+      />
+      <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="mb-5">
+        <TabsList>
+          <TabsTrigger value="active">Aktif</TabsTrigger>
+          <TabsTrigger value="archived">Diarsipkan</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      {renderList()}
       <ProductDialog key={dialogKey} product={editing} open={open} onOpenChange={setOpen} />
     </>
   );

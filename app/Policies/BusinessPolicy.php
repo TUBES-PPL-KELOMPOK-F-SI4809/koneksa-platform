@@ -69,7 +69,7 @@ class BusinessPolicy
     /**
      * Tentukan apakah Superadmin dapat melakukan tindakan supervisi administratif lintas modul (KSA-148 / FR-31).
      */
-    public function supervise(User $user, Business $business): bool
+    public function supervise(User $user): bool
     {
         return $user->isAdmin();
     }

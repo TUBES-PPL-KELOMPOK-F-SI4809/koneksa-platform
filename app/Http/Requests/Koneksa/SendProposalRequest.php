@@ -28,8 +28,16 @@ class SendProposalRequest extends FormRequest
             'region' => ['nullable', 'string', 'max:120'],
             'volume' => ['nullable', 'string', 'max:160'],
             'pricingTerms' => ['nullable', 'string', 'max:300'],
-            'durationMonths' => ['nullable', 'integer', 'min:1', 'max:120'],
-            'targetStart' => ['nullable', 'date_format:Y-m-d'],
+            'durationMonths' => ['nullable', 'integer', 'min:1', 'max:60'],
+            'targetStart' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return ['targetStart.after_or_equal' => 'Target mulai tidak boleh tanggal yang sudah lewat'];
     }
 }

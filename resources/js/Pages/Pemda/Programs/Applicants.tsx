@@ -47,6 +47,23 @@ type Application = {
   status_label?: string;
   attendance_label?: string;
 };
+type Summary = {
+  registered: number;
+  total: number;
+  pending: number;
+  accepted_only: number;
+  confirmed: number;
+  occupied_quota: number;
+  rejected: number;
+  quota: number;
+  remaining_quota: number;
+};
+type FilterState = {
+  search: string;
+  participant_type: string;
+  entry_type: string;
+  status: string;
+};
 type Props = {
   program: {
     id: number;
@@ -59,9 +76,9 @@ type Props = {
   };
   applications: Paginated<Application>;
   attendanceRoster: Application[];
-  summary: { registered: number; total: number; pending: number; accepted_only: number; confirmed: number; occupied_quota: number; rejected: number; quota: number; remaining_quota: number };
+  summary: Summary;
   inviteCandidates: { umkm?: Candidate[]; mitra?: Candidate[] };
-  filters: { search: string; participant_type: string; entry_type: string; status: string; view?: string };
+  filters: FilterState & { view?: string };
   activeView: "selection" | "attendance";
 };
 
@@ -77,6 +94,16 @@ const VIP_STATUS: Record<AppStatus, { label: string; tone: Tone }> = {
   accepted: { label: "Hadir (VIP)", tone: "success" },
   confirmed: { label: "Hadir (VIP)", tone: "success" },
   rejected: { label: "Menolak undangan", tone: "error" },
+};
+
+const ENTRY_TYPE_LABEL: Record<Application["entry_type"], string> = {
+  vip_invitation: "Undangan VIP",
+  application: "Pendaftaran umum",
+};
+
+const LOCATION_LABEL: Record<Application["participant_type"], string> = {
+  umkm: "Wilayah",
+  mitra: "Situs web",
 };
 
 function isVipApplication(a: Pick<Application, "entry_type" | "is_vip">): boolean {
@@ -152,6 +179,99 @@ function DecisionDialog({
   );
 }
 
+function ApplicationCardBadges({ a }: { a: Application }) {
+  const timestampPrefix = isVipApplication(a) ? "Diundang" : "Mendaftar";
+
+  return (
+    <div className="min-w-0 flex-1 space-y-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="font-semibold text-ink">{a.organization_name}</h3>
+        <StatusBadge tone="neutral" dot={false}>
+          {a.participant_type_label}
+        </StatusBadge>
+        {a.is_verified ? <StatusBadge tone="success">Terverifikasi</StatusBadge> : null}
+        {a.entry_type === "vip_invitation" ? (
+          <StatusBadge tone="info" dot={false}>
+            <Crown className="size-3" /> Undangan VIP
+          </StatusBadge>
+        ) : null}
+      </div>
+      {a.sector_or_industry ? <p className="text-sm text-ink-muted">{a.sector_or_industry}</p> : null}
+      <p className="text-xs text-ink-subtle">
+        {timestampPrefix} {wib(a.created_at)}
+      </p>
+    </div>
+  );
+}
+
+function ApplicationCardActions({
+  a,
+  open,
+  onToggle,
+  onDecide,
+}: {
+  a: Application;
+  open: boolean;
+  onToggle: () => void;
+  onDecide: (s: "accepted" | "rejected") => void;
+}) {
+  const statusMeta = applicationStatusMeta(a);
+  const canDecide = isSelectableApplication(a);
+  const canAccept = canDecide && a.status !== "accepted";
+  const canReject = canDecide && a.status !== "rejected";
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <StatusBadge tone={statusMeta.tone}>{statusMeta.label}</StatusBadge>
+      {canAccept ? (
+        <Button size="sm" variant="success" onClick={() => onDecide("accepted")}>
+          <Check /> Terima
+        </Button>
+      ) : null}
+      {canReject ? (
+        <Button size="sm" variant="soft-error" onClick={() => onDecide("rejected")}>
+          <X /> Tolak
+        </Button>
+      ) : null}
+      <Button size="icon" variant="ghost" aria-label="Rincian" aria-expanded={open} onClick={onToggle}>
+        {open ? <ChevronUp /> : <ChevronDown />}
+      </Button>
+    </div>
+  );
+}
+
+function formatReviewMeta(a: Application): string {
+  const note = a.review_note || "Tidak ada catatan.";
+  if (!a.reviewed_at) {
+    return note;
+  }
+
+  const fallbackActor = isVipApplication(a) ? a.organization_name : "Petugas Pemda";
+  const reviewer = a.reviewer_name ?? fallbackActor;
+  return `${note} - ${reviewer}, ${wib(a.reviewed_at)}`;
+}
+
+function ApplicationCardDetails({ a }: { a: Application }) {
+  const hasReview = Boolean(a.reviewed_at || a.review_note);
+  const emptyNoteText = isVipApplication(a) ? "Tidak ada pesan undangan." : "Tidak ada catatan pendaftaran.";
+
+  return (
+    <div className="mt-3 ml-7 space-y-2 rounded-lg bg-muted/60 p-4 text-sm">
+      <p className="text-ink">{a.application_note || emptyNoteText}</p>
+      <p className="text-ink-muted">
+        Penanggung jawab <strong className="text-ink">{a.contact_name ?? "-"}</strong> · {a.contact_email ?? "-"} ·{" "}
+        {a.contact_phone ?? "-"}
+      </p>
+      {a.location_or_website ? (
+        <p className="text-ink-muted">
+          {LOCATION_LABEL[a.participant_type]}: {a.location_or_website}
+        </p>
+      ) : null}
+      {hasReview ? <p className="border-t border-hairline pt-2 text-xs text-ink-muted">{formatReviewMeta(a)}</p> : null}
+    </div>
+  );
+}
+
 function ApplicationCard({
   a,
   selected,
@@ -164,12 +284,8 @@ function ApplicationCard({
   onDecide: (s: "accepted" | "rejected") => void;
 }) {
   const [open, setOpen] = useState(false);
-  const isVip = isVipApplication(a);
-  const statusMeta = applicationStatusMeta(a);
   const canDecide = isSelectableApplication(a);
-  const timestampPrefix = isVip ? "Diundang" : "Mendaftar";
-  const emptyNoteText = isVip ? "Tidak ada pesan undangan." : "Tidak ada catatan pendaftaran.";
-  const responseFallbackActor = isVip ? a.organization_name : "Petugas Pemda";
+
   return (
     <li className="py-4">
       <div className="flex flex-wrap items-start gap-3">
@@ -184,61 +300,10 @@ function ApplicationCard({
         ) : (
           <span className="w-4" />
         )}
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-semibold text-ink">{a.organization_name}</h3>
-            <StatusBadge tone="neutral" dot={false}>
-              {a.participant_type_label}
-            </StatusBadge>
-            {a.is_verified ? <StatusBadge tone="success">Terverifikasi</StatusBadge> : null}
-            {a.entry_type === "vip_invitation" ? (
-              <StatusBadge tone="info" dot={false}>
-                <Crown className="size-3" /> Undangan VIP
-              </StatusBadge>
-            ) : null}
-          </div>
-          {a.sector_or_industry ? <p className="text-sm text-ink-muted">{a.sector_or_industry}</p> : null}
-          <p className="text-xs text-ink-subtle">
-            {timestampPrefix} {wib(a.created_at)}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge tone={statusMeta.tone}>{statusMeta.label}</StatusBadge>
-          {canDecide && a.status !== "accepted" ? (
-            <Button size="sm" variant="success" onClick={() => onDecide("accepted")}>
-              <Check /> Terima
-            </Button>
-          ) : null}
-          {canDecide && a.status !== "rejected" ? (
-            <Button size="sm" variant="soft-error" onClick={() => onDecide("rejected")}>
-              <X /> Tolak
-            </Button>
-          ) : null}
-          <Button size="icon" variant="ghost" aria-label="Rincian" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-            {open ? <ChevronUp /> : <ChevronDown />}
-          </Button>
-        </div>
+        <ApplicationCardBadges a={a} />
+        <ApplicationCardActions a={a} open={open} onToggle={() => setOpen((o) => !o)} onDecide={onDecide} />
       </div>
-      {open ? (
-        <div className="mt-3 ml-7 space-y-2 rounded-lg bg-muted/60 p-4 text-sm">
-          <p className="text-ink">{a.application_note || emptyNoteText}</p>
-          <p className="text-ink-muted">
-            Penanggung jawab <strong className="text-ink">{a.contact_name ?? "-"}</strong> · {a.contact_email ?? "-"} ·{" "}
-            {a.contact_phone ?? "-"}
-          </p>
-          {a.location_or_website ? (
-            <p className="text-ink-muted">
-              {a.participant_type === "umkm" ? "Wilayah" : "Situs web"}: {a.location_or_website}
-            </p>
-          ) : null}
-          {a.reviewed_at || a.review_note ? (
-            <p className="border-t border-hairline pt-2 text-xs text-ink-muted">
-              {a.review_note || "Tidak ada catatan."}
-              {a.reviewed_at ? ` — ${a.reviewer_name ?? responseFallbackActor}, ${wib(a.reviewed_at)}` : ""}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
+      {open ? <ApplicationCardDetails a={a} /> : null}
     </li>
   );
 }
@@ -306,7 +371,7 @@ function AttendanceTable({ roster, quota }: { roster: Application[]; quota: numb
                     </p>
                   </TableCell>
                   <TableCell>{r.participant_type_label}</TableCell>
-                  <TableCell>{r.entry_type_label ?? (r.entry_type === "vip_invitation" ? "Undangan VIP" : "Pendaftaran umum")}</TableCell>
+                  <TableCell>{r.entry_type_label ?? ENTRY_TYPE_LABEL[r.entry_type]}</TableCell>
                   <TableCell>
                     <p>{r.contact_name ?? "-"}</p>
                     <p className="text-xs text-ink-muted">{r.contact_email ?? "-"}</p>
@@ -331,11 +396,208 @@ function AttendanceTable({ roster, quota }: { roster: Application[]; quota: numb
   );
 }
 
+function ProgramSummaryCards({ summary, attendanceCount, full }: { summary: Summary; attendanceCount: number; full: boolean }) {
+  const progressValue = summary.quota ? Math.min(100, (summary.occupied_quota / summary.quota) * 100) : 0;
+
+  return (
+    <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <StatCard label="Pendaftar" value={summary.registered ?? summary.total} icon={Users} />
+      <StatCard label="Menunggu seleksi" value={summary.pending} icon={Search} tone="warning" />
+      <StatCard label="Siap hadir" value={attendanceCount} hint={`${summary.accepted_only} diterima · ${summary.confirmed} VIP`} icon={Check} tone="success" />
+      <Card>
+        <CardContent className="space-y-2">
+          <p className="text-sm text-ink-muted">Kuota terisi</p>
+          <p className="text-2xl font-bold text-ink">
+            {summary.occupied_quota}/{summary.quota}
+          </p>
+          <Progress value={progressValue} aria-label="Kuota terisi" />
+          <p className={full ? "text-xs font-medium text-error" : "text-xs text-ink-muted"}>
+            {full ? "Kuota penuh" : `Sisa ${summary.remaining_quota} kursi`}
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function ApplicantFiltersForm({
+  filters,
+  onChange,
+  onSubmit,
+}: {
+  filters: FilterState;
+  onChange: (key: keyof FilterState, value: string) => void;
+  onSubmit: () => void;
+}) {
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit();
+      }}
+      className="mb-2 grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_180px_180px_200px]"
+    >
+      <div className="relative">
+        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden="true" />
+        <Input
+          type="search"
+          value={filters.search}
+          onChange={(e) => onChange("search", e.target.value)}
+          placeholder="Cari nama usaha / organisasi"
+          className="pl-9"
+          aria-label="Cari pendaftar"
+        />
+      </div>
+      <Select
+        aria-label="Jalur masuk"
+        value={filters.entry_type}
+        onValueChange={(v) => onChange("entry_type", v)}
+        options={[
+          { value: "all", label: "Semua jalur" },
+          { value: "application", label: "Pendaftaran umum" },
+          { value: "vip_invitation", label: "Undangan VIP" },
+        ]}
+      />
+      <Select
+        aria-label="Jenis peserta"
+        value={filters.participant_type}
+        onValueChange={(v) => onChange("participant_type", v)}
+        options={[
+          { value: "all", label: "Semua jenis" },
+          { value: "umkm", label: "UMKM" },
+          { value: "mitra", label: "Mitra Industri" },
+        ]}
+      />
+      <Select
+        aria-label="Status"
+        value={filters.status}
+        onValueChange={(v) => onChange("status", v)}
+        options={[
+          { value: "all", label: "Semua status" },
+          { value: "pending", label: "Menunggu seleksi / RSVP" },
+          { value: "attending", label: "Siap hadir" },
+          { value: "accepted", label: "Diterima" },
+          { value: "confirmed", label: "Hadir (VIP)" },
+          { value: "rejected", label: "Ditolak" },
+        ]}
+      />
+    </form>
+  );
+}
+
+function BulkSelectionBar({
+  selectableCount,
+  selectedCount,
+  allSelected,
+  onToggleAll,
+  onBulkDecide,
+}: {
+  selectableCount: number;
+  selectedCount: number;
+  allSelected: boolean;
+  onToggleAll: (checked: boolean) => void;
+  onBulkDecide: (status: "accepted" | "rejected") => void;
+}) {
+  if (!selectableCount) {
+    return null;
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-3 border-b border-hairline py-3 text-sm">
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          className="size-4 accent-primary"
+          checked={allSelected}
+          onChange={(e) => onToggleAll(e.target.checked)}
+        />
+        Pilih semua ({selectableCount})
+      </label>
+      {selectedCount ? (
+        <div className="ml-auto flex items-center gap-2">
+          <span className="text-ink-muted">{selectedCount} dipilih</span>
+          <Button size="sm" variant="success" onClick={() => onBulkDecide("accepted")}>
+            Terima
+          </Button>
+          <Button size="sm" variant="soft-error" onClick={() => onBulkDecide("rejected")}>
+            Tolak
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function SelectionTabContent({
+  applications,
+  totalCount,
+  filters,
+  selectable,
+  selected,
+  onFilterChange,
+  onFilterSubmit,
+  onToggleAll,
+  onSelectOne,
+  onSingleDecide,
+  onBulkDecide,
+}: {
+  applications: Paginated<Application>;
+  totalCount: number;
+  filters: FilterState;
+  selectable: number[];
+  selected: number[];
+  onFilterChange: (key: keyof FilterState, value: string) => void;
+  onFilterSubmit: () => void;
+  onToggleAll: (checked: boolean) => void;
+  onSelectOne: (id: number, checked: boolean) => void;
+  onSingleDecide: (app: Application, status: "accepted" | "rejected") => void;
+  onBulkDecide: (status: "accepted" | "rejected") => void;
+}) {
+  const allSelected = selectable.length > 0 && selectable.every((id) => selected.includes(id));
+
+  return (
+    <Card>
+      <CardContent>
+        <ApplicantFiltersForm filters={filters} onChange={onFilterChange} onSubmit={onFilterSubmit} />
+        {applications.data.length ? (
+          <>
+            <BulkSelectionBar
+              selectableCount={selectable.length}
+              selectedCount={selected.length}
+              allSelected={allSelected}
+              onToggleAll={onToggleAll}
+              onBulkDecide={onBulkDecide}
+            />
+            <ul className="divide-y divide-hairline">
+              {applications.data.map((a) => (
+                <ApplicationCard
+                  key={a.id}
+                  a={a}
+                  selected={selected.includes(a.id)}
+                  onSelect={(v) => onSelectOne(a.id, v)}
+                  onDecide={(status) => onSingleDecide(a, status)}
+                />
+              ))}
+            </ul>
+            <Pagination page={applications} className="mt-4" />
+          </>
+        ) : (
+          <EmptyState
+            icon={Users}
+            title={totalCount ? "Pendaftar tidak ditemukan" : "Belum ada pendaftar"}
+            description={totalCount ? "Ubah kata kunci atau filter." : "Pendaftar akan tampil setelah program dipublikasikan."}
+          />
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 /** FR-15 / FR-27: seleksi pendaftar & daftar hadir terpadu. */
 export default function ProgramApplicants({ program, applications, attendanceRoster, summary, inviteCandidates, filters, activeView }: Props) {
   const base = `/pemda/programs/${program.id}/applicants`;
   const [view, setView] = useState(activeView);
-  const [f, setF] = useState({
+  const [f, setF] = useState<FilterState>({
     search: filters.search ?? "",
     participant_type: filters.participant_type ?? "all",
     entry_type: filters.entry_type ?? "all",
@@ -348,16 +610,19 @@ export default function ProgramApplicants({ program, applications, attendanceRos
   const selectable = useMemo(() => applications.data.filter(isSelectableApplication).map((a) => a.id), [applications.data]);
   const selectedSelectable = useMemo(() => selected.filter((id) => selectable.includes(id)), [selected, selectable]);
 
-  const go = (v: typeof f) =>
+  const go = (v: FilterState) =>
     router.get(
       base,
       { ...Object.fromEntries(Object.entries(v).filter(([, x]) => x && x !== "all")), view: view !== "selection" ? view : undefined },
       { preserveState: true, preserveScroll: true, replace: true },
     );
-  const set = (k: keyof typeof f, v: string) => {
+  const set = (k: keyof FilterState, v: string) => {
     const next = { ...f, [k]: v };
     setF(next);
     if (k !== "search") go(next);
+  };
+  const toggleOne = (id: number, checked: boolean) => {
+    setSelected((prev) => (checked ? [...prev, id] : prev.filter((x) => x !== id)));
   };
   const full = summary.remaining_quota <= 0;
 
@@ -380,23 +645,7 @@ export default function ProgramApplicants({ program, applications, attendanceRos
           </>
         }
       />
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Pendaftar" value={summary.registered ?? summary.total} icon={Users} />
-        <StatCard label="Menunggu seleksi" value={summary.pending} icon={Search} tone="warning" />
-        <StatCard label="Siap hadir" value={attendanceRoster.length} hint={`${summary.accepted_only} diterima · ${summary.confirmed} VIP`} icon={Check} tone="success" />
-        <Card>
-          <CardContent className="space-y-2">
-            <p className="text-sm text-ink-muted">Kuota terisi</p>
-            <p className="text-2xl font-bold text-ink">
-              {summary.occupied_quota}/{summary.quota}
-            </p>
-            <Progress value={summary.quota ? Math.min(100, (summary.occupied_quota / summary.quota) * 100) : 0} aria-label="Kuota terisi" />
-            <p className={full ? "text-xs font-medium text-error" : "text-xs text-ink-muted"}>
-              {full ? "Kuota penuh" : `Sisa ${summary.remaining_quota} kursi`}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <ProgramSummaryCards summary={summary} attendanceCount={attendanceRoster.length} full={full} />
       {program.requirements ? (
         <Card className="mb-6">
           <CardContent className="text-sm">
@@ -412,108 +661,19 @@ export default function ProgramApplicants({ program, applications, attendanceRos
           <TabsTrigger value="attendance">Daftar hadir ({attendanceRoster.length})</TabsTrigger>
         </TabsList>
         <TabsContent value="selection">
-          <Card>
-            <CardContent>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  go(f);
-                }}
-                className="mb-2 grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_180px_180px_200px]"
-              >
-                <div className="relative">
-                  <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden="true" />
-                  <Input
-                    type="search"
-                    value={f.search}
-                    onChange={(e) => set("search", e.target.value)}
-                    placeholder="Cari nama usaha / organisasi"
-                    className="pl-9"
-                    aria-label="Cari pendaftar"
-                  />
-                </div>
-                <Select
-                  aria-label="Jalur masuk"
-                  value={f.entry_type}
-                  onValueChange={(v) => set("entry_type", v)}
-                  options={[
-                    { value: "all", label: "Semua jalur" },
-                    { value: "application", label: "Pendaftaran umum" },
-                    { value: "vip_invitation", label: "Undangan VIP" },
-                  ]}
-                />
-                <Select
-                  aria-label="Jenis peserta"
-                  value={f.participant_type}
-                  onValueChange={(v) => set("participant_type", v)}
-                  options={[
-                    { value: "all", label: "Semua jenis" },
-                    { value: "umkm", label: "UMKM" },
-                    { value: "mitra", label: "Mitra Industri" },
-                  ]}
-                />
-                <Select
-                  aria-label="Status"
-                  value={f.status}
-                  onValueChange={(v) => set("status", v)}
-                  options={[
-                    { value: "all", label: "Semua status" },
-                    { value: "pending", label: "Menunggu seleksi / RSVP" },
-                    { value: "attending", label: "Siap hadir" },
-                    { value: "accepted", label: "Diterima" },
-                    { value: "confirmed", label: "Hadir (VIP)" },
-                    { value: "rejected", label: "Ditolak" },
-                  ]}
-                />
-              </form>
-              {applications.data.length ? (
-                <>
-                  {selectable.length ? (
-                    <div className="flex flex-wrap items-center gap-3 border-b border-hairline py-3 text-sm">
-                      <label className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          className="size-4 accent-primary"
-                          checked={selectable.every((id) => selectedSelectable.includes(id))}
-                          onChange={(e) => setSelected(e.target.checked ? selectable : [])}
-                        />
-                        Pilih semua ({selectable.length})
-                      </label>
-                      {selectedSelectable.length ? (
-                        <div className="ml-auto flex items-center gap-2">
-                          <span className="text-ink-muted">{selectedSelectable.length} dipilih</span>
-                          <Button size="sm" variant="success" onClick={() => setBulk("accepted")}>
-                            Terima
-                          </Button>
-                          <Button size="sm" variant="soft-error" onClick={() => setBulk("rejected")}>
-                            Tolak
-                          </Button>
-                        </div>
-                      ) : null}
-                    </div>
-                  ) : null}
-                  <ul className="divide-y divide-hairline">
-                    {applications.data.map((a) => (
-                      <ApplicationCard
-                        key={a.id}
-                        a={a}
-                        selected={selectedSelectable.includes(a.id)}
-                        onSelect={(v) => setSelected((s) => (v ? [...s, a.id] : s.filter((x) => x !== a.id)))}
-                        onDecide={(status) => setSingle({ app: a, status })}
-                      />
-                    ))}
-                  </ul>
-                  <Pagination page={applications} className="mt-4" />
-                </>
-              ) : (
-                <EmptyState
-                  icon={Users}
-                  title={summary.total ? "Pendaftar tidak ditemukan" : "Belum ada pendaftar"}
-                  description={summary.total ? "Ubah kata kunci atau filter." : "Pendaftar akan tampil setelah program dipublikasikan."}
-                />
-              )}
-            </CardContent>
-          </Card>
+          <SelectionTabContent
+            applications={applications}
+            totalCount={summary.total}
+            filters={f}
+            selectable={selectable}
+            selected={selectedSelectable}
+            onFilterChange={set}
+            onFilterSubmit={() => go(f)}
+            onToggleAll={(checked) => setSelected(checked ? selectable : [])}
+            onSelectOne={toggleOne}
+            onSingleDecide={(app, status) => setSingle({ app, status })}
+            onBulkDecide={setBulk}
+          />
         </TabsContent>
         <TabsContent value="attendance">
           <AttendanceTable roster={attendanceRoster} quota={summary.quota} />
