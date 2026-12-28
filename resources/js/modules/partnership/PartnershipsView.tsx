@@ -11,6 +11,7 @@ import { useMyOrg } from "@/lib/me";
 import { useTRPC } from "@/lib/trpc/client";
 import { cn } from "@/lib/utils";
 import { useHydratedQuery } from "@/lib/hydration";
+import type { PartnershipSummary } from "./queries";
 
 type View = {
   title: string;
@@ -55,6 +56,54 @@ const CHIP_ACTIVE: Record<PageHeaderTone, string> = {
   success: "bg-success text-white",
   warning: "bg-warning text-white",
 };
+
+function emptyStateTitle(view?: View, status?: PartnershipStatus): string {
+  if (view?.emptyTitle) return view.emptyTitle;
+  if (status) return `Tidak ada kemitraan berstatus "${partnershipLabel(status)}"`;
+  return "Belum ada kemitraan";
+}
+
+function PartnershipListContent({
+  isLoading,
+  rows,
+  orgId,
+  view,
+  status,
+}: {
+  isLoading: boolean;
+  rows: PartnershipSummary[];
+  orgId?: string;
+  view?: View;
+  status?: PartnershipStatus;
+}) {
+  if (isLoading) {
+    return (
+      <div className="flex flex-col gap-3">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-20 rounded-xl" />
+        ))}
+      </div>
+    );
+  }
+
+  if (!rows.length) {
+    return (
+      <EmptyState
+        icon={view?.icon ?? Handshake}
+        title={emptyStateTitle(view, status)}
+        description="Kemitraan dibuat otomatis ketika proposal diterima oleh pihak penerima."
+      />
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {rows.map((p) => (
+        <PartnershipRow key={p.id} p={p} href={`/app/kemitraan/${p.id}`} myOrgId={orgId} />
+      ))}
+    </div>
+  );
+}
 
 export function PartnershipsView() {
   const orgId = useMyOrg().id;
@@ -131,30 +180,13 @@ export function PartnershipsView() {
           );
         })}
       </div>
-      {all.isLoading ? (
-        <div className="flex flex-col gap-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 rounded-xl" />
-          ))}
-        </div>
-      ) : rows.length ? (
-        <div className="flex flex-col gap-3">
-          {rows.map((p) => (
-            <PartnershipRow key={p.id} p={p} href={`/app/kemitraan/${p.id}`} myOrgId={orgId} />
-          ))}
-        </div>
-      ) : (
-        <EmptyState
-          icon={view?.icon ?? Handshake}
-          title={
-            view?.emptyTitle ??
-            (status
-              ? `Tidak ada kemitraan berstatus "${partnershipLabel(status)}"`
-              : "Belum ada kemitraan")
-          }
-          description="Kemitraan dibuat otomatis ketika proposal diterima oleh pihak penerima."
-        />
-      )}
+      <PartnershipListContent
+        isLoading={all.isLoading}
+        rows={rows}
+        orgId={orgId}
+        view={view}
+        status={status}
+      />
     </>
   );
 }

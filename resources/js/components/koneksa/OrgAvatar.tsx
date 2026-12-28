@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -28,18 +29,25 @@ export function OrgAvatar({
   size?: "sm" | "md" | "lg" | "xl";
   className?: string;
 }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [logoUrl]);
+
   const dim = {
     sm: "size-9 text-xs",
     md: "size-11 text-sm",
     lg: "size-14 text-base",
     xl: "size-20 text-xl",
   }[size];
-  if (logoUrl) {
+  if (logoUrl && !failed) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- URL logo eksternal milik pengguna
       <img
         src={logoUrl}
         alt=""
+        onError={() => setFailed(true)}
         className={cn("shrink-0 rounded-xl object-cover", dim, className)}
       />
     );

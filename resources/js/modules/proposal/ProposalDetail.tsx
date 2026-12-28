@@ -20,7 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { COLLAB_TYPE_LABEL, PROPOSAL_TONE, proposalLabel } from "@/lib/domain";
 import { formatDateId, formatDateTime } from "@/lib/format";
-import { useProposalSummary } from "./queries";
+import { useProposalSummary, type ProposalDetailData } from "./queries";
 import { useTRPC } from "@/lib/trpc/client";
 import { CounterpartProfile } from "./components/CounterpartProfile";
 
@@ -54,6 +54,7 @@ export function ProposalDetail({ id }: { id: string }) {
   }
   const p = q.data;
   const counterpart = p.direction === "inbox" ? p.sender : p.receiver;
+  const counterpartName = counterpart?.name ?? "pihak lain";
 
   return (
     <>
@@ -73,121 +74,161 @@ export function ProposalDetail({ id }: { id: string }) {
             </TabsTrigger>
             <TabsTrigger value="profil" className="min-w-0">
               <Store />
-              <span className="truncate">Profil {counterpart?.name ?? "pihak lain"}</span>
+              <span className="truncate">Profil {counterpartName}</span>
             </TabsTrigger>
           </TabsList>
           <TabsContent value="proposal">
-            <Card>
-              <CardHeader>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <StatusBadge tone={PROPOSAL_TONE[p.status]}>
-                      {proposalLabel(p.status)}
-                    </StatusBadge>
-                    <span className="rounded-full bg-lightprimary px-2.5 py-1 text-xs font-semibold text-primary">
-                      {COLLAB_TYPE_LABEL[p.type]}
-                    </span>
-                  </div>
-                  <CardTitle className="mt-3 text-xl">{p.title}</CardTitle>
-                  <p className="mt-1 text-sm text-ink-muted">
-                    Dikirim {formatDateTime(p.createdAt)}
-                  </p>
-                </div>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-5">
-                {p.needTitle ? (
-                  <p className="rounded-xl bg-canvas px-4 py-3 text-sm text-ink-muted">
-                    Terkait kebutuhan: <span className="font-semibold text-ink">{p.needTitle}</span>
-                  </p>
-                ) : null}
-                {p.region || p.volume || p.pricingTerms || p.durationMonths || p.targetStart ? (
-                  <dl className="grid gap-3 sm:grid-cols-2">
-                    {p.region ? <Term label="Wilayah" value={p.region} /> : null}
-                    {p.volume ? <Term label="Volume / target" value={p.volume} /> : null}
-                    {p.pricingTerms ? (
-                      <Term label="Skema harga / margin" value={p.pricingTerms} wide />
-                    ) : null}
-                    {p.durationMonths ? (
-                      <Term label="Durasi" value={`${p.durationMonths} bulan`} />
-                    ) : null}
-                    {p.targetStart ? (
-                      <Term label="Target mulai" value={formatDateId(p.targetStart)} />
-                    ) : null}
-                  </dl>
-                ) : null}
-                <p className="leading-relaxed whitespace-pre-line text-ink">{p.message}</p>
-                {p.responseNote ? (
-                  <div className="flex gap-3 rounded-xl bg-lighterror/60 p-4">
-                    <MessageSquareQuote className="size-5 shrink-0 text-error" aria-hidden="true" />
-                    <div>
-                      <p className="text-sm font-semibold text-ink">Catatan penolakan</p>
-                      <p className="text-sm text-ink-muted">{p.responseNote}</p>
-                    </div>
-                  </div>
-                ) : null}
-                <div className="flex flex-wrap gap-2 border-t border-hairline pt-5">
-                  <ProposalActions
-                    id={p.id}
-                    direction={p.direction}
-                    status={p.status}
-                    counterpartName={counterpart?.name ?? "pihak lain"}
-                    size="default"
-                  />
-                  {p.partnershipId ? (
-                    <Button asChild>
-                      <Link href={`/app/kemitraan/${p.partnershipId}`}>
-                        <Handshake /> Buka kemitraan <ArrowRight />
-                      </Link>
-                    </Button>
-                  ) : null}
-                </div>
-              </CardContent>
-            </Card>
+            <ProposalMainCard proposal={p} counterpartName={counterpartName} />
           </TabsContent>
           <TabsContent value="profil">
-            {p.counterpart ? (
-              <CounterpartProfile org={p.counterpart} />
-            ) : q.isPlaceholderData ? (
-              <div className="flex flex-col gap-4">
-                <Skeleton className="h-40 rounded-xl" />
-                <Skeleton className="h-24 rounded-xl" />
-                <Skeleton className="h-56 rounded-xl" />
-              </div>
-            ) : (
-              <EmptyState
-                icon={Store}
-                title="Profil tidak tersedia"
-                description="Organisasi ini sudah tidak dapat ditampilkan."
-              />
-            )}
+            <CounterpartTabContent
+              counterpart={p.counterpart}
+              isPlaceholder={q.isPlaceholderData}
+            />
           </TabsContent>
         </Tabs>
-        <aside className="flex flex-col gap-4">
-          {[
-            { label: "Pengirim", org: p.sender },
-            { label: "Penerima", org: p.receiver },
-          ].map(({ label, org }) => (
-            <Card key={label}>
-              <CardContent className="flex items-center gap-3">
-                <OrgAvatar name={org?.name ?? "?"} logoUrl={org?.logoUrl} />
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-ink-subtle uppercase">{label}</p>
-                  <p className="truncate font-semibold text-ink">{org?.name}</p>
-                  <p className="text-sm text-ink-muted">
-                    {org?.type === "umkm" ? "UMKM" : "Mitra Industri"} · {org?.city}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-          {p.respondedAt ? (
-            <p className="text-center text-xs text-ink-subtle">
-              Direspons {formatDateTime(p.respondedAt)}
-            </p>
-          ) : null}
-        </aside>
+        <ProposalPartiesAside proposal={p} />
       </div>
     </>
+  );
+}
+
+function ProposalMainCard({
+  proposal: p,
+  counterpartName,
+}: {
+  proposal: ProposalDetailData;
+  counterpartName: string;
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge tone={PROPOSAL_TONE[p.status]}>{proposalLabel(p.status)}</StatusBadge>
+            <span className="rounded-full bg-lightprimary px-2.5 py-1 text-xs font-semibold text-primary">
+              {COLLAB_TYPE_LABEL[p.type]}
+            </span>
+          </div>
+          <CardTitle className="mt-3 text-xl">{p.title}</CardTitle>
+          <p className="mt-1 text-sm text-ink-muted">Dikirim {formatDateTime(p.createdAt)}</p>
+        </div>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-5">
+        {p.needTitle ? (
+          <p className="rounded-xl bg-canvas px-4 py-3 text-sm text-ink-muted">
+            Terkait kebutuhan: <span className="font-semibold text-ink">{p.needTitle}</span>
+          </p>
+        ) : null}
+        <ProposalTerms p={p} />
+        <p className="leading-relaxed whitespace-pre-line text-ink">{p.message}</p>
+        {p.responseNote ? (
+          <div className="flex gap-3 rounded-xl bg-lighterror/60 p-4">
+            <MessageSquareQuote className="size-5 shrink-0 text-error" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold text-ink">Catatan penolakan</p>
+              <p className="text-sm text-ink-muted">{p.responseNote}</p>
+            </div>
+          </div>
+        ) : null}
+        <div className="flex flex-wrap gap-2 border-t border-hairline pt-5">
+          <ProposalActions
+            id={p.id}
+            direction={p.direction}
+            status={p.status}
+            counterpartName={counterpartName}
+            size="default"
+          />
+          {p.partnershipId ? (
+            <Button asChild>
+              <Link href={`/app/kemitraan/${p.partnershipId}`}>
+                <Handshake /> Buka kemitraan <ArrowRight />
+              </Link>
+            </Button>
+          ) : null}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ProposalTerms({ p }: { p: ProposalDetailData }) {
+  const hasTerms = Boolean(
+    p.region || p.volume || p.pricingTerms || p.durationMonths || p.targetStart
+  );
+  if (!hasTerms) return null;
+
+  return (
+    <dl className="grid gap-3 sm:grid-cols-2">
+      {p.region ? <Term label="Wilayah" value={p.region} /> : null}
+      {p.volume ? <Term label="Volume / target" value={p.volume} /> : null}
+      {p.pricingTerms ? (
+        <Term label="Skema harga / margin" value={p.pricingTerms} wide />
+      ) : null}
+      {p.durationMonths ? <Term label="Durasi" value={`${p.durationMonths} bulan`} /> : null}
+      {p.targetStart ? <Term label="Target mulai" value={formatDateId(p.targetStart)} /> : null}
+    </dl>
+  );
+}
+
+function CounterpartTabContent({
+  counterpart,
+  isPlaceholder,
+}: {
+  counterpart: ProposalDetailData["counterpart"];
+  isPlaceholder: boolean;
+}) {
+  if (counterpart) {
+    return <CounterpartProfile org={counterpart} />;
+  }
+
+  if (isPlaceholder) {
+    return (
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-40 rounded-xl" />
+        <Skeleton className="h-24 rounded-xl" />
+        <Skeleton className="h-56 rounded-xl" />
+      </div>
+    );
+  }
+
+  return (
+    <EmptyState
+      icon={Store}
+      title="Profil tidak tersedia"
+      description="Organisasi ini sudah tidak dapat ditampilkan."
+    />
+  );
+}
+
+function ProposalPartiesAside({ proposal }: { proposal: ProposalDetailData }) {
+  const parties = [
+    { label: "Pengirim", org: proposal.sender },
+    { label: "Penerima", org: proposal.receiver },
+  ];
+
+  return (
+    <aside className="flex flex-col gap-4">
+      {parties.map(({ label, org }) => (
+        <Card key={label}>
+          <CardContent className="flex items-center gap-3">
+            <OrgAvatar name={org?.name ?? "?"} logoUrl={org?.logoUrl} />
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-ink-subtle uppercase">{label}</p>
+              <p className="truncate font-semibold text-ink">{org?.name}</p>
+              <p className="text-sm text-ink-muted">
+                {org?.type === "umkm" ? "UMKM" : "Mitra Industri"} · {org?.city}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+      {proposal.respondedAt ? (
+        <p className="text-center text-xs text-ink-subtle">
+          Direspons {formatDateTime(proposal.respondedAt)}
+        </p>
+      ) : null}
+    </aside>
   );
 }
 

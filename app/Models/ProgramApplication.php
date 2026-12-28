@@ -87,4 +87,24 @@ class ProgramApplication extends Model
     {
         return $this->belongsTo(User::class, 'reviewed_by');
     }
+
+    public function isVipInvitation(): bool
+    {
+        return $this->entry_type === self::ENTRY_VIP_INVITATION;
+    }
+
+    public function isRegularApplication(): bool
+    {
+        return $this->entry_type === self::ENTRY_APPLICATION;
+    }
+
+    public function isOccupied(): bool
+    {
+        return in_array($this->status, self::OCCUPIED_STATUSES, true);
+    }
+
+    public function isSelectableByPemda(): bool
+    {
+        return $this->isRegularApplication() && $this->status !== self::STATUS_CONFIRMED;
+    }
 }

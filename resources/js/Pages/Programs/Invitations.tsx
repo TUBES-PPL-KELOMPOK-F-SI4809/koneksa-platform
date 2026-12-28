@@ -114,6 +114,53 @@ function InvitationRow({ inv, onRespond }: { inv: Invitation; onRespond: (d: "co
   );
 }
 
+function InvitationsContent({
+  hasProfile,
+  invitations,
+  totalSummary,
+  onRespond,
+}: {
+  hasProfile: boolean;
+  invitations: Paginated<Invitation>;
+  totalSummary: number;
+  onRespond: (inv: Invitation, decision: "confirmed" | "rejected") => void;
+}) {
+  if (!hasProfile) {
+    return (
+      <EmptyState
+        title="Profil organisasi belum dilengkapi"
+        description="Lengkapi profil agar dapat menerima dan merespon undangan resmi Pemda."
+        action={
+          <Button asChild>
+            <Link href="/app/profil">Lengkapi profil</Link>
+          </Button>
+        }
+      />
+    );
+  }
+
+  if (!invitations.data.length) {
+    return (
+      <EmptyState
+        icon={Crown}
+        title={totalSummary ? "Undangan tidak ditemukan" : "Belum ada undangan VIP"}
+        description={totalSummary ? "Coba pilih filter status lainnya." : "Undangan khusus dari Pemda akan muncul di sini."}
+      />
+    );
+  }
+
+  return (
+    <>
+      <ul className="divide-y divide-hairline">
+        {invitations.data.map((inv) => (
+          <InvitationRow key={inv.id} inv={inv} onRespond={(d) => onRespond(inv, d)} />
+        ))}
+      </ul>
+      <Pagination page={invitations} className="mt-4" />
+    </>
+  );
+}
+
 /** FR-26.2: penerima undangan VIP mengonfirmasi atau menolak kehadiran. */
 export default function Invitations({ invitations, summary, filters, hasProfile, organizationName }: Props) {
   const [status, setStatus] = useState(filters.status ?? "all");
@@ -180,32 +227,12 @@ export default function Invitations({ invitations, summary, filters, hasProfile,
               ]}
             />
           </div>
-          {!hasProfile ? (
-            <EmptyState
-              title="Profil organisasi belum dilengkapi"
-              description="Lengkapi profil agar dapat menerima dan merespon undangan resmi Pemda."
-              action={
-                <Button asChild>
-                  <Link href="/app/profil">Lengkapi profil</Link>
-                </Button>
-              }
-            />
-          ) : invitations.data.length ? (
-            <>
-              <ul className="divide-y divide-hairline">
-                {invitations.data.map((inv) => (
-                  <InvitationRow key={inv.id} inv={inv} onRespond={(d) => respond(inv, d)} />
-                ))}
-              </ul>
-              <Pagination page={invitations} className="mt-4" />
-            </>
-          ) : (
-            <EmptyState
-              icon={Crown}
-              title={summary.total ? "Undangan tidak ditemukan" : "Belum ada undangan VIP"}
-              description={summary.total ? "Coba pilih filter status lainnya." : "Undangan khusus dari Pemda akan muncul di sini."}
-            />
-          )}
+          <InvitationsContent
+            hasProfile={hasProfile}
+            invitations={invitations}
+            totalSummary={summary.total}
+            onRespond={respond}
+          />
         </CardContent>
       </Card>
 
@@ -216,6 +243,11 @@ export default function Invitations({ invitations, summary, filters, hasProfile,
               <DialogTitle>{form.data.status === "confirmed" ? "Konfirmasi kehadiran" : "Tolak undangan"}</DialogTitle>
               <DialogDescription>{active?.program?.title}</DialogDescription>
             </DialogHeader>
+            {errors.decision ? (
+              <p role="alert" className="rounded-lg bg-lighterror p-3 text-sm text-error">
+                {errors.decision}
+              </p>
+            ) : null}
             <Field id="response-note" label="Catatan untuk Pemda" hint="Opsional" error={errors.response_note || errors.status}>
               <Textarea
                 id="response-note"

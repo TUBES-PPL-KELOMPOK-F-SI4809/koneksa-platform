@@ -11,6 +11,7 @@ use App\Support\SafeCsv;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -27,12 +28,7 @@ class PemdaUmkmRecapController extends Controller
      */
     public function index(Request $request): Response|JsonResponse
     {
-        $filters = $request->only([
-            'search',
-            'category_id',
-            'publication_status',
-            'verification_status',
-        ]);
+        $filters = $this->extractFilters($request);
 
         $businesses = $this->recapService
             ->buildFilteredQuery($filters)
@@ -64,12 +60,7 @@ class PemdaUmkmRecapController extends Controller
      */
     public function export(Request $request): StreamedResponse
     {
-        $filters = $request->only([
-            'search',
-            'category_id',
-            'publication_status',
-            'verification_status',
-        ]);
+        $filters = $this->extractFilters($request);
 
         $rows = $this->recapService->getExportRows($filters);
         $today = Carbon::now('Asia/Jakarta')->format('Y-m-d');
@@ -87,6 +78,27 @@ class PemdaUmkmRecapController extends Controller
             ipAddress: $request->ip(),
         );
 
+        return $this->streamCsvResponse($rows, $fileName);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function extractFilters(Request $request): array
+    {
+        return $request->only([
+            'search',
+            'category_id',
+            'publication_status',
+            'verification_status',
+        ]);
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $rows
+     */
+    private function streamCsvResponse(Collection $rows, string $fileName): StreamedResponse
+    {
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$fileName}\"",

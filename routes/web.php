@@ -38,19 +38,28 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicController::class, 'landing'])->name('landing');
 
+$umkmPublicPath = '/umkm';
+$programsPath = '/programs';
+$programItemPath = '/programs/{program}';
+$dashboardPath = '/dashboard';
+$pemdaPath = '/pemda';
+$appProfilePath = '/app/profil';
+$profilePath = '/profile';
+$offeringsPath = '/offerings';
+
 /*
 |--------------------------------------------------------------------------
 | Direktori Publik UMKM & Detail Profil (FR-10 / KSA-156, FR-11 / KSA-68)
 |--------------------------------------------------------------------------
 */
-Route::get('/umkm', [PublicController::class, 'directory'])->name('directory');
+Route::get($umkmPublicPath, [PublicController::class, 'directory'])->name('directory');
 Route::get('/umkm/{slug}', [PublicController::class, 'profile'])
     // Segmen modul UMKM (/umkm/inventory, /umkm/sales, ...) bukan slug profil.
     ->where('slug', '(?!(?:dashboard|inventory|sales|products|offerings|verification|business)(?:/|$))[a-z0-9\-]+')
     ->name('directory.show');
 // URL lama tetap berfungsi dengan mengarahkan ke URL referensi.
-Route::redirect('/businesses', '/umkm')->name('businesses.index');
-Route::redirect('/direktori', '/umkm')->name('direktori.index');
+Route::redirect('/businesses', $umkmPublicPath)->name('businesses.index');
+Route::redirect('/direktori', $umkmPublicPath)->name('direktori.index');
 Route::get('/businesses/{business}', fn (Business $business) => redirect('/umkm/'.$business->slug))->name('public.businesses.show');
 Route::get('/direktori/{business}', fn (Business $business) => redirect('/umkm/'.$business->slug))->name('direktori.show');
 
@@ -59,11 +68,11 @@ Route::get('/direktori/{business}', fn (Business $business) => redirect('/umkm/'
 | Katalog Program Pemerintah Publik & Detail (FR-14.1 / KSA-116)
 |--------------------------------------------------------------------------
 */
-Route::get('/programs', [PublicProgramController::class, 'index'])->name('programs.index');
-Route::get('/programs/{program}', [PublicProgramController::class, 'show'])->name('programs.show');
+Route::get($programsPath, [PublicProgramController::class, 'index'])->name('programs.index');
+Route::get($programItemPath, [PublicProgramController::class, 'show'])->name('programs.show');
 
-Route::get('/dashboard', fn (Request $request) => redirect(
-    in_array($request->user()->role, [User::ROLE_PEMDA, User::ROLE_ADMIN], true) ? '/pemda' : '/app'
+Route::get($dashboardPath, fn (Request $request) => redirect(
+    in_array($request->user()->role, [User::ROLE_PEMDA, User::ROLE_ADMIN], true) ? $pemdaPath : '/app'
 ))->middleware('auth')->name('dashboard');
 
 /*
@@ -71,11 +80,11 @@ Route::get('/dashboard', fn (Request $request) => redirect(
 | Alur referensi KONEKSA: onboarding, area UMKM/Mitra (/app) dan Pemda (/pemda)
 |--------------------------------------------------------------------------
 */
-Route::middleware('auth')->group(function () {
+Route::middleware('auth')->group(function () use ($appProfilePath) {
     Route::get('/onboarding', [OnboardingController::class, 'show'])->middleware('role:umkm,mitra')->name('onboarding');
     Route::post('/onboarding', [OnboardingController::class, 'store'])->middleware('role:umkm,mitra')->name('onboarding.store');
     // Simpan profil dipakai onboarding (belum punya organisasi) maupun halaman profil.
-    Route::post('/app/profil', [OrgController::class, 'saveProfile'])->middleware('role:umkm,mitra')->name('app.profile.save');
+    Route::post($appProfilePath, [OrgController::class, 'saveProfile'])->middleware('role:umkm,mitra')->name('app.profile.save');
 
     // Pengaturan akun tetap bisa dibuka saat wajib ganti password.
     Route::get('/app/akun', [AccountController::class, 'show'])->name('account');
@@ -137,12 +146,12 @@ Route::middleware(['auth', 'role:pemda,admin'])->prefix('pemda')->name('monitori
     Route::get('/direktori/{slug}', [PemdaController::class, 'directoryShow'])->name('directory.show');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware('auth')->group(function () use ($appProfilePath, $profilePath) {
     // URL lama diarahkan ke halaman alur referensi.
-    Route::redirect('/business-profile', '/app/profil')->name('business-profile.edit');
-    Route::get('/profile', fn (Request $request) => redirect(in_array($request->user()->role, [User::ROLE_PEMDA, User::ROLE_ADMIN], true) ? '/pemda/akun' : '/app/akun'))->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::redirect('/business-profile', $appProfilePath)->name('business-profile.edit');
+    Route::get($profilePath, fn (Request $request) => redirect(in_array($request->user()->role, [User::ROLE_PEMDA, User::ROLE_ADMIN], true) ? '/pemda/akun' : '/app/akun'))->name('profile.edit');
+    Route::patch($profilePath, [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete($profilePath, [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::redirect('/proposals', '/app/proposal')->name('proposals.index');
     Route::redirect('/partnerships', '/app/kemitraan')->name('partnerships.index');
@@ -172,8 +181,8 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'role:umkm'])
     ->prefix('umkm')
     ->name('umkm.')
-    ->group(function () {
-        Route::get('/dashboard', StockDashboardController::class)->name('dashboard');
+    ->group(function () use ($dashboardPath, $offeringsPath) {
+        Route::get($dashboardPath, StockDashboardController::class)->name('dashboard');
         Route::get('/inventory', [RestockController::class, 'index'])->name('inventory.index');
         Route::post('/inventory/sales', [StockSaleController::class, 'store'])->name('inventory.sales.store');
         Route::get('/sales/create', [SaleController::class, 'create'])->name('sales.create');
@@ -183,7 +192,7 @@ Route::middleware(['auth', 'role:umkm'])
         Route::post('/sales', [SaleController::class, 'store'])->name('sales.store');
         Route::get('/sales/{sale}', [SaleController::class, 'show'])->name('sales.show');
         Route::redirect('/products', '/app/produk')->name('products.index');
-        Route::get('/offerings', [DigitalOfferingCatalogController::class, 'index'])->name('offerings.index');
+        Route::get($offeringsPath, [DigitalOfferingCatalogController::class, 'index'])->name('offerings.index');
         Route::get('/verification', [VerificationRequestController::class, 'index'])->name('verification.index');
         Route::post('/verification', [VerificationRequestController::class, 'store'])->name('verification.store');
         Route::post('/inventory/{variant}/restocks', [RestockController::class, 'store'])->name('inventory.restocks.store');
@@ -193,15 +202,15 @@ Route::middleware(['auth', 'role:umkm'])
 Route::middleware(['auth', 'role:mitra'])
     ->prefix('mitra')
     ->name('mitra.')
-    ->group(function () {
-        Route::redirect('/dashboard', '/app')->name('dashboard');
+    ->group(function () use ($dashboardPath, $profilePath, $appProfilePath, $offeringsPath) {
+        Route::redirect($dashboardPath, '/app')->name('dashboard');
 
         // Profil Organisasi Mitra (FR-16 / KSA-72)
-        Route::redirect('/profile', '/app/profil')->name('profile.edit');
+        Route::redirect($profilePath, $appProfilePath)->name('profile.edit');
 
         // Publikasi Penawaran Solusi Digital Mitra (FR-18.1 / KSA-76)
-        Route::get('/offerings', [MitraDigitalOfferingController::class, 'index'])->name('offerings.index');
-        Route::post('/offerings', [MitraDigitalOfferingController::class, 'store'])->name('offerings.store');
+        Route::get($offeringsPath, [MitraDigitalOfferingController::class, 'index'])->name('offerings.index');
+        Route::post($offeringsPath, [MitraDigitalOfferingController::class, 'store'])->name('offerings.store');
         Route::put('/offerings/{digitalOffering}', [MitraDigitalOfferingController::class, 'update'])->name('offerings.update');
         Route::post('/offerings/{digitalOffering}/publish', [MitraDigitalOfferingController::class, 'togglePublish'])->name('offerings.publish');
         Route::post('/offerings/{digitalOffering}/archive', [MitraDigitalOfferingController::class, 'archive'])->name('offerings.archive');
@@ -211,8 +220,8 @@ Route::middleware(['auth', 'role:mitra'])
 Route::middleware(['auth', 'role:pemda'])
     ->prefix('pemda')
     ->name('pemda.')
-    ->group(function () {
-        Route::redirect('/dashboard', '/pemda')->name('dashboard');
+    ->group(function () use ($dashboardPath, $pemdaPath, $programsPath, $programItemPath) {
+        Route::redirect($dashboardPath, $pemdaPath)->name('dashboard');
 
         Route::redirect('/monitoring', '/pemda/kemitraan')->name('monitoring');
 
@@ -233,11 +242,11 @@ Route::middleware(['auth', 'role:pemda'])
             ->name('mediation.update');
 
         // Pengelolaan & Publikasi Program/Event Pemda (FR-13 / KSA-112)
-        Route::get('/programs', [ProgramController::class, 'index'])->name('programs.index');
-        Route::post('/programs', [ProgramController::class, 'store'])->name('programs.store');
-        Route::put('/programs/{program}', [ProgramController::class, 'update'])->name('programs.update');
+        Route::get($programsPath, [ProgramController::class, 'index'])->name('programs.index');
+        Route::post($programsPath, [ProgramController::class, 'store'])->name('programs.store');
+        Route::put($programItemPath, [ProgramController::class, 'update'])->name('programs.update');
         Route::patch('/programs/{program}/status', [ProgramController::class, 'updateStatus'])->name('programs.status');
-        Route::delete('/programs/{program}', [ProgramController::class, 'destroy'])->name('programs.destroy');
+        Route::delete($programItemPath, [ProgramController::class, 'destroy'])->name('programs.destroy');
         Route::get('/programs/{program}/applicants', [ProgramSelectionController::class, 'index'])->name('programs.applicants.index');
         Route::get('/programs/{program}/participants', [ProgramSelectionController::class, 'participants'])->name('programs.participants.index');
         Route::patch('/programs/{program}/applicants-bulk', [ProgramSelectionController::class, 'bulkDecide'])->name('programs.applicants.bulk');
@@ -249,8 +258,8 @@ Route::middleware(['auth', 'role:pemda'])
 Route::middleware(['auth', 'role:admin'])
     ->prefix('admin')
     ->name('admin.')
-    ->group(function () {
-        Route::redirect('/dashboard', '/pemda')->name('dashboard');
+    ->group(function () use ($dashboardPath, $pemdaPath) {
+        Route::redirect($dashboardPath, $pemdaPath)->name('dashboard');
 
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit_logs.index');
 

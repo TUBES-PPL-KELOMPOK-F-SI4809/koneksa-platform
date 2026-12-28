@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Models\Program;
 use App\Models\User;
 
 class ProgramPolicy
@@ -23,7 +22,7 @@ class ProgramPolicy
         return $this->manage($user);
     }
 
-    public function view(User $user, Program $program): bool
+    public function view(User $user): bool
     {
         return $this->manage($user);
     }
@@ -33,17 +32,17 @@ class ProgramPolicy
         return $this->manage($user);
     }
 
-    public function update(User $user, Program $program): bool
+    public function update(User $user): bool
     {
         return $this->manage($user);
     }
 
-    public function updateStatus(User $user, Program $program): bool
+    public function updateStatus(User $user): bool
     {
         return $this->manage($user);
     }
 
-    public function delete(User $user, Program $program): bool
+    public function delete(User $user): bool
     {
         return $this->manage($user);
     }

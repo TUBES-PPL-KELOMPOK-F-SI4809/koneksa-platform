@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "@inertiajs/react";
 import { usePathname, useRouter } from "@/lib/navigation";
 import {
+  ArrowLeft,
   BadgeCheck,
   Boxes,
   Building2,
@@ -16,7 +17,6 @@ import {
   ShieldCheck,
   Sparkles,
   Trophy,
-  ChevronsLeft,
   FileText,
   Handshake,
   LayoutDashboard,
@@ -243,11 +243,9 @@ function useNav(variant: ShellVariant): NavGroup[] {
 
 function NavLinks({
   variant,
-  collapsed = false,
   onNavigate,
 }: {
   variant: ShellVariant;
-  collapsed?: boolean;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname() ?? "";
@@ -257,12 +255,7 @@ function NavLinks({
     <nav aria-label="Navigasi utama" className="flex flex-col gap-5">
       {nav.map((group) => (
         <div key={group.title}>
-          <p
-            className={cn(
-              "mb-2 px-4 text-[11px] font-bold tracking-[0.12em] text-ink-subtle uppercase",
-              collapsed && "sr-only"
-            )}
-          >
+          <p className="mb-2 px-4 text-[11px] font-bold tracking-[0.12em] text-ink-subtle uppercase">
             {group.title}
           </p>
           <ul className="flex flex-col gap-1">
@@ -274,25 +267,18 @@ function NavLinks({
                   <Link
                     href={item.href}
                     onClick={onNavigate}
-                    title={collapsed ? item.label : undefined}
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "group relative flex h-11 items-center gap-3 rounded-full px-4 text-[15px] font-medium transition-all duration-150 focus-visible:ring-[3px] focus-visible:ring-primary/25 focus-visible:outline-none",
                       active
                         ? "bg-lightprimary text-primary"
-                        : "text-ink-muted hover:translate-x-0.5 hover:bg-lightprimary/60 hover:text-primary",
-                      collapsed && "justify-center px-0 hover:translate-x-0"
+                        : "text-ink-muted hover:translate-x-0.5 hover:bg-lightprimary/60 hover:text-primary"
                     )}
                   >
                     <item.icon className="size-5 shrink-0" aria-hidden="true" />
-                    <span className={cn("truncate", collapsed && "sr-only")}>{item.label}</span>
+                    <span className="truncate">{item.label}</span>
                     {count > 0 ? (
-                      <span
-                        className={cn(
-                          "ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-white",
-                          collapsed && "absolute top-1 right-2 ml-0"
-                        )}
-                      >
+                      <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-white">
                         {count}
                       </span>
                     ) : null}
@@ -320,23 +306,8 @@ function useLogout() {
   };
 }
 
-function ProfileCard({
-  user,
-  variant,
-  collapsed,
-}: {
-  user: ShellUser;
-  variant: ShellVariant;
-  collapsed: boolean;
-}) {
+function ProfileCard({ user, variant }: { user: ShellUser; variant: ShellVariant }) {
   const logout = useLogout();
-  if (collapsed) {
-    return (
-      <Button variant="ghost" size="icon" className="mx-auto" onClick={logout} aria-label="Keluar">
-        <LogOut className="size-5" />
-      </Button>
-    );
-  }
   return (
     <div className="flex items-center gap-3 rounded-xl bg-lightsecondary p-3">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-bold text-white">
@@ -361,36 +332,40 @@ function ProfileCard({
 
 export function AppShell({ variant, children }: { variant: ShellVariant; children: ReactNode }) {
   const user = useShellUser(variant);
-  const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const router = useRouter();
   const pathname = usePathname() ?? "";
   const logout = useLogout();
   const badges = useBadges(variant);
+  const homeHref = variant === "pemda" ? "/pemda" : "/app";
   const accountHref = variant === "pemda" ? "/pemda/akun" : "/app/akun";
   const mobileItems = useNav(variant)
     .flatMap((g) => g.items)
     .filter((i) => i.mobile)
     .slice(0, 4);
 
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      router.back();
+      return;
+    }
+    router.push(homeHref);
+  };
+
   return (
     <div className="min-h-dvh bg-canvas">
       {/* Sidebar desktop */}
-      <aside
-        className={cn(
-          "fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-hairline bg-sidebar transition-[width] duration-200 lg:flex",
-          collapsed ? "w-[84px]" : "w-[270px]"
-        )}
-      >
-        <div className={cn("flex h-[72px] items-center px-6", collapsed && "justify-center px-0")}>
-          <Link href={variant === "pemda" ? "/pemda" : "/app"} aria-label="Beranda dashboard">
-            <Logo showWordmark={!collapsed} />
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[270px] flex-col border-r border-hairline bg-sidebar lg:flex">
+        <div className="flex h-[72px] items-center px-6">
+          <Link href={homeHref} aria-label="Beranda dashboard">
+            <Logo />
           </Link>
         </div>
         <div className="flex-1 scrollbar-none overflow-y-auto px-4 pb-4">
-          <NavLinks variant={variant} collapsed={collapsed} />
+          <NavLinks variant={variant} />
         </div>
         <div className="border-t border-hairline p-4">
-          <ProfileCard user={user} variant={variant} collapsed={collapsed} />
+          <ProfileCard user={user} variant={variant} />
         </div>
       </aside>
 
@@ -407,17 +382,12 @@ export function AppShell({ variant, children }: { variant: ShellVariant; childre
             <NavLinks variant={variant} onNavigate={() => setDrawer(false)} />
           </div>
           <div className="pt-4">
-            <ProfileCard user={user} variant={variant} collapsed={false} />
+            <ProfileCard user={user} variant={variant} />
           </div>
         </SheetContent>
       </Sheet>
 
-      <div
-        className={cn(
-          "flex min-h-dvh flex-col transition-[padding] duration-200",
-          collapsed ? "lg:pl-[84px]" : "lg:pl-[270px]"
-        )}
-      >
+      <div className="flex min-h-dvh flex-col lg:pl-[270px]">
         <header className="sticky top-0 z-30 border-b border-transparent bg-canvas/85 backdrop-blur-md supports-[backdrop-filter]:bg-canvas/70">
           <div className="mx-auto flex h-16 w-full max-w-[1400px] items-center gap-2 px-4 sm:h-[72px] sm:px-6">
             <Button
@@ -432,14 +402,14 @@ export function AppShell({ variant, children }: { variant: ShellVariant; childre
             <Button
               variant="ghost"
               size="icon"
-              className="hidden lg:inline-flex"
-              onClick={() => setCollapsed((c) => !c)}
-              aria-label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+              onClick={handleBack}
+              aria-label="Kembali"
+              title="Kembali"
             >
-              {collapsed ? <Menu className="size-5" /> : <ChevronsLeft className="size-5" />}
+              <ArrowLeft className="size-5" />
             </Button>
             <Link
-              href={variant === "pemda" ? "/pemda" : "/app"}
+              href={homeHref}
               className="lg:hidden"
               aria-label="Beranda dashboard"
             >

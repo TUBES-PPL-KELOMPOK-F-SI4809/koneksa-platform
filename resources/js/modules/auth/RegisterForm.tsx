@@ -20,6 +20,16 @@ const ROLES = [
   },
 ] as const;
 
+function resolveRegisterError(emailError: string | undefined, status: number): string {
+  if (emailError && /taken|digunakan|terdaftar|exist/i.test(emailError)) {
+    return "Email sudah terdaftar. Silakan masuk.";
+  }
+  if (status === 429) {
+    return "Terlalu banyak percobaan. Coba lagi sebentar.";
+  }
+  return "Pendaftaran gagal. Periksa data Anda.";
+}
+
 export function RegisterForm({ defaultRole }: { defaultRole: "umkm" | "mitra" }) {
   const router = useRouter();
   const [role, setRole] = useState<"umkm" | "mitra">(defaultRole);
@@ -50,12 +60,7 @@ export function RegisterForm({ defaultRole }: { defaultRole: "umkm" | "mitra" })
     });
     setBusy(false);
     if (res.error) {
-      const msg =
-        res.error.errors.email && /taken|digunakan|terdaftar|exist/i.test(res.error.errors.email)
-          ? "Email sudah terdaftar. Silakan masuk."
-          : res.error.status === 429
-            ? "Terlalu banyak percobaan. Coba lagi sebentar."
-            : "Pendaftaran gagal. Periksa data Anda.";
+      const msg = resolveRegisterError(res.error.errors.email, res.error.status);
       toast.error(msg);
       if (/terdaftar/.test(msg)) setErrors({ email: msg });
       return;

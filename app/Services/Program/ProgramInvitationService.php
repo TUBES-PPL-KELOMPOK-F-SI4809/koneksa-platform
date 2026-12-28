@@ -31,91 +31,21 @@ class ProgramInvitationService
         ?string $invitationNote = null
     ): ProgramApplication {
         Gate::forUser($actor)->authorize('update', $program);
-
-        if (! in_array($participantType, [User::ROLE_UMKM, User::ROLE_MITRA], true)) {
-            throw ValidationException::withMessages([
-                'participant_type' => 'Jenis sasaran undangan tidak valid.',
-            ]);
-        }
+        $this->ensureValidParticipantType($participantType);
 
         try {
-            return DB::transaction(function () use ($actor, $program, $participantType, $organizationId, $invitationNote): ProgramApplication {
-                /** @var Program $lockedProgram */
-                $lockedProgram = Program::query()
-                    ->whereKey($program->id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
-                if ($lockedProgram->isDraft()) {
-                    throw ValidationException::withMessages([
-                        'program' => 'Publikasikan program terlebih dahulu sebelum mengirim undangan VIP.',
-                    ]);
-                }
-
-                if ($lockedProgram->isClosed()) {
-                    throw ValidationException::withMessages([
-                        'program' => 'Program sudah ditutup sehingga tidak dapat mengirim undangan VIP baru.',
-                    ]);
-                }
-
-                if (! $lockedProgram->allowsParticipantRole($participantType)) {
-                    $targetLabel = $lockedProgram->target_participant === Program::TARGET_UMKM
-                        ? 'pelaku UMKM'
-                        : 'Mitra Industri';
-
-                    throw ValidationException::withMessages([
-                        'participant_type' => "Program ini hanya ditujukan bagi {$targetLabel}.",
-                    ]);
-                }
-
-                [$column, $organizationName] = $this->resolveActiveOrganization($participantType, $organizationId);
-
-                $occupied = $lockedProgram->acceptedApplications()->count();
-                if ($occupied >= $lockedProgram->quota) {
-                    throw ValidationException::withMessages([
-                        'quota' => "Kuota kegiatan ({$lockedProgram->quota} peserta) sudah penuh.",
-                    ]);
-                }
-
-                $alreadyExists = ProgramApplication::query()
-                    ->where('program_id', $lockedProgram->id)
-                    ->where($column, $organizationId)
-                    ->exists();
-
-                if ($alreadyExists) {
-                    throw ValidationException::withMessages([
-                        'organization_id' => 'Organisasi ini sudah terdaftar atau telah menerima undangan VIP pada program ini.',
-                    ]);
-                }
-
-                $invitation = ProgramApplication::create([
-                    'program_id' => $lockedProgram->id,
-                    'business_id' => $participantType === User::ROLE_UMKM ? $organizationId : null,
-                    'partner_profile_id' => $participantType === User::ROLE_MITRA ? $organizationId : null,
-                    'entry_type' => ProgramApplication::ENTRY_VIP_INVITATION,
-                    'invited_by' => $actor->id,
-                    'application_note' => $invitationNote,
-                    'status' => ProgramApplication::STATUS_PENDING,
-                ]);
-
-                $this->auditLogService->log(
-                    AuditLog::MODULE_PROGRAM,
-                    'program_invitation.sent',
-                    "Pemda mengirim undangan VIP ke {$organizationName} untuk program {$lockedProgram->title}",
-                    $invitation,
-                    [
-                        'program_id' => $lockedProgram->id,
-                        'participant_type' => $participantType,
-                        'organization_id' => $organizationId,
-                    ],
-                    $actor
-                );
-
-                return $invitation;
-            }, attempts: 3);
+            return DB::transaction(
+                fn (): ProgramApplication => $this->dispatchInvitation(
+                    $actor,
+                    $program,
+                    $participantType,
+                    $organizationId,
+                    $invitationNote
+                ),
+                attempts: 3
+            );
         } catch (QueryException $exception) {
-            $sqlState = $exception->errorInfo[0] ?? null;
-            if (in_array($sqlState, ['23000', '23505'], true)) {
+            if ($this->isUniqueConstraintViolation($exception)) {
                 throw ValidationException::withMessages([
                     'organization_id' => 'Organisasi ini sudah terdaftar atau telah menerima undangan VIP pada program ini.',
                 ]);
@@ -123,6 +53,123 @@ class ProgramInvitationService
 
             throw $exception;
         }
+    }
+
+    private function dispatchInvitation(
+        User $actor,
+        Program $program,
+        string $participantType,
+        int $organizationId,
+        ?string $invitationNote
+    ): ProgramApplication {
+        /** @var Program $lockedProgram */
+        $lockedProgram = Program::query()
+            ->whereKey($program->id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $this->ensureProgramEligibleForInvitation($lockedProgram, $participantType);
+
+        [$column, $organizationName] = $this->resolveActiveOrganization($participantType, $organizationId);
+        $this->ensureInvitationSlotAvailable($lockedProgram, $column, $organizationId);
+
+        $invitation = ProgramApplication::create([
+            'program_id' => $lockedProgram->id,
+            'business_id' => $participantType === User::ROLE_UMKM ? $organizationId : null,
+            'partner_profile_id' => $participantType === User::ROLE_MITRA ? $organizationId : null,
+            'entry_type' => ProgramApplication::ENTRY_VIP_INVITATION,
+            'invited_by' => $actor->id,
+            'application_note' => $invitationNote,
+            'status' => ProgramApplication::STATUS_PENDING,
+        ]);
+
+        $this->logInvitationSent($actor, $lockedProgram, $invitation, $organizationName, $participantType, $organizationId);
+
+        return $invitation;
+    }
+
+    private function ensureValidParticipantType(string $participantType): void
+    {
+        if (! in_array($participantType, [User::ROLE_UMKM, User::ROLE_MITRA], true)) {
+            throw ValidationException::withMessages([
+                'participant_type' => 'Jenis sasaran undangan tidak valid.',
+            ]);
+        }
+    }
+
+    private function ensureProgramEligibleForInvitation(Program $program, string $participantType): void
+    {
+        if ($program->isDraft()) {
+            throw ValidationException::withMessages([
+                'program' => 'Publikasikan program terlebih dahulu sebelum mengirim undangan VIP.',
+            ]);
+        }
+
+        if ($program->isClosed()) {
+            throw ValidationException::withMessages([
+                'program' => 'Program sudah ditutup sehingga tidak dapat mengirim undangan VIP baru.',
+            ]);
+        }
+
+        if (! $program->allowsParticipantRole($participantType)) {
+            $targetLabel = $program->target_participant === Program::TARGET_UMKM
+                ? 'pelaku UMKM'
+                : 'Mitra Industri';
+
+            throw ValidationException::withMessages([
+                'participant_type' => "Program ini hanya ditujukan bagi {$targetLabel}.",
+            ]);
+        }
+    }
+
+    private function ensureInvitationSlotAvailable(Program $program, string $column, int $organizationId): void
+    {
+        $occupied = $program->acceptedApplications()->count();
+        if ($occupied >= $program->quota) {
+            throw ValidationException::withMessages([
+                'quota' => "Kuota kegiatan ({$program->quota} peserta) sudah penuh.",
+            ]);
+        }
+
+        $alreadyExists = ProgramApplication::query()
+            ->where('program_id', $program->id)
+            ->where($column, $organizationId)
+            ->exists();
+
+        if ($alreadyExists) {
+            throw ValidationException::withMessages([
+                'organization_id' => 'Organisasi ini sudah terdaftar atau telah menerima undangan VIP pada program ini.',
+            ]);
+        }
+    }
+
+    private function logInvitationSent(
+        User $actor,
+        Program $program,
+        ProgramApplication $invitation,
+        string $organizationName,
+        string $participantType,
+        int $organizationId
+    ): void {
+        $this->auditLogService->log(
+            AuditLog::MODULE_PROGRAM,
+            'program_invitation.sent',
+            "Pemda mengirim undangan VIP ke {$organizationName} untuk program {$program->title}",
+            $invitation,
+            [
+                'program_id' => $program->id,
+                'participant_type' => $participantType,
+                'organization_id' => $organizationId,
+            ],
+            $actor
+        );
+    }
+
+    private function isUniqueConstraintViolation(QueryException $exception): bool
+    {
+        $sqlState = $exception->errorInfo[0] ?? null;
+
+        return in_array($sqlState, ['23000', '23505'], true);
     }
 
     /**

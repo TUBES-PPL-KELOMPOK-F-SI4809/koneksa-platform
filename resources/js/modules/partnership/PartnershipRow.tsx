@@ -8,6 +8,17 @@ import { daysSince, timeAgo } from "@/lib/format";
 import { intentProps } from "@/lib/query-cache";
 import { usePrefetchPartnership, type PartnershipSummary } from "./queries";
 
+function resolveCounterpart(p: PartnershipSummary, myOrgId?: string) {
+  if (!myOrgId) return null;
+  return p.umkm?.id === myOrgId ? p.mitra : p.umkm;
+}
+
+function progressIndicatorClass(status: PartnershipSummary["status"], stalled: boolean) {
+  if (status === "completed") return "bg-success";
+  if (stalled) return "bg-warning";
+  return undefined;
+}
+
 /** Baris kemitraan responsif: kartu bertumpuk di mobile, baris lebar di desktop. */
 export function PartnershipRow({
   p,
@@ -18,8 +29,10 @@ export function PartnershipRow({
   href: string;
   myOrgId?: string;
 }) {
-  const counterpart = myOrgId ? (p.umkm?.id === myOrgId ? p.mitra : p.umkm) : null;
+  const counterpart = resolveCounterpart(p, myOrgId);
   const prefetch = usePrefetchPartnership();
+  const indicatorClass = progressIndicatorClass(p.status, p.stalled);
+
   return (
     <Link
       href={href}
@@ -49,7 +62,7 @@ export function PartnershipRow({
           </p>
         </div>
       </div>
-      <div className="flex items-center gap-4 md:w-[420px]">
+      <div className="flex min-w-0 items-center gap-4 md:w-[320px] md:shrink-0 lg:w-[360px]">
         <div className="min-w-0 flex-1">
           <div className="mb-1.5 flex items-center justify-between text-xs">
             <span className="text-ink-subtle">
@@ -64,12 +77,7 @@ export function PartnershipRow({
             </span>
             <span className="font-semibold text-ink tabular-nums">{p.progressPct}%</span>
           </div>
-          <Progress
-            value={p.progressPct}
-            indicatorClassName={
-              p.status === "completed" ? "bg-success" : p.stalled ? "bg-warning" : undefined
-            }
-          />
+          <Progress value={p.progressPct} indicatorClassName={indicatorClass} />
         </div>
         <StatusBadge tone={PARTNERSHIP_TONE[p.status]} className="hidden sm:inline-flex">
           {partnershipLabel(p.status)}

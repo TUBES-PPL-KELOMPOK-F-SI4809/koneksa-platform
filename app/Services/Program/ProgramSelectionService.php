@@ -52,12 +52,7 @@ class ProgramSelectionService
             abort_unless($lockedApp->program_id === $lockedProgram->id, 404);
 
             $oldStatus = $lockedApp->status;
-
-            if ($oldStatus === ProgramApplication::STATUS_CONFIRMED) {
-                throw ValidationException::withMessages([
-                    'decision' => 'Peserta yang sudah terkonfirmasi hadir tidak dapat diubah status seleksinya.',
-                ]);
-            }
+            $this->ensureSelectableApplication($lockedApp, 'decision');
 
             if ($newStatus === ProgramApplication::STATUS_ACCEPTED && $oldStatus !== ProgramApplication::STATUS_ACCEPTED) {
                 $occupied = $lockedProgram->acceptedApplications()->count();
@@ -145,10 +140,8 @@ class ProgramSelectionService
                 ]);
             }
 
-            if ($applications->contains(fn (ProgramApplication $app): bool => $app->status === ProgramApplication::STATUS_CONFIRMED)) {
-                throw ValidationException::withMessages([
-                    'application_ids' => 'Peserta yang sudah terkonfirmasi hadir tidak dapat diubah status seleksinya.',
-                ]);
+            foreach ($applications as $app) {
+                $this->ensureSelectableApplication($app, 'application_ids');
             }
 
             if ($newStatus === ProgramApplication::STATUS_ACCEPTED) {
@@ -192,5 +185,20 @@ class ProgramSelectionService
 
             return $applications->count();
         }, attempts: 3);
+    }
+
+    private function ensureSelectableApplication(ProgramApplication $application, string $errorKey): void
+    {
+        if ($application->isVipInvitation()) {
+            throw ValidationException::withMessages([
+                $errorKey => 'Undangan VIP tidak diproses melalui seleksi pendaftar reguler dan mengikuti konfirmasi RSVP penerima.',
+            ]);
+        }
+
+        if ($application->status === ProgramApplication::STATUS_CONFIRMED) {
+            throw ValidationException::withMessages([
+                $errorKey => 'Peserta yang sudah terkonfirmasi hadir tidak dapat diubah status seleksinya.',
+            ]);
+        }
     }
 }

@@ -59,6 +59,87 @@ const KIND_META: Record<NotificationKind, { icon: LucideIcon; tone: string }> = 
 /** Interval cek notifikasi baru; cukup untuk demo lintas role tanpa websocket. */
 const POLL_MS = 15_000;
 
+function NotificationListContent({
+  loading,
+  items,
+  onSelect,
+}: {
+  loading: boolean;
+  items: NotificationItem[] | null;
+  onSelect: (item: NotificationItem) => void;
+}) {
+  if (loading) {
+    return <p className="px-4 py-8 text-center text-sm text-ink-muted">Memuat…</p>;
+  }
+
+  if (!items?.length) {
+    return (
+      <div className="flex flex-col items-center px-6 py-10 text-center">
+        <span className="flex size-12 items-center justify-center rounded-2xl bg-lightprimary text-primary">
+          <Bell className="size-6" aria-hidden="true" />
+        </span>
+        <p className="mt-3 text-sm font-semibold text-ink">Belum ada notifikasi</p>
+        <p className="mt-1 text-xs text-ink-muted">
+          Aktivitas pihak lain — proposal, kesepakatan, progres, dan pengingat Pemda — akan muncul
+          di sini.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <ul>
+      {items.map((n) => {
+        const meta = KIND_META[n.kind as NotificationKind] ?? KIND_META.pemda_reminder;
+        const unreadItem = !n.readAt;
+        return (
+          <li key={n.id}>
+            <button
+              type="button"
+              onClick={() => onSelect(n)}
+              className={cn(
+                "flex w-full gap-3 border-b border-hairline px-4 py-3 text-left transition last:border-0 hover:bg-lightprimary/50 focus-visible:bg-lightprimary/50 focus-visible:outline-none",
+                unreadItem && "bg-lightprimary/25"
+              )}
+            >
+              <span
+                className={cn(
+                  "flex size-9 shrink-0 items-center justify-center rounded-full",
+                  meta.tone
+                )}
+              >
+                <meta.icon className="size-4" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span
+                  className={cn(
+                    "line-clamp-2 text-sm text-ink",
+                    unreadItem ? "font-semibold" : "font-medium"
+                  )}
+                >
+                  {n.title}
+                </span>
+                {n.body ? (
+                  <span className="mt-0.5 line-clamp-2 text-xs text-ink-muted">{n.body}</span>
+                ) : null}
+                <span className="mt-1 block text-[11px] text-ink-subtle">
+                  {timeAgo(n.createdAt)}
+                </span>
+              </span>
+              {unreadItem ? (
+                <span
+                  className="mt-1.5 size-2 shrink-0 rounded-full bg-primary"
+                  aria-label="Belum dibaca"
+                />
+              ) : null}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /**
  * Lonceng notifikasi untuk semua role. Saat ada notifikasi baru, data domain yang
  * terkait (proposal, kemitraan, monitoring) di-invalidate sehingga halaman yang sedang
@@ -157,76 +238,15 @@ export function NotificationBell() {
           </Button>
         </div>
         <div className="max-h-[420px] overflow-y-auto">
-          {list.isLoading ? (
-            <p className="px-4 py-8 text-center text-sm text-ink-muted">Memuat…</p>
-          ) : list.data?.length ? (
-            <ul>
-              {list.data.map((n) => {
-                const meta = KIND_META[n.kind as NotificationKind] ?? KIND_META.pemda_reminder;
-                const unreadItem = !n.readAt;
-                return (
-                  <li key={n.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOpen(false);
-                        if (unreadItem) void markRead({ ids: [n.id] });
-                        if (n.link) router.push(n.link);
-                      }}
-                      className={cn(
-                        "flex w-full gap-3 border-b border-hairline px-4 py-3 text-left transition last:border-0 hover:bg-lightprimary/50 focus-visible:bg-lightprimary/50 focus-visible:outline-none",
-                        unreadItem && "bg-lightprimary/25"
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "flex size-9 shrink-0 items-center justify-center rounded-full",
-                          meta.tone
-                        )}
-                      >
-                        <meta.icon className="size-4" aria-hidden="true" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span
-                          className={cn(
-                            "line-clamp-2 text-sm text-ink",
-                            unreadItem ? "font-semibold" : "font-medium"
-                          )}
-                        >
-                          {n.title}
-                        </span>
-                        {n.body ? (
-                          <span className="mt-0.5 line-clamp-2 text-xs text-ink-muted">
-                            {n.body}
-                          </span>
-                        ) : null}
-                        <span className="mt-1 block text-[11px] text-ink-subtle">
-                          {timeAgo(n.createdAt)}
-                        </span>
-                      </span>
-                      {unreadItem ? (
-                        <span
-                          className="mt-1.5 size-2 shrink-0 rounded-full bg-primary"
-                          aria-label="Belum dibaca"
-                        />
-                      ) : null}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <div className="flex flex-col items-center px-6 py-10 text-center">
-              <span className="flex size-12 items-center justify-center rounded-2xl bg-lightprimary text-primary">
-                <Bell className="size-6" aria-hidden="true" />
-              </span>
-              <p className="mt-3 text-sm font-semibold text-ink">Belum ada notifikasi</p>
-              <p className="mt-1 text-xs text-ink-muted">
-                Aktivitas pihak lain — proposal, kesepakatan, progres, dan pengingat Pemda — akan
-                muncul di sini.
-              </p>
-            </div>
-          )}
+          <NotificationListContent
+            loading={list.isLoading}
+            items={list.data}
+            onSelect={(n) => {
+              setOpen(false);
+              if (!n.readAt) void markRead({ ids: [n.id] });
+              if (n.link) router.push(n.link);
+            }}
+          />
         </div>
       </DropdownMenuContent>
     </DropdownMenu>
