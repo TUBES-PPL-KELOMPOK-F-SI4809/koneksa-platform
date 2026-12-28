@@ -165,6 +165,7 @@ function ApplicationCard({
 }) {
   const [open, setOpen] = useState(false);
   const statusMeta = applicationStatusMeta(a);
+  const canDecide = isSelectableApplication(a);
   return (
     <li className="py-4">
       <div className="flex flex-wrap items-start gap-3">
@@ -197,12 +198,12 @@ function ApplicationCard({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge tone={statusMeta.tone}>{statusMeta.label}</StatusBadge>
-          {a.status !== "confirmed" && a.status !== "accepted" ? (
+          {canDecide && a.status !== "accepted" ? (
             <Button size="sm" variant="success" onClick={() => onDecide("accepted")}>
               <Check /> Terima
             </Button>
           ) : null}
-          {a.status !== "confirmed" && a.status !== "rejected" ? (
+          {canDecide && a.status !== "rejected" ? (
             <Button size="sm" variant="soft-error" onClick={() => onDecide("rejected")}>
               <X /> Tolak
             </Button>
