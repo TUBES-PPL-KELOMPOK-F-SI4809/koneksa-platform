@@ -216,6 +216,11 @@ export default function Invitations({ invitations, summary, filters, hasProfile,
               <DialogTitle>{form.data.status === "confirmed" ? "Konfirmasi kehadiran" : "Tolak undangan"}</DialogTitle>
               <DialogDescription>{active?.program?.title}</DialogDescription>
             </DialogHeader>
+            {errors.decision ? (
+              <p role="alert" className="rounded-lg bg-lighterror p-3 text-sm text-error">
+                {errors.decision}
+              </p>
+            ) : null}
             <Field id="response-note" label="Catatan untuk Pemda" hint="Opsional" error={errors.response_note || errors.status}>
               <Textarea
                 id="response-note"
