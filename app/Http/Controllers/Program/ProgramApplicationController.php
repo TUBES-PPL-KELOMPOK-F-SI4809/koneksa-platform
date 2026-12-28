@@ -224,45 +224,72 @@ class ProgramApplicationController extends Controller
         bool $hasProfile,
         ?ProgramApplication $existingApplication = null
     ): array {
+        $userFailure = $this->checkUserEligibility($user, $hasProfile);
+        if ($userFailure !== null) {
+            return $userFailure;
+        }
+
+        /** @var User $user */
+        $programFailure = $this->checkProgramEligibility($program, $user, $existingApplication);
+        if ($programFailure !== null) {
+            return $programFailure;
+        }
+
+        return $this->eligibilityResult(true, 'eligible');
+    }
+
+    /**
+     * @return array{eligible: bool, code: string, reason: string|null, profile_route: string|null}|null
+     */
+    private function checkUserEligibility(?User $user, bool $hasProfile): ?array
+    {
         if (! $user) {
-            return [
-                'eligible' => false,
-                'code' => 'unauthenticated',
-                'reason' => 'Masuk sebagai UMKM atau Mitra Industri untuk mendaftar program ini.',
-                'profile_route' => null,
-            ];
+            return $this->eligibilityResult(
+                false,
+                'unauthenticated',
+                'Masuk sebagai UMKM atau Mitra Industri untuk mendaftar program ini.'
+            );
         }
 
         if (! $user->hasRole([User::ROLE_UMKM, User::ROLE_MITRA])) {
-            return [
-                'eligible' => false,
-                'code' => 'invalid_role',
-                'reason' => 'Hanya akun UMKM atau Mitra Industri yang dapat mendaftar program.',
-                'profile_route' => null,
-            ];
+            return $this->eligibilityResult(
+                false,
+                'invalid_role',
+                'Hanya akun UMKM atau Mitra Industri yang dapat mendaftar program.'
+            );
         }
 
         if (! $user->isEnabled() || $user->trashed() || $user->must_change_password) {
-            return [
-                'eligible' => false,
-                'code' => 'account_restricted',
-                'reason' => 'Akun Anda harus berstatus aktif dan menyelesaikan pembaruan kata sandi sebelum mendaftar.',
-                'profile_route' => null,
-            ];
+            return $this->eligibilityResult(
+                false,
+                'account_restricted',
+                'Akun Anda harus berstatus aktif dan menyelesaikan pembaruan kata sandi sebelum mendaftar.'
+            );
         }
 
-        $profileRoute = $user->isUmkm() ? 'business-profile.edit' : 'mitra.profile.edit';
         if (! $hasProfile) {
+            $profileRoute = $user->isUmkm() ? 'business-profile.edit' : 'mitra.profile.edit';
             $label = $user->isUmkm() ? 'Profil Usaha UMKM' : 'Profil Organisasi Mitra';
 
-            return [
-                'eligible' => false,
-                'code' => 'missing_profile',
-                'reason' => "Lengkapi {$label} Anda terlebih dahulu sebelum mendaftar program.",
-                'profile_route' => $profileRoute,
-            ];
+            return $this->eligibilityResult(
+                false,
+                'missing_profile',
+                "Lengkapi {$label} Anda terlebih dahulu sebelum mendaftar program.",
+                $profileRoute
+            );
         }
 
+        return null;
+    }
+
+    /**
+     * @return array{eligible: bool, code: string, reason: string|null, profile_route: string|null}|null
+     */
+    private function checkProgramEligibility(
+        Program $program,
+        User $user,
+        ?ProgramApplication $existingApplication
+    ): ?array {
         if (! $program->allowsParticipantRole($user->role)) {
             $targetLabel = match ($program->target_participant) {
                 Program::TARGET_UMKM => 'pelaku UMKM',
@@ -270,64 +297,58 @@ class ProgramApplicationController extends Controller
                 default => 'peserta yang memenuhi syarat',
             };
 
-            return [
-                'eligible' => false,
-                'code' => 'target_mismatch',
-                'reason' => "Program ini hanya ditujukan bagi {$targetLabel}.",
-                'profile_route' => null,
-            ];
+            return $this->eligibilityResult(
+                false,
+                'target_mismatch',
+                "Program ini hanya ditujukan bagi {$targetLabel}."
+            );
         }
 
         if ($existingApplication !== null) {
-            return [
-                'eligible' => false,
-                'code' => 'already_applied',
-                'reason' => 'Organisasi Anda sudah terdaftar pada program ini.',
-                'profile_route' => null,
-            ];
+            return $this->eligibilityResult(false, 'already_applied', 'Organisasi Anda sudah terdaftar pada program ini.');
         }
 
         if ($program->isClosed()) {
-            return [
-                'eligible' => false,
-                'code' => 'registration_closed',
-                'reason' => 'Pendaftaran untuk program ini sudah ditutup oleh Pemerintah Daerah.',
-                'profile_route' => null,
-            ];
+            return $this->eligibilityResult(
+                false,
+                'registration_closed',
+                'Pendaftaran untuk program ini sudah ditutup oleh Pemerintah Daerah.'
+            );
         }
 
         if ($program->registration_opens_at !== null && now()->lt($program->registration_opens_at)) {
-            return [
-                'eligible' => false,
-                'code' => 'not_opened_yet',
-                'reason' => 'Pendaftaran untuk program ini belum dibuka.',
-                'profile_route' => null,
-            ];
+            return $this->eligibilityResult(false, 'not_opened_yet', 'Pendaftaran untuk program ini belum dibuka.');
         }
 
         if ($program->registration_closes_at !== null && now()->gt($program->registration_closes_at)) {
-            return [
-                'eligible' => false,
-                'code' => 'registration_expired',
-                'reason' => 'Batas waktu pendaftaran untuk program ini telah berakhir.',
-                'profile_route' => null,
-            ];
+            return $this->eligibilityResult(
+                false,
+                'registration_expired',
+                'Batas waktu pendaftaran untuk program ini telah berakhir.'
+            );
         }
 
         if ($program->occupiedQuota() >= $program->quota) {
-            return [
-                'eligible' => false,
-                'code' => 'quota_full',
-                'reason' => 'Kuota peserta untuk program ini sudah penuh.',
-                'profile_route' => null,
-            ];
+            return $this->eligibilityResult(false, 'quota_full', 'Kuota peserta untuk program ini sudah penuh.');
         }
 
+        return null;
+    }
+
+    /**
+     * @return array{eligible: bool, code: string, reason: string|null, profile_route: string|null}
+     */
+    private function eligibilityResult(
+        bool $eligible,
+        string $code,
+        ?string $reason = null,
+        ?string $profileRoute = null
+    ): array {
         return [
-            'eligible' => true,
-            'code' => 'eligible',
-            'reason' => null,
-            'profile_route' => null,
+            'eligible' => $eligible,
+            'code' => $code,
+            'reason' => $reason,
+            'profile_route' => $profileRoute,
         ];
     }
 
