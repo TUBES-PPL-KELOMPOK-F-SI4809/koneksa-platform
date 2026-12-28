@@ -231,25 +231,19 @@ export function NeedsView() {
     setOpen(true);
   };
 
-  return (
-    <>
-      <PageHeader
-        title="Kebutuhan Kerja Sama"
-        description="Publikasikan kebutuhan agar pencarian Mitra punya konteks bisnis, bukan sekadar daftar nama."
-        crumbs={[{ label: "Dashboard", href: "/app" }, { label: "Kebutuhan" }]}
-        actions={
-          <Button onClick={() => openDialog(null)}>
-            <Plus /> Kebutuhan baru
-          </Button>
-        }
-      />
-      {list.isLoading ? (
+  function renderList() {
+    if (list.isLoading) {
+      return (
         <div className="grid gap-5 md:grid-cols-2">
           {Array.from({ length: 2 }).map((_, i) => (
             <Skeleton key={i} className="h-44 rounded-xl" />
           ))}
         </div>
-      ) : list.data?.length ? (
+      );
+    }
+
+    if (list.data?.length) {
+      return (
         <div className="grid gap-5 md:grid-cols-2">
           {list.data.map((n) => (
             <article
@@ -293,18 +287,36 @@ export function NeedsView() {
             </article>
           ))}
         </div>
-      ) : (
-        <EmptyState
-          icon={Target}
-          title="Belum ada kebutuhan"
-          description="Contoh: mencari distributor, reseller, private label, pendanaan, atau pendampingan. Kebutuhan terbuka membuat profil Anda muncul di filter Mitra."
-          action={
-            <Button onClick={() => openDialog(null)}>
-              <Plus /> Buat kebutuhan pertama
-            </Button>
-          }
-        />
-      )}
+      );
+    }
+
+    return (
+      <EmptyState
+        icon={Target}
+        title="Belum ada kebutuhan"
+        description="Contoh: mencari distributor, reseller, private label, pendanaan, atau pendampingan. Kebutuhan terbuka membuat profil Anda muncul di filter Mitra."
+        action={
+          <Button onClick={() => openDialog(null)}>
+            <Plus /> Buat kebutuhan pertama
+          </Button>
+        }
+      />
+    );
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Kebutuhan Kerja Sama"
+        description="Publikasikan kebutuhan agar pencarian Mitra punya konteks bisnis, bukan sekadar daftar nama."
+        crumbs={[{ label: "Dashboard", href: "/app" }, { label: "Kebutuhan" }]}
+        actions={
+          <Button onClick={() => openDialog(null)}>
+            <Plus /> Kebutuhan baru
+          </Button>
+        }
+      />
+      {renderList()}
       <NeedDialog key={key} need={editing} open={open} onOpenChange={setOpen} />
     </>
   );

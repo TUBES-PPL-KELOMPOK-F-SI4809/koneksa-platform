@@ -9,10 +9,14 @@ class ProductVariantPolicy
 {
     public function restock(User $user, ProductVariant $variant): bool
     {
-        return $user->isUmkm()
-            && $user->isEnabled()
-            && ! $user->trashed()
-            && $variant->product->business->user_id === $user->id;
+        if (! $user->isUmkm() || ! $user->isEnabled() || $user->trashed()) {
+            return false;
+        }
+
+        $product = $variant->product;
+        $business = $product->business;
+
+        return $business->user_id === $user->id;
     }
 
     public function sell(User $user, ProductVariant $variant): bool
