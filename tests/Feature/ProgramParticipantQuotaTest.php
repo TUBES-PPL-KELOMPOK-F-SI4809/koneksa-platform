@@ -357,4 +357,41 @@ class ProgramParticipantQuotaTest extends TestCase
             array_column($roster, 'id')
         );
     }
+
+    public function test_applicants_endpoint_exposes_distinct_vip_rsvp_status_labels_and_can_decide_flags(): void
+    {
+        $pemda = User::factory()->pemda()->create();
+        $program = $this->createProgram($pemda, quota: 6);
+
+        $regularPending = $this->createUmkmEntry($program, ProgramApplication::ENTRY_APPLICATION, ProgramApplication::STATUS_PENDING);
+        $regularAccepted = $this->createMitraEntry($program, ProgramApplication::ENTRY_APPLICATION, ProgramApplication::STATUS_ACCEPTED);
+        $vipPending = $this->createUmkmEntry($program, ProgramApplication::ENTRY_VIP_INVITATION, ProgramApplication::STATUS_PENDING, $pemda);
+        $vipConfirmed = $this->createMitraEntry($program, ProgramApplication::ENTRY_VIP_INVITATION, ProgramApplication::STATUS_CONFIRMED, $pemda);
+        $vipRejected = $this->createUmkmEntry($program, ProgramApplication::ENTRY_VIP_INVITATION, ProgramApplication::STATUS_REJECTED, $pemda);
+
+        $response = $this->actingAs($pemda)
+            ->getJson(route('pemda.programs.applicants.index', $program))
+            ->assertOk();
+
+        $itemsById = collect($response->json('applications.data'))->keyBy('id');
+
+        $this->assertSame('Menunggu seleksi', $itemsById[$regularPending['entry']->id]['status_label']);
+        $this->assertFalse($itemsById[$regularPending['entry']->id]['is_vip']);
+        $this->assertTrue($itemsById[$regularPending['entry']->id]['can_decide']);
+
+        $this->assertSame('Diterima', $itemsById[$regularAccepted['entry']->id]['status_label']);
+        $this->assertTrue($itemsById[$regularAccepted['entry']->id]['can_decide']);
+
+        $this->assertSame('Menunggu konfirmasi (RSVP)', $itemsById[$vipPending['entry']->id]['status_label']);
+        $this->assertTrue($itemsById[$vipPending['entry']->id]['is_vip']);
+        $this->assertFalse($itemsById[$vipPending['entry']->id]['can_decide']);
+
+        $this->assertSame('Hadir (VIP)', $itemsById[$vipConfirmed['entry']->id]['status_label']);
+        $this->assertTrue($itemsById[$vipConfirmed['entry']->id]['is_vip']);
+        $this->assertFalse($itemsById[$vipConfirmed['entry']->id]['can_decide']);
+
+        $this->assertSame('Menolak undangan', $itemsById[$vipRejected['entry']->id]['status_label']);
+        $this->assertTrue($itemsById[$vipRejected['entry']->id]['is_vip']);
+        $this->assertFalse($itemsById[$vipRejected['entry']->id]['can_decide']);
+    }
 }
