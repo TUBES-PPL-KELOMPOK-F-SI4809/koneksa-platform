@@ -164,8 +164,12 @@ function ApplicationCard({
   onDecide: (s: "accepted" | "rejected") => void;
 }) {
   const [open, setOpen] = useState(false);
+  const isVip = isVipApplication(a);
   const statusMeta = applicationStatusMeta(a);
   const canDecide = isSelectableApplication(a);
+  const timestampPrefix = isVip ? "Diundang" : "Mendaftar";
+  const emptyNoteText = isVip ? "Tidak ada pesan undangan." : "Tidak ada catatan pendaftaran.";
+  const responseFallbackActor = isVip ? a.organization_name : "Petugas Pemda";
   return (
     <li className="py-4">
       <div className="flex flex-wrap items-start gap-3">
@@ -194,7 +198,9 @@ function ApplicationCard({
             ) : null}
           </div>
           {a.sector_or_industry ? <p className="text-sm text-ink-muted">{a.sector_or_industry}</p> : null}
-          <p className="text-xs text-ink-subtle">Mendaftar {wib(a.created_at)}</p>
+          <p className="text-xs text-ink-subtle">
+            {timestampPrefix} {wib(a.created_at)}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge tone={statusMeta.tone}>{statusMeta.label}</StatusBadge>
@@ -215,7 +221,7 @@ function ApplicationCard({
       </div>
       {open ? (
         <div className="mt-3 ml-7 space-y-2 rounded-lg bg-muted/60 p-4 text-sm">
-          <p className="text-ink">{a.application_note || "Tidak ada catatan pendaftaran."}</p>
+          <p className="text-ink">{a.application_note || emptyNoteText}</p>
           <p className="text-ink-muted">
             Penanggung jawab <strong className="text-ink">{a.contact_name ?? "-"}</strong> · {a.contact_email ?? "-"} ·{" "}
             {a.contact_phone ?? "-"}
@@ -228,7 +234,7 @@ function ApplicationCard({
           {a.reviewed_at || a.review_note ? (
             <p className="border-t border-hairline pt-2 text-xs text-ink-muted">
               {a.review_note || "Tidak ada catatan."}
-              {a.reviewed_at ? ` — ${a.reviewer_name ?? "Petugas Pemda"}, ${wib(a.reviewed_at)}` : ""}
+              {a.reviewed_at ? ` — ${a.reviewer_name ?? responseFallbackActor}, ${wib(a.reviewed_at)}` : ""}
             </p>
           ) : null}
         </div>
