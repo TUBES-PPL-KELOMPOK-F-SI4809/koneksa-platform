@@ -2,57 +2,22 @@
 
 namespace App\Http\Requests\Program;
 
-use App\Models\Program;
 use App\Models\ProgramApplication;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 
-class DecideProgramApplicationRequest extends FormRequest
+class DecideProgramApplicationRequest extends ProgramDecisionRequest
 {
-    public function authorize(): bool
+    protected function allowedStatuses(): array
     {
-        /** @var Program $program */
-        $program = $this->route('program');
-
-        return Gate::allows('update', $program);
+        return [ProgramApplication::STATUS_ACCEPTED, ProgramApplication::STATUS_REJECTED];
     }
 
-    protected function prepareForValidation(): void
+    protected function requiredStatusMessage(): string
     {
-        if ($this->has('review_note') && is_string($this->input('review_note'))) {
-            $trimmed = trim($this->input('review_note'));
-            $this->merge([
-                'review_note' => $trimmed === '' ? null : $trimmed,
-            ]);
-        }
+        return 'Keputusan seleksi wajib dipilih.';
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function rules(): array
+    protected function invalidStatusMessage(): string
     {
-        return [
-            'status' => [
-                'required',
-                'string',
-                Rule::in([ProgramApplication::STATUS_ACCEPTED, ProgramApplication::STATUS_REJECTED]),
-            ],
-            'review_note' => ['nullable', 'string', 'max:2000'],
-        ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return [
-            'status.required' => 'Keputusan seleksi wajib dipilih.',
-            'status.in' => 'Keputusan seleksi harus berupa diterima atau ditolak.',
-            'review_note.string' => 'Catatan seleksi harus berupa teks.',
-            'review_note.max' => 'Catatan seleksi maksimal 2.000 karakter.',
-        ];
+        return 'Keputusan seleksi harus berupa diterima atau ditolak.';
     }
 }
