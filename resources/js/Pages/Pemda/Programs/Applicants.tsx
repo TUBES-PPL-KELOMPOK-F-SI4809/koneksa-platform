@@ -27,6 +27,9 @@ type Application = {
   status: AppStatus;
   entry_type: "application" | "vip_invitation";
   entry_type_label?: string;
+  is_vip?: boolean;
+  can_decide?: boolean;
+  invited_by_name?: string | null;
   participant_type: "umkm" | "mitra";
   participant_type_label: string;
   organization_name: string;
@@ -41,6 +44,7 @@ type Application = {
   reviewer_name: string | null;
   reviewed_at: string | null;
   created_at: string;
+  status_label?: string;
   attendance_label?: string;
 };
 type Summary = {
@@ -85,6 +89,13 @@ const STATUS: Record<AppStatus, { label: string; tone: Tone }> = {
   rejected: { label: "Ditolak", tone: "error" },
 };
 
+const VIP_STATUS: Record<AppStatus, { label: string; tone: Tone }> = {
+  pending: { label: "Menunggu konfirmasi (RSVP)", tone: "warning" },
+  accepted: { label: "Hadir (VIP)", tone: "success" },
+  confirmed: { label: "Hadir (VIP)", tone: "success" },
+  rejected: { label: "Menolak undangan", tone: "error" },
+};
+
 const ENTRY_TYPE_LABEL: Record<Application["entry_type"], string> = {
   vip_invitation: "Undangan VIP",
   application: "Pendaftaran umum",
@@ -94,6 +105,24 @@ const LOCATION_LABEL: Record<Application["participant_type"], string> = {
   umkm: "Wilayah",
   mitra: "Situs web",
 };
+
+function isVipApplication(a: Pick<Application, "entry_type" | "is_vip">): boolean {
+  return a.is_vip ?? a.entry_type === "vip_invitation";
+}
+
+function isSelectableApplication(a: Pick<Application, "entry_type" | "status" | "is_vip" | "can_decide">): boolean {
+  if (typeof a.can_decide === "boolean") {
+    return a.can_decide;
+  }
+
+  return !isVipApplication(a) && a.status !== "confirmed";
+}
+
+function applicationStatusMeta(a: Pick<Application, "entry_type" | "status" | "is_vip" | "status_label">): { label: string; tone: Tone } {
+  const base = isVipApplication(a) ? VIP_STATUS[a.status] : STATUS[a.status];
+
+  return a.status_label ? { label: a.status_label, tone: base.tone } : base;
+}
 
 /** Dialog keputusan tunggal / massal (FR-15, KSA-127). */
 function DecisionDialog({
@@ -151,6 +180,8 @@ function DecisionDialog({
 }
 
 function ApplicationCardBadges({ a }: { a: Application }) {
+  const timestampPrefix = isVipApplication(a) ? "Diundang" : "Mendaftar";
+
   return (
     <div className="min-w-0 flex-1 space-y-1">
       <div className="flex flex-wrap items-center gap-2">
@@ -166,7 +197,9 @@ function ApplicationCardBadges({ a }: { a: Application }) {
         ) : null}
       </div>
       {a.sector_or_industry ? <p className="text-sm text-ink-muted">{a.sector_or_industry}</p> : null}
-      <p className="text-xs text-ink-subtle">Mendaftar {wib(a.created_at)}</p>
+      <p className="text-xs text-ink-subtle">
+        {timestampPrefix} {wib(a.created_at)}
+      </p>
     </div>
   );
 }
@@ -182,12 +215,14 @@ function ApplicationCardActions({
   onToggle: () => void;
   onDecide: (s: "accepted" | "rejected") => void;
 }) {
-  const canAccept = a.status !== "confirmed" && a.status !== "accepted";
-  const canReject = a.status !== "confirmed" && a.status !== "rejected";
+  const statusMeta = applicationStatusMeta(a);
+  const canDecide = isSelectableApplication(a);
+  const canAccept = canDecide && a.status !== "accepted";
+  const canReject = canDecide && a.status !== "rejected";
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <StatusBadge tone={STATUS[a.status].tone}>{STATUS[a.status].label}</StatusBadge>
+      <StatusBadge tone={statusMeta.tone}>{statusMeta.label}</StatusBadge>
       {canAccept ? (
         <Button size="sm" variant="success" onClick={() => onDecide("accepted")}>
           <Check /> Terima
@@ -211,16 +246,18 @@ function formatReviewMeta(a: Application): string {
     return note;
   }
 
-  const reviewer = a.reviewer_name ?? "Petugas Pemda";
-  return `${note} — ${reviewer}, ${wib(a.reviewed_at)}`;
+  const fallbackActor = isVipApplication(a) ? a.organization_name : "Petugas Pemda";
+  const reviewer = a.reviewer_name ?? fallbackActor;
+  return `${note} - ${reviewer}, ${wib(a.reviewed_at)}`;
 }
 
 function ApplicationCardDetails({ a }: { a: Application }) {
   const hasReview = Boolean(a.reviewed_at || a.review_note);
+  const emptyNoteText = isVipApplication(a) ? "Tidak ada pesan undangan." : "Tidak ada catatan pendaftaran.";
 
   return (
     <div className="mt-3 ml-7 space-y-2 rounded-lg bg-muted/60 p-4 text-sm">
-      <p className="text-ink">{a.application_note || "Tidak ada catatan pendaftaran."}</p>
+      <p className="text-ink">{a.application_note || emptyNoteText}</p>
       <p className="text-ink-muted">
         Penanggung jawab <strong className="text-ink">{a.contact_name ?? "-"}</strong> · {a.contact_email ?? "-"} ·{" "}
         {a.contact_phone ?? "-"}
@@ -247,11 +284,12 @@ function ApplicationCard({
   onDecide: (s: "accepted" | "rejected") => void;
 }) {
   const [open, setOpen] = useState(false);
+  const canDecide = isSelectableApplication(a);
 
   return (
     <li className="py-4">
       <div className="flex flex-wrap items-start gap-3">
-        {a.status !== "confirmed" ? (
+        {canDecide ? (
           <input
             type="checkbox"
             className="mt-1.5 size-4 accent-primary"
@@ -340,7 +378,7 @@ function AttendanceTable({ roster, quota }: { roster: Application[]; quota: numb
                     {r.contact_phone ? <p className="text-xs text-ink-muted">{r.contact_phone}</p> : null}
                   </TableCell>
                   <TableCell>
-                    <StatusBadge tone="success">{r.attendance_label ?? STATUS[r.status].label}</StatusBadge>
+                    <StatusBadge tone="success">{r.attendance_label ?? applicationStatusMeta(r).label}</StatusBadge>
                   </TableCell>
                   <TableCell className="text-xs">{wib(r.reviewed_at || r.created_at)}</TableCell>
                 </TableRow>
@@ -436,7 +474,7 @@ function ApplicantFiltersForm({
         onValueChange={(v) => onChange("status", v)}
         options={[
           { value: "all", label: "Semua status" },
-          { value: "pending", label: "Menunggu seleksi" },
+          { value: "pending", label: "Menunggu seleksi / RSVP" },
           { value: "attending", label: "Siap hadir" },
           { value: "accepted", label: "Diterima" },
           { value: "confirmed", label: "Hadir (VIP)" },
@@ -569,7 +607,8 @@ export default function ProgramApplicants({ program, applications, attendanceRos
   const [single, setSingle] = useState<{ app: Application; status: "accepted" | "rejected" } | null>(null);
   const [bulk, setBulk] = useState<"accepted" | "rejected" | null>(null);
   const [inviting, setInviting] = useState(false);
-  const selectable = useMemo(() => applications.data.filter((a) => a.status !== "confirmed").map((a) => a.id), [applications.data]);
+  const selectable = useMemo(() => applications.data.filter(isSelectableApplication).map((a) => a.id), [applications.data]);
+  const selectedSelectable = useMemo(() => selected.filter((id) => selectable.includes(id)), [selected, selectable]);
 
   const go = (v: FilterState) =>
     router.get(
@@ -627,7 +666,7 @@ export default function ProgramApplicants({ program, applications, attendanceRos
             totalCount={summary.total}
             filters={f}
             selectable={selectable}
-            selected={selected}
+            selected={selectedSelectable}
             onFilterChange={set}
             onFilterSubmit={() => go(f)}
             onToggleAll={(checked) => setSelected(checked ? selectable : [])}
@@ -647,9 +686,9 @@ export default function ProgramApplicants({ program, applications, attendanceRos
         onClose={() => setSingle(null)}
       />
       <DecisionDialog
-        target={bulk ? { status: bulk, label: `${selected.length} pendaftar dipilih` } : null}
+        target={bulk ? { status: bulk, label: `${selectedSelectable.length} pendaftar dipilih` } : null}
         url={`/pemda/programs/${program.id}/applicants-bulk`}
-        ids={selected}
+        ids={selectedSelectable}
         onClose={() => {
           setBulk(null);
           setSelected([]);
