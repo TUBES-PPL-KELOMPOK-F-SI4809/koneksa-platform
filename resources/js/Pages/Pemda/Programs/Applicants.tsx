@@ -164,6 +164,7 @@ function ApplicationCard({
   onDecide: (s: "accepted" | "rejected") => void;
 }) {
   const [open, setOpen] = useState(false);
+  const statusMeta = applicationStatusMeta(a);
   return (
     <li className="py-4">
       <div className="flex flex-wrap items-start gap-3">
@@ -195,7 +196,7 @@ function ApplicationCard({
           <p className="text-xs text-ink-subtle">Mendaftar {wib(a.created_at)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge tone={STATUS[a.status].tone}>{STATUS[a.status].label}</StatusBadge>
+          <StatusBadge tone={statusMeta.tone}>{statusMeta.label}</StatusBadge>
           {a.status !== "confirmed" && a.status !== "accepted" ? (
             <Button size="sm" variant="success" onClick={() => onDecide("accepted")}>
               <Check /> Terima
@@ -305,7 +306,7 @@ function AttendanceTable({ roster, quota }: { roster: Application[]; quota: numb
                     {r.contact_phone ? <p className="text-xs text-ink-muted">{r.contact_phone}</p> : null}
                   </TableCell>
                   <TableCell>
-                    <StatusBadge tone="success">{r.attendance_label ?? STATUS[r.status].label}</StatusBadge>
+                    <StatusBadge tone="success">{r.attendance_label ?? applicationStatusMeta(r).label}</StatusBadge>
                   </TableCell>
                   <TableCell className="text-xs">{wib(r.reviewed_at || r.created_at)}</TableCell>
                 </TableRow>
