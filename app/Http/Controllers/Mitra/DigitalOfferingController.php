@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Mitra;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DigitalOffering\SaveDigitalOfferingRequest;
 use App\Models\DigitalOffering;
+use App\Models\PartnerProfile;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +16,8 @@ use Inertia\Response;
 
 class DigitalOfferingController extends Controller
 {
+    private const DATE_FORMAT = 'd M Y';
+
     /**
      * Tampilkan daftar penawaran solusi digital dan pendampingan milik Mitra Industri (FR-18.1).
      */
@@ -35,65 +38,22 @@ class DigitalOfferingController extends Controller
         $baseQuery = DigitalOffering::query()
             ->where('partner_profile_id', $partnerProfile?->id ?? 0);
 
-        $offerings = (clone $baseQuery)
+        $offerings = $this->applyFilters(clone $baseQuery, $status, $search)
             ->withCount('collaborationProposals')
-            ->when($status === 'published', fn (Builder $q): Builder => $q->whereNotNull('published_at')->whereNull('archived_at'))
-            ->when($status === 'draft', fn (Builder $q): Builder => $q->whereNull('published_at')->whereNull('archived_at'))
-            ->when($status === 'archived', fn (Builder $q): Builder => $q->whereNotNull('archived_at'))
-            ->when($search !== '', fn (Builder $q): Builder => $q->where(function (Builder $inner) use ($search): void {
-                $inner->where('title', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
-            }))
             ->latest('id')
             ->paginate(10)
             ->withQueryString()
-            ->through(function (DigitalOffering $offering): array {
-                $state = $offering->statusKey();
-
-                return [
-                    'id' => $offering->id,
-                    'title' => $offering->title,
-                    'description' => $offering->description,
-                    'status' => $state,
-                    'status_label' => match ($state) {
-                        'published' => 'Dipublikasikan',
-                        'draft' => 'Draft',
-                        default => 'Diarsipkan',
-                    },
-                    'status_tone' => match ($state) {
-                        'published' => 'success',
-                        'draft' => 'warning',
-                        default => 'neutral',
-                    },
-                    'published_at' => $offering->published_at?->toIso8601String(),
-                    'published_at_human' => $offering->published_at?->translatedFormat('d M Y') ?? $offering->published_at?->format('d M Y'),
-                    'archived_at' => $offering->archived_at?->toIso8601String(),
-                    'proposals_count' => (int) ($offering->collaboration_proposals_count ?? 0),
-                    'updated_at_human' => $offering->updated_at?->diffForHumans(),
-                ];
-            });
-
-        $counts = [
-            'total' => (clone $baseQuery)->count(),
-            'published' => (clone $baseQuery)->whereNotNull('published_at')->whereNull('archived_at')->count(),
-            'draft' => (clone $baseQuery)->whereNull('published_at')->whereNull('archived_at')->count(),
-            'archived' => (clone $baseQuery)->whereNotNull('archived_at')->count(),
-        ];
+            ->through(fn (DigitalOffering $offering): array => $this->formatOffering($offering));
 
         return Inertia::render('Mitra/Offerings/Index', [
             'offerings' => $offerings,
-            'counts' => $counts,
+            'counts' => $this->offeringCounts($baseQuery),
             'filters' => [
                 'search' => $search,
                 'status' => $status,
             ],
             'hasPartnerProfile' => $partnerProfile !== null,
-            'partnerProfile' => $partnerProfile ? [
-                'id' => $partnerProfile->id,
-                'organization_name' => $partnerProfile->organization_name,
-                'industry' => $partnerProfile->industry,
-                'cooperation_types' => $partnerProfile->cooperationTypes->map->only(['id', 'name'])->values()->all(),
-            ] : null,
+            'partnerProfile' => $this->formatPartnerProfile($partnerProfile),
             'status' => $request->session()->get('status'),
         ]);
     }
@@ -116,14 +76,7 @@ class DigitalOfferingController extends Controller
             ? 'Penawaran solusi digital berhasil dipublikasikan ke katalog UMKM.'
             : 'Penawaran solusi digital berhasil disimpan sebagai draft.';
 
-        if ($request->expectsJson()) {
-            return response()->json([
-                'message' => $message,
-                'offering' => $offering,
-            ], 201);
-        }
-
-        return to_route('mitra.offerings.index')->with('status', $message);
+        return $this->respondSuccess($request, $message, $offering, 201);
     }
 
     /**
@@ -132,13 +85,7 @@ class DigitalOfferingController extends Controller
     public function update(SaveDigitalOfferingRequest $request, DigitalOffering $digitalOffering): RedirectResponse|JsonResponse
     {
         if ($digitalOffering->isArchived()) {
-            $error = 'Penawaran yang sudah diarsipkan tidak dapat diubah.';
-
-            if ($request->expectsJson()) {
-                return response()->json(['message' => $error], 422);
-            }
-
-            return back()->withErrors(['offering' => $error]);
+            return $this->respondArchivedError($request, 'Penawaran yang sudah diarsipkan tidak dapat diubah.');
         }
 
         $validated = $request->validated();
@@ -155,16 +102,7 @@ class DigitalOfferingController extends Controller
 
         $digitalOffering->update($payload);
 
-        $message = 'Penawaran solusi digital berhasil diperbarui.';
-
-        if ($request->expectsJson()) {
-            return response()->json([
-                'message' => $message,
-                'offering' => $digitalOffering->fresh(),
-            ]);
-        }
-
-        return to_route('mitra.offerings.index')->with('status', $message);
+        return $this->respondSuccess($request, 'Penawaran solusi digital berhasil diperbarui.', $digitalOffering->fresh());
     }
 
     /**
@@ -175,13 +113,10 @@ class DigitalOfferingController extends Controller
         Gate::authorize('publish', $digitalOffering);
 
         if ($digitalOffering->isArchived()) {
-            $error = 'Penawaran yang sudah diarsipkan tidak dapat dipublikasikan kembali.';
-
-            if ($request->expectsJson()) {
-                return response()->json(['message' => $error], 422);
-            }
-
-            return back()->withErrors(['offering' => $error]);
+            return $this->respondArchivedError(
+                $request,
+                'Penawaran yang sudah diarsipkan tidak dapat dipublikasikan kembali.'
+            );
         }
 
         $publishing = $digitalOffering->published_at === null;
@@ -193,14 +128,7 @@ class DigitalOfferingController extends Controller
             ? 'Penawaran solusi digital berhasil dipublikasikan.'
             : 'Penawaran dikembalikan ke status draft.';
 
-        if ($request->expectsJson()) {
-            return response()->json([
-                'message' => $message,
-                'offering' => $digitalOffering->fresh(),
-            ]);
-        }
-
-        return to_route('mitra.offerings.index')->with('status', $message);
+        return $this->respondSuccess($request, $message, $digitalOffering->fresh());
     }
 
     /**
@@ -214,15 +142,113 @@ class DigitalOfferingController extends Controller
             $digitalOffering->update(['archived_at' => now()]);
         }
 
-        $message = 'Penawaran solusi digital berhasil diarsipkan.';
+        return $this->respondSuccess(
+            $request,
+            'Penawaran solusi digital berhasil diarsipkan.',
+            $digitalOffering->fresh()
+        );
+    }
 
+    private function applyFilters(Builder $query, string $status, string $search): Builder
+    {
+        return $query
+            ->when($status === 'published', fn (Builder $q): Builder => $q->whereNotNull('published_at')->whereNull('archived_at'))
+            ->when($status === 'draft', fn (Builder $q): Builder => $q->whereNull('published_at')->whereNull('archived_at'))
+            ->when($status === 'archived', fn (Builder $q): Builder => $q->whereNotNull('archived_at'))
+            ->when($search !== '', fn (Builder $q): Builder => $q->where(function (Builder $inner) use ($search): void {
+                $inner->where('title', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            }));
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function offeringCounts(Builder $baseQuery): array
+    {
+        return [
+            'total' => (clone $baseQuery)->count(),
+            'published' => (clone $baseQuery)->whereNotNull('published_at')->whereNull('archived_at')->count(),
+            'draft' => (clone $baseQuery)->whereNull('published_at')->whereNull('archived_at')->count(),
+            'archived' => (clone $baseQuery)->whereNotNull('archived_at')->count(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function formatOffering(DigitalOffering $offering): array
+    {
+        $state = $offering->statusKey();
+        $meta = $this->offeringStatusMeta($state);
+        $publishedAt = $offering->published_at;
+
+        return [
+            'id' => $offering->id,
+            'title' => $offering->title,
+            'description' => $offering->description,
+            'status' => $state,
+            'status_label' => $meta['label'],
+            'status_tone' => $meta['tone'],
+            'published_at' => $publishedAt?->toIso8601String(),
+            'published_at_human' => $publishedAt?->translatedFormat(self::DATE_FORMAT) ?? $publishedAt?->format(self::DATE_FORMAT),
+            'archived_at' => $offering->archived_at?->toIso8601String(),
+            'proposals_count' => (int) ($offering->collaboration_proposals_count ?? 0),
+            'updated_at_human' => $offering->updated_at?->diffForHumans(),
+        ];
+    }
+
+    /**
+     * @return array{label: string, tone: string}
+     */
+    private function offeringStatusMeta(string $state): array
+    {
+        return match ($state) {
+            'published' => ['label' => 'Dipublikasikan', 'tone' => 'success'],
+            'draft' => ['label' => 'Draft', 'tone' => 'warning'],
+            default => ['label' => 'Diarsipkan', 'tone' => 'neutral'],
+        };
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function formatPartnerProfile(?PartnerProfile $partnerProfile): ?array
+    {
+        if (! $partnerProfile) {
+            return null;
+        }
+
+        return [
+            'id' => $partnerProfile->id,
+            'organization_name' => $partnerProfile->organization_name,
+            'industry' => $partnerProfile->industry,
+            'cooperation_types' => $partnerProfile->cooperationTypes->map->only(['id', 'name'])->values()->all(),
+        ];
+    }
+
+    private function respondSuccess(
+        Request $request,
+        string $message,
+        ?DigitalOffering $offering,
+        int $status = 200
+    ): RedirectResponse|JsonResponse {
         if ($request->expectsJson()) {
             return response()->json([
                 'message' => $message,
-                'offering' => $digitalOffering->fresh(),
-            ]);
+                'offering' => $offering,
+            ], $status);
         }
 
         return to_route('mitra.offerings.index')->with('status', $message);
+    }
+
+    private function respondArchivedError(Request $request, string $error): RedirectResponse|JsonResponse
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $error], 422);
+        }
+
+        return back()->withErrors(['offering' => $error]);
     }
 }
