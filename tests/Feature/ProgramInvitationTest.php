@@ -469,4 +469,41 @@ class ProgramInvitationTest extends TestCase
                 ->where('attendanceRoster.0.status_label', 'Hadir (VIP)')
                 ->where('summary.occupied_quota', 1));
     }
+
+    public function test_declined_vip_rsvp_does_not_enter_attendance_roster_or_allow_pemda_selection(): void
+    {
+        $pemda = User::factory()->pemda()->create();
+        $program = $this->createProgram($pemda, ['quota' => 5]);
+        [$mitra, $partner] = $this->createMitra();
+
+        $invitation = ProgramApplication::create([
+            'program_id' => $program->id,
+            'partner_profile_id' => $partner->id,
+            'entry_type' => ProgramApplication::ENTRY_VIP_INVITATION,
+            'invited_by' => $pemda->id,
+            'status' => ProgramApplication::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($mitra)
+            ->patch(route('program-invitations.respond', $invitation), [
+                'status' => ProgramApplication::STATUS_REJECTED,
+                'response_note' => 'Berhalangan hadir.',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($pemda)
+            ->get(route('pemda.programs.participants.index', $program))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('attendanceRoster', 0)
+                ->where('applications.data.0.status_label', 'Menolak undangan')
+                ->where('applications.data.0.can_decide', false)
+                ->where('summary.occupied_quota', 0));
+
+        $this->actingAs($pemda)
+            ->patch(route('pemda.programs.applicants.decide', [$program, $invitation]), [
+                'status' => ProgramApplication::STATUS_ACCEPTED,
+            ])
+            ->assertSessionHasErrors('decision');
+    }
 }
