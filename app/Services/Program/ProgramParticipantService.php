@@ -213,6 +213,7 @@ class ProgramParticipantService
             'invited_by_name' => $application->inviter?->name,
             'application_note' => $application->application_note,
             'status' => $application->status,
+            'status_label' => $this->resolveStatusLabel($application),
             'attendance_label' => $attendanceLabel,
             'occupies_quota' => in_array($application->status, ProgramApplication::OCCUPIED_STATUSES, true),
             'review_note' => $application->review_note,
@@ -220,6 +221,26 @@ class ProgramParticipantService
             'reviewed_at' => $application->reviewed_at?->toIso8601String(),
             'created_at' => $application->created_at?->toIso8601String(),
         ];
+    }
+
+    private function resolveStatusLabel(ProgramApplication $application): string
+    {
+        if ($application->isVipInvitation()) {
+            return match ($application->status) {
+                ProgramApplication::STATUS_PENDING => 'Menunggu konfirmasi (RSVP)',
+                ProgramApplication::STATUS_CONFIRMED, ProgramApplication::STATUS_ACCEPTED => 'Hadir (VIP)',
+                ProgramApplication::STATUS_REJECTED => 'Menolak undangan',
+                default => $application->status,
+            };
+        }
+
+        return match ($application->status) {
+            ProgramApplication::STATUS_PENDING => 'Menunggu seleksi',
+            ProgramApplication::STATUS_ACCEPTED => 'Diterima',
+            ProgramApplication::STATUS_CONFIRMED => 'Hadir (VIP)',
+            ProgramApplication::STATUS_REJECTED => 'Ditolak',
+            default => $application->status,
+        };
     }
 
     private function baseParticipantQuery(Program $program): Builder
