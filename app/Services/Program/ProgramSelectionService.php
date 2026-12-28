@@ -53,6 +53,12 @@ class ProgramSelectionService
 
             $oldStatus = $lockedApp->status;
 
+            if ($lockedApp->isVipInvitation()) {
+                throw ValidationException::withMessages([
+                    'decision' => 'Undangan VIP tidak diproses melalui seleksi pendaftar reguler dan mengikuti konfirmasi RSVP penerima.',
+                ]);
+            }
+
             if ($oldStatus === ProgramApplication::STATUS_CONFIRMED) {
                 throw ValidationException::withMessages([
                     'decision' => 'Peserta yang sudah terkonfirmasi hadir tidak dapat diubah status seleksinya.',
