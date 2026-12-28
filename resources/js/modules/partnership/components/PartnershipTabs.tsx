@@ -24,6 +24,8 @@ import { Info } from "./parts";
 type PartnershipData = RouterOutputs["partnership"]["get"];
 
 const ACTION_LABEL: Record<string, string> = {
+  "proposal.send": "Mengirim proposal",
+  "proposal.accept": "Menerima proposal",
   "partnership.create": "Kemitraan dibuat dari proposal yang diterima",
   "agreement.propose": "Mengajukan kesepakatan",
   "agreement.approve": "Menyetujui kesepakatan",
