@@ -46,7 +46,7 @@ class CollaborationPolicy
             return $user->isUmkm() || $user->isMitra();
         }
 
-        if (! in_array($proposal->status, [CollaborationProposal::STATUS_ACCEPTED, CollaborationProposal::STATUS_ONGOING])) {
+        if (! $proposal->isPartnershipManageable()) {
             return false;
         }
 
