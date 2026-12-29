@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@/lib/query";
-import { ImageUp, Link2, Trash2 } from "lucide-react";
+import { ImageOff, ImageUp, Link2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,11 @@ import {
   ImageCompressError,
 } from "./lib/image-compress";
 import { useTRPC } from "@/lib/trpc/client";
+
+function previewLabel(value: string, failed: boolean): string {
+  if (failed) return "Pratinjau gambar tidak tersedia";
+  return value.startsWith("/storage/") ? "Gambar terunggah" : value;
+}
 
 /** Input gambar dengan dua cara: tempel URL https atau unggah file (dikompres di browser). */
 export function ImageInput({
@@ -34,7 +39,12 @@ export function ImageInput({
     value.startsWith("/storage/") ? "file" : "url"
   );
   const [busy, setBusy] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
   const upload = useMutation(trpc.media.upload.mutationOptions());
+
+  useEffect(() => {
+    setPreviewFailed(false);
+  }, [value]);
 
   async function onFile(file: File | undefined) {
     if (!file) return;
@@ -97,10 +107,24 @@ export function ImageInput({
       )}
       {value ? (
         <div className="flex items-center gap-3 rounded-lg border border-hairline bg-muted/50 p-2">
-          {/* eslint-disable-next-line @next/next/no-img-element -- pratinjau gambar pengguna */}
-          <img src={value} alt="Pratinjau" className="size-16 rounded-md object-cover" />
+          {previewFailed ? (
+            <span
+              aria-hidden="true"
+              className="flex size-16 shrink-0 items-center justify-center rounded-md bg-muted text-ink-subtle"
+            >
+              <ImageOff className="size-5" />
+            </span>
+          ) : (
+            /* eslint-disable-next-line @next/next/no-img-element -- pratinjau gambar pengguna */
+            <img
+              src={value}
+              alt="Pratinjau"
+              onError={() => setPreviewFailed(true)}
+              className="size-16 rounded-md object-cover"
+            />
+          )}
           <span className="min-w-0 flex-1 truncate text-xs text-ink-muted">
-            {value.startsWith("/storage/") ? "Gambar terunggah" : value}
+            {previewLabel(value, previewFailed)}
           </span>
           <Button
             type="button"
