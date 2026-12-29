@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** Logo KONEKSA: dua simpul yang terhubung (UMKM ↔ Mitra), warna primer MaterialM. */
+/** Logo KONEKSA: dua mata rantai saling terhubung (UMKM dan Mitra Industri). */
 export function Logo({
   className,
   showWordmark = true,
@@ -12,17 +12,15 @@ export function Logo({
 }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5 select-none", className)}>
-      <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
-        <rect width="36" height="36" rx="11" fill="var(--primary)" />
+      <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
         <path
-          d="M11 9.5v17M11 18l9.5-8.5M14.6 14.8 24 26.5"
-          stroke="#fff"
-          strokeWidth="2.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+          d="M28.80 55.74A14.53 14.53 0 1 1 8.26 35.20L18.71 24.75A14.53 14.53 0 0 1 42.29 29.20L36.67 34.83A7.69 7.69 0 0 0 23.54 29.58L13.09 40.04A7.69 7.69 0 1 0 23.96 50.91L29.40 45.48A17.43 17.43 0 0 0 38.48 46.06Z"
+          fill="var(--logo-primary)"
         />
-        <circle cx="25.5" cy="10" r="3.2" fill="#fff" opacity="0.55" />
-        <circle cx="25.5" cy="10" r="1.6" fill="#fff" />
+        <path
+          d="M35.20 8.26A14.53 14.53 0 1 1 55.74 28.80L45.29 39.25A14.53 14.53 0 0 1 21.71 34.80L27.33 29.17A7.69 7.69 0 0 0 40.46 34.42L50.91 23.96A7.69 7.69 0 1 0 40.04 13.09L34.60 18.52A17.43 17.43 0 0 0 25.52 17.94Z"
+          fill="var(--logo-accent)"
+        />
       </svg>
       {showWordmark ? (
         <span className="text-xl font-bold tracking-tight text-ink">Koneksa</span>

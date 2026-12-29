@@ -28,6 +28,8 @@
   --primary-emphasis: #0088db;
   --primary-foreground: #ffffff;
   --lightprimary: #e5f5ff;
+  --logo-primary: #0e369c;
+  --logo-accent: #2962ea;
 
   --secondary: #8965e5;
   --secondary-foreground: #ffffff;
@@ -96,6 +98,8 @@
   --primary: #1aabff;
   --primary-emphasis: #4dbcff;
   --lightprimary: rgb(0 161 255 / 0.16);
+  --logo-primary: #2563eb;
+  --logo-accent: #60a5fa;
   --secondary: #9d7ff0;
   --lightsecondary: rgb(137 101 229 / 0.18);
   --success: #1fd8c2;
