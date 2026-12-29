@@ -39,15 +39,15 @@ export function AccountSettings({ dashboardHref }: { dashboardHref: string }) {
   async function changePassword(e: React.FormEvent) {
     e.preventDefault();
     if (pw.next.length < 8) return toast.error("Password baru minimal 8 karakter.");
+    if (pw.next === pw.current) return toast.error("Password baru harus berbeda dari password lama.");
     if (pw.next !== pw.confirm) return toast.error("Konfirmasi password tidak sama.");
     setSavingPw(true);
     const res = await authClient.changePassword({
       currentPassword: pw.current,
       newPassword: pw.next,
-      revokeOtherSessions: true,
     });
     setSavingPw(false);
-    if (res.error) return toast.error("Password lama salah atau password baru tidak valid.");
+    if (res.error) return toast.error(res.error.message || "Password lama salah atau password baru tidak valid.");
     toast.success("Password diganti. Sesi di perangkat lain telah dicabut.");
     setPw({ current: "", next: "", confirm: "" });
     loadSessions();

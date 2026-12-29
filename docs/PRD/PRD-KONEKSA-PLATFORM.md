@@ -1,10 +1,10 @@
-# 📑 PRD: KONEKSA — Platform Kolaborasi UMKM dan Inovasi Industri Digital Daerah
+# 📑 PRD: KONEKSA - Platform Kolaborasi UMKM dan Inovasi Industri Digital Daerah
 
 * **Proyek**: KONEKSA (Koneksi dan Akselerasi Usaha)
-* **Mata Kuliah**: Tugas Besar Pengembangan Perangkat Lunak (PPL) — SI-48-09 Kelompok F
+* **Mata Kuliah**: Tugas Besar Pengembangan Perangkat Lunak (PPL) - SI-48-09 Kelompok F
 * **Studi Kasus**: Kota Bandung
 * **Target SDGs**: SDG 8 (Pekerjaan Layak & Pertumbuhan Ekonomi), SDG 9 (Industri, Inovasi, & Infrastruktur), SDG 17 (Kemitraan untuk Mencapai Tujuan)
-* **Status**: `Approved Revision — Proposal 13 November 2026 (32 Kelompok Fitur / 64 Functional Requirements)`
+* **Status**: `Synced with Implementation (33 Kelompok Fitur / 66 Functional Requirements)`
 
 ---
 
@@ -31,7 +31,7 @@ Usaha Mikro, Kecil, dan Menengah (UMKM) di Kota Bandung memegang peranan penting
 
 ---
 
-## 3. Daftar Kebutuhan Fungsional (32 Fitur / 64 Functional Requirements)
+## 3. Daftar Kebutuhan Fungsional (33 Fitur / 66 Functional Requirements)
 
 ### A. Pengelolaan Akun dan Profil
 | Kode Fitur | FR | Role | Deskripsi Kebutuhan Fungsional | Penanggung Jawab | Jira |
@@ -63,17 +63,19 @@ Usaha Mikro, Kecil, dan Menengah (UMKM) di Kota Bandung memegang peranan penting
 | Kode Fitur | FR | Role | Deskripsi Kebutuhan Fungsional | Penanggung Jawab | Jira |
 | :---: | :---: | :--- | :--- | :--- | :---: |
 | **F10** | **FR-10.1** | Publik, Mitra Industri | Melihat daftar UMKM yang profilnya telah dipublikasikan. | Dewinda Salsabila Putri Haidir | `KSA-156` |
-| | **FR-10.2** | Publik, Mitra Industri | Mencari dan memfilter UMKM berdasarkan nama dan kategori usaha. | Dewinda Salsabila Putri Haidir | `KSA-156` |
+| | **FR-10.2** | Publik, Mitra Industri | Mencari UMKM berdasarkan nama atau deskripsi usaha, serta memfilternya berdasarkan kategori, kota, jenis kebutuhan kerja sama, dan status verifikasi. | Dewinda Salsabila Putri Haidir | `KSA-156` |
 | **F11** | **FR-11.1** | Publik, Mitra Industri | Melihat detail profil publik UMKM, produk, kebutuhan kerja sama, serta informasi performa yang dipublikasikan. | Dewinda Salsabila Putri Haidir | `KSA-68` |
-| | **FR-11.2** | Mitra Industri | Melihat status verifikasi UMKM dan mengakses pengajuan proposal kerja sama. | Dewinda Salsabila Putri Haidir | `KSA-68` |
+| | **FR-11.2** | Publik, Mitra Industri | Melihat status verifikasi UMKM. Mitra Industri juga dapat mengakses pengajuan proposal kerja sama. | Dewinda Salsabila Putri Haidir | `KSA-68` |
 | **F12** | **FR-12.1** | UMKM, Mitra Industri | Mengajukan proposal kolaborasi kepada pihak lain berdasarkan jenis kerja sama dan rincian penawaran. | Dewinda Salsabila Putri Haidir | `KSA-88` |
-| | **FR-12.2** | UMKM, Mitra Industri | Melihat proposal masuk serta menerima atau menolak pengajuan kerja sama. | Dewinda Salsabila Putri Haidir | `KSA-88` |
+| | **FR-12.2** | UMKM, Mitra Industri | Melihat proposal masuk serta menerima atau menolak pengajuan kerja sama. Pengirim dapat menarik proposal yang belum direspons. | Dewinda Salsabila Putri Haidir | `KSA-88` |
 | **F16** | **FR-16.1** | Mitra Industri | Membuat dan memperbarui profil organisasi beserta kategori entitas bisnis. | Rayula Samina | `KSA-72` |
 | | **FR-16.2** | Mitra Industri | Menentukan jenis kerja sama dan dukungan bisnis yang ditawarkan kepada UMKM. | Rayula Samina | `KSA-72` |
 | **F17** | **FR-17.1** | UMKM, Mitra Industri | Melihat riwayat proposal, ringkasan kesepakatan, dan status kemitraan. | Rayula Samina | `KSA-92` |
 | | **FR-17.2** | UMKM, Mitra Industri | Mengelola status kemitraan menjadi berjalan atau selesai berdasarkan persetujuan pihak terkait. | Rayula Samina | `KSA-92` |
 | **F18** | **FR-18.1** | Mitra Industri | Mempublikasikan penawaran solusi digital atau layanan pendampingan usaha. | Rayula Samina | `KSA-76` |
 | | **FR-18.2** | UMKM | Melihat penawaran Mitra Industri dan mengajukan minat melalui mekanisme proposal kolaborasi. | Rayula Samina | `KSA-76` |
+| **F33** | **FR-33.1** | Publik | Melihat halaman utama publik yang mengenalkan KONEKSA dan manfaatnya bagi setiap pengguna, serta navigasi ke direktori UMKM dan program pemerintah. | Dewinda Salsabila Putri Haidir | `KSA-174` |
+| | **FR-33.2** | Publik | Mengakses tombol registrasi dan login melalui halaman yang responsif di desktop dan mobile. | Dewinda Salsabila Putri Haidir | `KSA-174` |
 
 ### D. Program dan Event Pemerintah
 | Kode Fitur | FR | Role | Deskripsi Kebutuhan Fungsional | Penanggung Jawab | Jira |
@@ -106,8 +108,8 @@ Usaha Mikro, Kecil, dan Menengah (UMKM) di Kota Bandung memegang peranan penting
 ### G. Kesepakatan dan Monitoring Kemitraan
 | Kode Fitur | FR | Role | Deskripsi Kebutuhan Fungsional | Penanggung Jawab | Jira |
 | :---: | :---: | :--- | :--- | :--- | :---: |
-| **F24** | **FR-24.1** | UMKM, Mitra Industri | Mencatat ringkasan kesepakatan, bentuk kerja sama, periode, dan target kolaborasi. | Dewinda Salsabila Putri Haidir | `KSA-96` |
-| | **FR-24.2** | UMKM, Mitra Industri | Melihat detail kesepakatan yang tercatat pada kemitraan masing-masing. | Dewinda Salsabila Putri Haidir | `KSA-96` |
+| **F24** | **FR-24.1** | UMKM, Mitra Industri | Mencatat ringkasan kesepakatan, ruang lingkup kerja sama, periode, dan target kolaborasi. Setiap revisi tersimpan sebagai versi baru. | Dewinda Salsabila Putri Haidir | `KSA-96` |
+| | **FR-24.2** | UMKM, Mitra Industri | Melihat detail kesepakatan pada kemitraan masing-masing dan menyetujuinya. Kemitraan mulai berjalan setelah kedua pihak menyetujui versi yang sama. | Dewinda Salsabila Putri Haidir | `KSA-96` |
 | **F25** | **FR-25.1** | UMKM, Mitra Industri | Menambahkan pembaruan aktivitas, catatan perkembangan, dan progres kemitraan. | Rayula Samina | `KSA-100` |
 | | **FR-25.2** | UMKM, Mitra Industri, Pemerintah Daerah | Melihat riwayat perkembangan kemitraan sesuai kewenangan akses. | Rayula Samina | `KSA-100` |
 

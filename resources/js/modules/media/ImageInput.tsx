@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useMutation } from "@/lib/query";
-import { ImageUp, Link2, Trash2 } from "lucide-react";
+import { ImageOff, ImageUp, Link2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +22,11 @@ function canPreview(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+function previewLabel(value: string, failed: boolean): string {
+  if (failed) return "Pratinjau gambar tidak tersedia";
+  return value.startsWith("/storage/") ? "Gambar terunggah" : value;
 }
 
 /** Input gambar dengan dua cara: tempel URL https atau unggah file (dikompres di browser). */
@@ -47,7 +52,8 @@ export function ImageInput({
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const upload = useMutation(trpc.media.upload.mutationOptions());
   const validUrl = canPreview(value);
-  const previewError = value && (!validUrl || failedUrl === value);
+  const loadFailed = failedUrl === value;
+  const previewError = Boolean(value) && (!validUrl || loadFailed);
   const previewErrorId = previewError ? `${id}-preview-error` : undefined;
 
   async function onFile(file: File | undefined) {
@@ -86,7 +92,7 @@ export function ImageInput({
           value={value.startsWith("/storage/") ? "" : value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="https://…"
-          aria-invalid={invalid || !!previewError || undefined}
+          aria-invalid={invalid || previewError || undefined}
           aria-describedby={invalid ? `${id}-error` : previewErrorId}
         />
       ) : (
@@ -112,21 +118,26 @@ export function ImageInput({
       )}
       {value ? (
         <div className="flex items-center gap-3 rounded-lg border border-hairline bg-muted/50 p-2">
-          {/* eslint-disable-next-line @next/next/no-img-element -- pratinjau gambar pengguna */}
-          {validUrl ? (
+          {validUrl && !loadFailed ? (
+            /* eslint-disable-next-line @next/next/no-img-element -- pratinjau gambar pengguna */
             <img
               key={value}
               src={value}
               alt="Pratinjau"
-              className={failedUrl === value ? "hidden" : "size-16 rounded-md object-cover"}
+              className="size-16 rounded-md object-cover"
               onError={() => setFailedUrl(value)}
               onLoad={() => setFailedUrl(null)}
             />
           ) : (
-            <ImageUp className="size-10 shrink-0 text-ink-subtle" aria-hidden="true" />
+            <span
+              aria-hidden="true"
+              className="flex size-16 shrink-0 items-center justify-center rounded-md bg-muted text-ink-subtle"
+            >
+              <ImageOff className="size-5" />
+            </span>
           )}
           <span className="min-w-0 flex-1 truncate text-xs text-ink-muted">
-            {value.startsWith("/storage/") ? "Gambar terunggah" : value}
+            {previewLabel(value, previewError)}
           </span>
           <Button
             type="button"

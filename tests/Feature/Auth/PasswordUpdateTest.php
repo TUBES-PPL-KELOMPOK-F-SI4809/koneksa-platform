@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -104,5 +105,46 @@ class PasswordUpdateTest extends TestCase
         ]);
 
         $response->assertRedirect(route('login'));
+    }
+
+    public function test_new_password_must_be_different_from_current_password(): void
+    {
+        $user = User::factory()->mustChangePassword()->create();
+
+        $this->actingAs($user)
+            ->from('/pemda/akun')
+            ->put('/password', [
+                'current_password' => 'password',
+                'password' => 'password',
+                'password_confirmation' => 'password',
+            ])
+            ->assertSessionHasErrors('password');
+
+        $this->assertTrue($user->refresh()->must_change_password);
+    }
+
+    public function test_updating_password_revokes_other_sessions_and_rotates_remember_token(): void
+    {
+        $user = User::factory()->create(['remember_token' => 'old-remember-token']);
+        DB::table('sessions')->insert([
+            'id' => 'sesi-perangkat-lain',
+            'user_id' => $user->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'other-device',
+            'payload' => '',
+            'last_activity' => now()->timestamp,
+        ]);
+
+        $this->actingAs($user)
+            ->from('/app/akun')
+            ->put('/password', [
+                'current_password' => 'password',
+                'password' => 'PasswordBaruAman123!',
+                'password_confirmation' => 'PasswordBaruAman123!',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'sesi-perangkat-lain']);
+        $this->assertNotSame('old-remember-token', $user->refresh()->remember_token);
     }
 }

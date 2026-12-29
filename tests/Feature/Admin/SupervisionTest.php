@@ -179,4 +179,17 @@ class SupervisionTest extends TestCase
 
         $response->assertSessionHasErrors('name');
     }
+
+    public function test_case_insensitive_and_whitespace_duplicate_category_is_rejected(): void
+    {
+        $admin = User::factory()->admin()->create();
+        BusinessCategory::create(['name' => 'Fashion & Tekstil']);
+
+        $this->actingAs($admin)
+            ->from(route('admin.supervision.index'))
+            ->post(route('admin.categories.store'), [
+                'name' => '  fashion   &   tekstil ',
+            ])
+            ->assertSessionHasErrors('name');
+    }
 }

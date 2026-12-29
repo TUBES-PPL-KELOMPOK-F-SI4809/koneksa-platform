@@ -3,7 +3,7 @@
 Dokumen ini memetakan arsitektur frontend aktual (**React 19 + TypeScript + Inertia.js v2 + Tailwind CSS v4**) yang berada di `resources/js/`.
 Setiap developer dan AI coding agent wajib menggunakan komponen, layout, dan pola modul berikut sebelum membuat komponen baru.
 
-> **Catatan Arsip**: Berkas contoh lama di `docs/design-system/examples/` (berbasis Vue 3 & Tailwind v3) disimpan hanya sebagai arsip historis. Sumber acuan produksi saat ini adalah berkas React/TSX di `resources/js/` dan token di `resources/css/app.css`.
+> **Catatan Migrasi**: Sumber acuan produksi saat ini sepenuhnya berbasis React/TSX di `resources/js/` dan token Tailwind CSS v4 di `resources/css/app.css` (seluruh berkas Vue 3 / Tailwind v3 telah dihapus).
 
 ---
 

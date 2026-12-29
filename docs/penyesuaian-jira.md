@@ -73,6 +73,7 @@ Handler lama untuk profil usaha, profil mitra, proposal, kemitraan, katalog prod
   - `2026_12_15_231026_align_schema_with_reference_flows.php` (kolom baru pada `businesses`, `partner_profiles`, `cooperation_types`, `products`, `collaboration_proposals`, `collaboration_results`; tabel baru `business_needs`, `agreement_versions`, `partnership_approvals`).
   - `2026_12_15_231027_create_notifications_table.php` (tabel `notifications`).
   - `2026_12_16_000000_backfill_cooperation_type_slugs.php` (pengisian slug `cooperation_types`).
+  - `2026_12_25_000000_backfill_business_and_partner_slugs.php` (backfill slug `businesses`/`partner_profiles` dan `verified_at` UMKM).
 - **Seeder**: `BusinessSeeder` dan `PartnerProfileSeeder` diperbarui agar mengisi `slug`, `city`, `partner_kind`, dan `published_at` sehingga direktori publik dan pencarian Mitra langsung bekerja pada data seed.
 - **Test Suite**:
   - 14 file test lama yang menguji route/controller terhapus dikonsolidasikan ke `tests/Feature/Koneksa/` (`OrgProfileTest`, `ProductNeedTest`, `ProposalPartnershipFlowTest`, `PublicAndMonitoringTest`).

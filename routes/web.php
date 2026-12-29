@@ -92,9 +92,9 @@ Route::middleware('auth')->group(function () use ($appProfilePath) {
     Route::delete('/akun/sesi', [AccountController::class, 'revokeOthers'])->name('account.sessions.revoke-others');
     Route::delete('/akun/sesi/{session}', [AccountController::class, 'revoke'])->name('account.sessions.revoke');
 
-    Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::post('/notifikasi/baca', [NotificationController::class, 'markRead'])->name('notifications.read');
-    Route::post('/uploads', [UploadController::class, 'store'])->middleware('throttle:30,1')->name('uploads.store');
+    Route::get('/notifikasi', [NotificationController::class, 'index'])->middleware('role')->name('notifications.index');
+    Route::post('/notifikasi/baca', [NotificationController::class, 'markRead'])->middleware('role')->name('notifications.read');
+    Route::post('/uploads', [UploadController::class, 'store'])->middleware(['role:umkm,mitra', 'throttle:30,1'])->name('uploads.store');
 });
 
 Route::middleware(['auth', 'role:umkm,mitra', 'org'])->prefix('app')->name('app.')->group(function () {
@@ -160,15 +160,16 @@ Route::middleware('auth')->group(function () use ($appProfilePath, $profilePath)
 
     // Modul Fasilitasi & Mediasi Kemitraan (FR-28)
     Route::post('/proposals/{proposal}/mediation', [MediationController::class, 'store'])
+        ->middleware('role:umkm,mitra')
         ->name('proposals.mediation.store');
 
     // Pendaftaran Program Pemerintah & Monitoring Status (FR-14.2 / KSA-116)
-    Route::post('/programs/{program}/apply', [ProgramApplicationController::class, 'store'])->name('programs.apply');
-    Route::get('/my-programs', [ProgramApplicationController::class, 'index'])->name('program-applications.index');
+    Route::post('/programs/{program}/apply', [ProgramApplicationController::class, 'store'])->middleware('role')->name('programs.apply');
+    Route::get('/my-programs', [ProgramApplicationController::class, 'index'])->middleware('role')->name('program-applications.index');
 
     // Undangan Khusus (VIP) & Respon Kehadiran Penerima (FR-26.2 / KSA-124)
-    Route::get('/my-invitations', [ProgramInvitationController::class, 'index'])->name('program-invitations.index');
-    Route::patch('/my-invitations/{application}/respond', [ProgramInvitationController::class, 'respond'])->name('program-invitations.respond');
+    Route::get('/my-invitations', [ProgramInvitationController::class, 'index'])->middleware('role')->name('program-invitations.index');
+    Route::patch('/my-invitations/{application}/respond', [ProgramInvitationController::class, 'respond'])->middleware('role')->name('program-invitations.respond');
 });
 
 /*

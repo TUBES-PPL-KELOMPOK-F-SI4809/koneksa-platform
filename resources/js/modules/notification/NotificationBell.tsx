@@ -80,8 +80,8 @@ function NotificationListContent({
         </span>
         <p className="mt-3 text-sm font-semibold text-ink">Belum ada notifikasi</p>
         <p className="mt-1 text-xs text-ink-muted">
-          Aktivitas pihak lain — proposal, kesepakatan, progres, dan pengingat Pemda — akan muncul
-          di sini.
+          Aktivitas pihak lain (proposal, kesepakatan, progres, dan pengingat Pemda) akan muncul di
+          sini.
         </p>
       </div>
     );

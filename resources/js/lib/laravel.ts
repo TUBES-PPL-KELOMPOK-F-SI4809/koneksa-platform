@@ -25,9 +25,6 @@ export const dateTime = (v: string | null | undefined) =>
       )
     : "-";
 
-export const dateOnly = (v: string | null | undefined) =>
-  v ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" }).format(new Date(v)) : "-";
-
 export const variantLabel = (v: { variant_key: string }) =>
   v.variant_key === "default"
     ? "Varian standar"

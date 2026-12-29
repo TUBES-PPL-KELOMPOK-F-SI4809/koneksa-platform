@@ -157,4 +157,38 @@ class ProfileTest extends TestCase
 
         $this->assertNotNull(User::find($user->id));
     }
+
+    public function test_superadmin_cannot_delete_own_account_via_profile_endpoint(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->delete('/profile', ['password' => 'password'])
+            ->assertForbidden();
+
+        $this->assertNotNull(User::find($admin->id));
+    }
+
+    public function test_profile_update_normalizes_uppercase_email_and_enforces_name_min_length(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->from('/app/akun')
+            ->patch('/profile', [
+                'name' => 'AB',
+                'email' => 'Baru.User@Koneksa.ID',
+            ])
+            ->assertSessionHasErrors('name');
+
+        $this->actingAs($user)
+            ->from('/app/akun')
+            ->patch('/profile', [
+                'name' => 'Nama Valid',
+                'email' => 'Baru.User@Koneksa.ID',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('baru.user@koneksa.id', $user->refresh()->email);
+    }
 }

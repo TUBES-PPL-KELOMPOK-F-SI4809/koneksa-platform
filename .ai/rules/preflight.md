@@ -3,7 +3,7 @@
 [AGENTS.md](../../AGENTS.md) adalah aturan operasional kanonis. Seluruh agent wajib mengikuti:
 1. **Aturan AI**: `AGENTS.md` & domain rules. Utamakan mode `ponytail` (solusi paling sederhana, anti-overengineering).
 2. **Dokumentasi**: Baca PRD & ERD terkait sebelum menulis kode.
-3. **Contoh UI Frontend**: Wajib merujuk ke [FRONTEND-UI-EXAMPLES.md](../../docs/design-system/FRONTEND-UI-EXAMPLES.md) sebelum membuat halaman/komponen Vue.
+3. **Contoh UI Frontend**: Wajib merujuk ke [FRONTEND-UI-EXAMPLES.md](../../docs/design-system/FRONTEND-UI-EXAMPLES.md) sebelum membuat halaman/komponen React (`.tsx`).
 
 Cari aturan domain dengan rg sesuai kata kunci tugas; jangan memuat seluruh katalog tanpa kebutuhan.
 

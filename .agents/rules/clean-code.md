@@ -1,6 +1,6 @@
 ---
 description: "Route architecture work to the maintained domain guides"
-globs: ["app/**/*.php","routes/**/*.php","database/**/*.php","resources/**/*.vue"]
+globs: ["app/**/*.php","routes/**/*.php","database/**/*.php","resources/**/*.tsx","resources/**/*.ts"]
 always_on: false
 ---
 

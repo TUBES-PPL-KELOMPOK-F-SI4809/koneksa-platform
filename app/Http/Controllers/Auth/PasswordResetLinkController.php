@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -23,33 +23,29 @@ class PasswordResetLinkController extends Controller
 
     /**
      * Handle an incoming password reset link request.
-     *
-     * @throws ValidationException
      */
     public function store(Request $request): RedirectResponse|JsonResponse
     {
+        if (is_string($request->email)) {
+            $request->merge(['email' => mb_strtolower(trim($request->email))]);
+        }
+
         $request->validate([
             'email' => 'required|email',
         ]);
 
-        // We will send the password reset link to this user. Once we have attempted
-        // to send the link, we will examine the response then see the message we
-        // need to show to the user. Finally, we'll send out a proper response.
-        $status = Password::sendResetLink(
-            $request->only('email')
-        );
+        $email = $request->string('email')->toString();
+        $target = User::query()->where('email', $email)->first();
 
-        // Respons JSON (form React) selalu sama agar keberadaan email tidak bocor.
-        if ($request->wantsJson() && in_array($status, [Password::RESET_LINK_SENT, Password::INVALID_USER], true)) {
+        // Jangan kirim tautan reset untuk akun nonaktif, namun tetap beri respons seragam agar status akun tidak bocor.
+        if ($target && ! $target->isDisabled()) {
+            Password::sendResetLink(['email' => $email]);
+        }
+
+        if ($request->wantsJson()) {
             return response()->json(['status' => 'sent']);
         }
 
-        if ($status == Password::RESET_LINK_SENT) {
-            return back()->with('status', __($status));
-        }
-
-        throw ValidationException::withMessages([
-            'email' => [trans($status)],
-        ]);
+        return back()->with('status', __(Password::RESET_LINK_SENT));
     }
 }

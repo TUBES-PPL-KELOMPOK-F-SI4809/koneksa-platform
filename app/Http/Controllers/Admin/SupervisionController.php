@@ -135,8 +135,22 @@ class SupervisionController extends Controller
     {
         Gate::authorize('viewAny', User::class);
 
+        if (is_string($request->name)) {
+            $request->merge(['name' => preg_replace('/\s+/', ' ', trim($request->name))]);
+        }
+
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100', 'unique:business_categories,name'],
+            'name' => [
+                'required',
+                'string',
+                'min:2',
+                'max:100',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (is_string($value) && BusinessCategory::query()->whereRaw('LOWER(name) = ?', [mb_strtolower($value)])->exists()) {
+                        $fail('Nama kategori usaha sudah terdaftar.');
+                    }
+                },
+            ],
         ]);
 
         $category = BusinessCategory::create([

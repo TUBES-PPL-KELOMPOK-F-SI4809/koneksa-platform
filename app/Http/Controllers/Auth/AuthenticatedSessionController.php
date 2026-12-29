@@ -61,7 +61,12 @@ class AuthenticatedSessionController extends Controller
             return response()->json(['user' => ['role' => $user?->role], 'next' => null]);
         }
 
-        return redirect()->intended($home);
+        $intended = $request->session()->pull('url.intended');
+        if (is_string($intended) && $this->isIntendedAllowedForRole($intended, $user?->role)) {
+            return redirect($intended);
+        }
+
+        return redirect($home);
     }
 
     /**
@@ -78,6 +83,8 @@ class AuthenticatedSessionController extends Controller
                 "Pengguna {$user->name} keluar dari sistem",
                 $user
             );
+
+            $user->forceFill(['current_session_id' => null])->saveQuietly();
         }
 
         Auth::guard('web')->logout();
@@ -87,5 +94,29 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerateToken();
 
         return redirect('/');
+    }
+
+    private function isIntendedAllowedForRole(string $url, ?string $role): bool
+    {
+        $path = parse_url($url, PHP_URL_PATH) ?: '/';
+        $isStaff = in_array($role, [User::ROLE_PEMDA, User::ROLE_ADMIN], true);
+
+        if (str_starts_with($path, '/admin')) {
+            return $role === User::ROLE_ADMIN;
+        }
+        if (str_starts_with($path, '/pemda')) {
+            return $isStaff;
+        }
+        if (str_starts_with($path, '/app') || str_starts_with($path, '/onboarding')) {
+            return ! $isStaff;
+        }
+        if (preg_match('#^/umkm/(dashboard|inventory|sales|offerings|verification)(/|$)#', $path)) {
+            return $role === User::ROLE_UMKM;
+        }
+        if (str_starts_with($path, '/mitra')) {
+            return $role === User::ROLE_MITRA;
+        }
+
+        return true;
     }
 }

@@ -1,6 +1,6 @@
 ---
 description: "Route verification to the canonical impact-based test matrix"
-globs: ["**/*.php","resources/**/*.vue","resources/**/*.js"]
+globs: ["**/*.php","resources/**/*.tsx","resources/**/*.ts"]
 always_on: false
 ---
 
