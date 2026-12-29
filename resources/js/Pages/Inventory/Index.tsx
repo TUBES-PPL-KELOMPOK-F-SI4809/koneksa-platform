@@ -26,11 +26,11 @@ type Variant = {
 };
 type Movement = {
   id: number;
-  movement_type: string;
+  type: string;
   quantity_delta: number;
   notes: string | null;
   created_at: string;
-  variant: (Variant & { product: Variant["product"] }) | null;
+  product_variant: (Variant & { product: Variant["product"] }) | null;
 };
 
 const MOVEMENT: Record<string, string> = {
@@ -41,7 +41,7 @@ const MOVEMENT: Record<string, string> = {
   adjustment: "Penyesuaian",
 };
 
-export default function InventoryIndex({ variants, movements }: { variants: Paginated<Variant>; movements: Paginated<Movement> }) {
+export default function InventoryIndex({ variants, movements, lowStockCount }: { variants: Paginated<Variant>; movements: Paginated<Movement>; lowStockCount: number }) {
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState<Variant | null>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -53,7 +53,6 @@ export default function InventoryIndex({ variants, movements }: { variants: Pagi
       [v.product?.name, v.variant_key, v.sku, v.size, v.color].some((x) => x?.toLocaleLowerCase("id-ID").includes(s)),
     );
   }, [q, variants.data]);
-  const lowCount = variants.data.filter((v) => stockStatus(v) === "low").length;
 
   // Pintasan "/" memfokuskan pencarian (kecuali saat mengetik di field lain).
   useEffect(() => {
@@ -91,7 +90,7 @@ export default function InventoryIndex({ variants, movements }: { variants: Pagi
       />
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <StatCard label="Total varian terdaftar" value={num(variants.total)} icon={Boxes} />
-        <StatCard label="Varian stok menipis" value={num(lowCount)} icon={AlertTriangle} tone="warning" />
+        <StatCard label="Varian perlu ditambah" value={num(lowStockCount)} icon={AlertTriangle} tone="warning" />
         <StatCard label="Mutasi tercatat" value={num(movements.total)} icon={ArrowLeftRight} tone="info" />
       </div>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
@@ -153,7 +152,7 @@ export default function InventoryIndex({ variants, movements }: { variants: Pagi
                   <li key={m.id} className="flex items-center gap-3 py-3">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-ink">
-                        {m.variant?.product?.name ?? "Produk"} · {m.variant ? variantLabel(m.variant) : ""}
+                        {m.product_variant?.product?.name ?? "Produk"} · {m.product_variant ? variantLabel(m.product_variant) : ""}
                       </p>
                       <p className="text-xs text-ink-muted">
                         {dateTime(m.created_at)}
@@ -161,7 +160,7 @@ export default function InventoryIndex({ variants, movements }: { variants: Pagi
                       </p>
                     </div>
                     <StatusBadge tone={m.quantity_delta >= 0 ? "success" : "warning"}>
-                      {MOVEMENT[m.movement_type] ?? m.movement_type}
+                      {MOVEMENT[m.type] ?? m.type}
                     </StatusBadge>
                     <span
                       className={`w-12 text-right font-semibold tabular-nums ${m.quantity_delta >= 0 ? "text-success-emphasis" : "text-error-emphasis"}`}

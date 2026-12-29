@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Koneksa;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Koneksa\DirectoryRequest;
 use App\Services\Koneksa\Directory;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,11 +28,11 @@ class PublicController extends Controller
         ]);
     }
 
-    public function directory(Request $request): Response
+    public function directory(DirectoryRequest $request): Response
     {
         return Inertia::render('Public/Directory', [
             'facets' => $this->directory->facets(),
-            'result' => $this->directory->search($request->only(['q', 'category', 'city', 'verified', 'needType', 'page'])),
+            'result' => $this->directory->search($request->validated()),
         ]);
     }
 

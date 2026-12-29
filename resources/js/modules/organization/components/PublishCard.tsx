@@ -1,11 +1,9 @@
 import { Link } from "@inertiajs/react";
-import { useMutation, useQueryClient } from "@/lib/query";
+import { ConfirmDialog } from "@/components/koneksa/ConfirmDialog";
 import { BadgeCheck, CheckCircle2, Circle, ExternalLink, Globe, Lock } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { errorMessage } from "@/lib/errors";
 import { formatDateId } from "@/lib/format";
 import { useTRPC } from "@/lib/trpc/client";
 import { cn } from "@/lib/utils";
@@ -13,42 +11,30 @@ import { useHydratedQuery } from "@/lib/hydration";
 
 /** FR-04.2: pemilik mengatur publikasi profil; syarat ditampilkan sebagai checklist. */
 export function PublishCard({
+  onPublish,
   type,
   status,
   slug,
   emailVerified,
   descriptionOk,
   verifiedAt,
+  identityLocked,
 }: {
+  onPublish: (published: boolean) => Promise<unknown>;
   type: "umkm" | "mitra";
   status: "draft" | "published";
   slug: string;
   emailVerified: boolean;
   descriptionOk: boolean;
   verifiedAt: Date | string | null;
+  identityLocked: boolean;
 }) {
   const trpc = useTRPC();
-  const qc = useQueryClient();
   const products = useHydratedQuery({
     ...trpc.product.list.queryOptions({ status: "active" }),
     enabled: type === "umkm",
   });
   const published = status === "published";
-
-  const mutate = useMutation(
-    trpc.organization.setPublished.mutationOptions({
-      onSuccess: (r) => {
-        toast.success(
-          r.status === "published"
-            ? "Profil dipublikasikan ke direktori."
-            : "Profil dikembalikan ke draft."
-        );
-        // Status publikasi juga tampil dari cache auth.me (dashboard, Cari Mitra).
-        qc.invalidateQueries({ queryKey: trpc.organization.pathKey() });
-      },
-      onError: (err) => toast.error(errorMessage(err)),
-    })
-  );
 
   const checks = [
     { ok: emailVerified, label: "Email terverifikasi", href: "/verifikasi-email" },
@@ -63,7 +49,7 @@ export function PublishCard({
         ]
       : []),
   ];
-  const ready = checks.every((c) => c.ok);
+  const ready = emailVerified && (type !== "umkm" || (products.data?.length ?? 0) > 0);
 
   return (
     <Card className="overflow-hidden">
@@ -91,11 +77,12 @@ export function PublishCard({
             {published ? "Tampil di direktori publik" : "Hanya terlihat oleh Anda"}
           </p>
         </div>
-        <Switch
-          checked={published}
-          disabled={mutate.isPending || (!published && !ready)}
-          onCheckedChange={(v) => mutate.mutate({ published: v })}
-          aria-label="Publikasikan profil"
+        <ConfirmDialog
+          title={published ? "Kembalikan profil ke draft?" : "Publikasikan profil?"}
+          description="Seluruh isian profil saat ini ikut disimpan. Profil publik hanya menampilkan informasi yang diizinkan; telepon dan alamat tetap privat. Pilih Batal untuk melanjutkan mengedit."
+          confirmLabel={published ? "Simpan dan jadikan draft" : "Simpan dan publikasikan"}
+          onConfirm={() => onPublish(!published)}
+          trigger={<Switch checked={published} disabled={!published && !ready} aria-label="Publikasikan profil" />}
         />
       </div>
       <CardContent className="flex flex-col gap-4">
@@ -127,10 +114,12 @@ export function PublishCard({
             </p>
           ) : (
             <p className="text-ink-muted">
-              Belum terverifikasi.{" "}
-              {published
+              {identityLocked
+                ? "Verifikasi aktif belum tercatat. Identitas tetap terkunci karena pernah disetujui Pemda; hubungi Pemda untuk peninjauan."
+                : "Belum terverifikasi. "}
+              {!identityLocked && (published
                 ? "Pemda akan meninjau profil Anda; badge terverifikasi muncul setelah disetujui."
-                : "Publikasikan profil agar dapat ditinjau dan diverifikasi Pemda."}
+                : "Publikasikan profil agar dapat ditinjau dan diverifikasi Pemda.")}
             </p>
           )}
         </div>

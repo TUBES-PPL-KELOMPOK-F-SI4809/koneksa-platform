@@ -64,6 +64,7 @@ export type OwnedOrg = PublicOrg & {
 };
 
 export type Product = {
+  variants?: { id: string; variant_key: string; selling_price: string; low_stock_threshold: number; stock_quantity: number; stock_status: "healthy" | "low" | "out" | "archived"; sku: string | null; size: string | null; color: string | null }[];
   id: string;
   orgId: string;
   name: string;
