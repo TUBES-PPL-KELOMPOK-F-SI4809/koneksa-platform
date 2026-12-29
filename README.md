@@ -1,4 +1,4 @@
-# 🚀 KONEKSA — Platform Kolaborasi UMKM dan Inovasi Industri Digital Daerah
+# 🚀 KONEKSA - Platform Kolaborasi UMKM dan Inovasi Industri Digital Daerah
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="320" alt="Koneksa Logo">
@@ -6,16 +6,17 @@
 
 <p align="center">
   <strong>Koneksi dan Akselerasi Usaha (Kota Bandung)</strong><br>
-  Tugas Besar Pengembangan Perangkat Lunak (PPL) — Kelas SI-48-09 — Kelompok F
+  Tugas Besar Pengembangan Perangkat Lunak (PPL) - Kelas SI-48-09 - Kelompok F
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Laravel-13.x-FF2D20?style=flat&logo=laravel" alt="Laravel 13">
   <img src="https://img.shields.io/badge/PHP-8.3%2B-777BB4?style=flat&logo=php" alt="PHP 8.3+">
   <img src="https://img.shields.io/badge/Inertia.js-v2.0-8B5CF6?style=flat&logo=inertia" alt="Inertia.js">
-  <img src="https://img.shields.io/badge/Vue.js-3.x-4FC08D?style=flat&logo=vue.js" alt="Vue 3">
-  <img src="https://img.shields.io/badge/Tailwind_CSS-3.x-38B2AC?style=flat&logo=tailwind-css" alt="Tailwind CSS">
-  <img src="https://img.shields.io/badge/MySQL-8.0-4479A1?style=flat&logo=mysql" alt="MySQL 8">
+  <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat&logo=react" alt="React 19">
+  <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat&logo=typescript" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4.x-38B2AC?style=flat&logo=tailwind-css" alt="Tailwind CSS v4">
+  <img src="https://img.shields.io/badge/MySQL-8.x-4479A1?style=flat&logo=mysql" alt="MySQL 8">
   <img src="https://img.shields.io/badge/Testing-PHPUnit%20%7C%20Playwright-brightgreen" alt="Tests">
 </p>
 
@@ -49,9 +50,9 @@ Pelaku Usaha Mikro, Kecil, dan Menengah (UMKM) sering kali menghadapi kendala:
 
 ---
 
-## 🎯 3. Ruang Lingkup Fitur (32 Fitur / 64 FR) & Pembagian Tim Pengembang
+## 🎯 3. Ruang Lingkup Fitur (33 Fitur / 66 FR) & Pembagian Tim Pengembang
 
-Pengembangan KONEKSA mencakup **32 Fitur Utama (64 Functional Requirements)** sesuai Proposal PPL revisi 13 November 2026 yang dikelola oleh 7 pengembang:
+Pengembangan KONEKSA mencakup **33 Fitur Utama (66 Functional Requirements)** yang dikelola oleh 7 pengembang:
 
 | No | Kode | Fitur Utama | Tanggung Jawab (Assignee) | Deskripsi Fungsional |
 | :-: | :-: | :--- | :--- | :--- |
@@ -87,6 +88,7 @@ Pengembangan KONEKSA mencakup **32 Fitur Utama (64 Functional Requirements)** se
 | 30 | **F30** | Evaluasi Hasil Kolaborasi | **Rayula Samina** (102022400102) | Pencatatan hasil/realisasi target kolaborasi oleh UMKM/Mitra & rekap evaluasi oleh Pemda. |
 | 31 | **F31** | Administrasi Superadmin | **Nabil Fikry Khaidar** (102022430014) | Akses modul administratif penuh & pelaksanaan tindakan administratif lintas role terlacak. |
 | 32 | **F32** | Audit Sistem (Audit Trail) | **Nabil Fikry Khaidar** (102022430014) | Pencatatan otomatis aktivitas penting sistem & penelusuran riwayat *audit trail*. |
+| 33 | **F33** | Landing Page Publik | **Dewinda Salsabila Putri Haidir** (102022430028) | Halaman utama publik pengenalan KONEKSA, navigasi direktori/program, serta akses login dan registrasi responsif. |
 
 ---
 
@@ -97,8 +99,8 @@ Aplikasi dirancang menggunakan pola **Modern Monolith** yang menyatukan performa
 ```text
 ┌─────────────────────────────────────────────────────────────┐
 │                    Frontend Client (SPA)                    │
-│   Vue 3 + Inertia.js Client + Tailwind v3 + scoped CSS       │
-│          Reuse komponen Vue; evaluasi shadcn-vue              │
+│  React 19 + TypeScript + Inertia.js v2 + Tailwind CSS v4   │
+│      Radix UI (shadcn) + Recharts + Motion + Vite 8         │
 └──────────────────────────────▲──────────────────────────────┘
                                │ JSON Protocol via Inertia
 ┌──────────────────────────────▼──────────────────────────────┐
@@ -109,16 +111,16 @@ Aplikasi dirancang menggunakan pola **Modern Monolith** yang menyatukan performa
                                │ PDO / Database Driver
 ┌──────────────────────────────▼──────────────────────────────┐
 │                  Basis Data & Infrastruktur                 │
-│              MySQL 8.0 (Dev/Prod) | SQLite (Testing)        │
-│                    Docker Containerization                  │
+│          MySQL 8.4 (Sail) / 8.0 (CI) | SQLite (Test)        │
+│                 Docker Containerization (Sail)              │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-* **Backend**: Laravel 13 (Composer PHP ^8.3; CI PHP 8.4), Eloquent ORM, Laravel Breeze.
-* **Frontend**: Inertia.js v2, Vue 3 (`<script setup>`), Tailwind CSS v3 dan scoped CSS. `styled-components` terpasang tetapi belum terintegrasi ke Vue.
-* **UI Foundation**: Komponen Vue yang tersedia; evaluasi shadcn-vue untuk kebutuhan baru. Setup toolkit tersebut belum terpasang.
-* **Database**: MySQL 8.0 (target aplikasi/CI), SQLite in-memory (pengujian lokal terisolasi).
-* **Manajemen & Kolaborasi**: Git, GitHub, Jira (Agile/Scrum 4 Sprint), Figma, Visual Paradigm.
+* **Backend**: Laravel 13 (Composer PHP `^8.3`; CI PHP `8.4`; Sail PHP `8.5`), Eloquent ORM, Laravel Sanctum, Laravel Breeze, Ziggy.
+* **Frontend**: Inertia.js v2 (`@inertiajs/react`), React 19, TypeScript 5.9, Tailwind CSS v4 (`@tailwindcss/vite`, konfigurasi CSS-first di `resources/css/app.css`), Vite 8.
+* **UI Foundation**: Primitif Radix UI (`resources/js/components/ui/`), komponen domain Koneksa (`resources/js/components/koneksa/`), `lucide-react`, `recharts`, `motion`, `sonner`, `react-day-picker`.
+* **Database**: MySQL 8.4 (Sail Docker) / MySQL 8.0 (CI), SQLite `:memory:` (pengujian lokal terisolasi). Total 25 tabel domain (32 tabel termasuk tabel infrastruktur Laravel).
+* **Manajemen & Kolaborasi**: Git, GitHub, Jira (Agile/Scrum), Figma, Visual Paradigm.
 
 ---
 
@@ -184,6 +186,10 @@ Mulai dari [AGENTS.md](AGENTS.md). Pilih pemeriksaan menurut dampak pada [pandua
 # Pemeriksaan seluruh Unit + Feature untuk perubahan backend/skema
 php artisan test
 
+# Pemeriksaan TypeScript dan build frontend React/Vite
+npx tsc --noEmit
+npm run build
+
 # Menjalankan pengujian fitur spesifik
 php artisan test --compact tests/Feature/ProfileTest.php
 
@@ -199,11 +205,11 @@ Untuk mempermudah koordinasi seluruh anggota tim pengembang (Dev 1 s/d Dev 7) da
 
 | Direktori / Dokumen | Fungsi & Relevansi bagi Tim Pengembang | Tautan Dokumen |
 | :--- | :--- | :--- |
-| **`docs/PRD/`** | **Kebutuhan Fitur & Bisnis**: Berisi spesifikasi detail 32 fitur utama (F01–F32), 64 functional requirements, 15 business rules, karakteristik aktor, batasan sistem, dan template penulisan PRD per sprint. | • [PRD Baseline KONEKSA](docs/PRD/PRD-KONEKSA-PLATFORM.md)<br>• [Template PRD Fitur](docs/PRD/PRD-TEMPLATE.md) |
-| **`docs/analysis/`** | **Rekayasa Sistem & Basis Data**: Berisi acuan skema relasional ERD (MySQL 8), aturan transaksi atomik penjualan & kuota, spesifikasi use case UML, dan standar response REST API. | • [Skema Database & ERD](docs/analysis/DATABASE-SCHEMA.md)<br>• [Panduan System Analyst](docs/analysis/SYSTEM-ANALYST-GUIDELINES.md)<br>• [Kontrak REST API](docs/analysis/API-SPECIFICATION-GUIDE.md) |
-| **`docs/design-system/`** | **UI/UX & Styling Antarmuka**: Acuan wajib bagi pengerjaan frontend Vue 3, reuse komponen Vue, evaluasi shadcn-vue, status `styled-components`, serta spesifikasi token warna, tipografi, dan elevasi. | • [Baseline Desain Website](docs/design-system/BASELINE-DESIGN.md)<br>• [Token Desain Visual](docs/design-system/DESIGN-TOKENS.md)<br>• [Panduan styled-components](docs/design-system/STYLED-COMPONENTS.md) |
+| **`docs/PRD/`** | **Kebutuhan Fitur & Bisnis**: Berisi spesifikasi detail 33 fitur utama (F01-F33), 66 functional requirements, 15 business rules, karakteristik aktor, batasan sistem, dan template penulisan PRD per sprint. | • [PRD Baseline KONEKSA](docs/PRD/PRD-KONEKSA-PLATFORM.md)<br>• [Template PRD Fitur](docs/PRD/PRD-TEMPLATE.md) |
+| **`docs/analysis/`** | **Rekayasa Sistem & Basis Data**: Berisi acuan skema relasional ERD (25 tabel domain, MySQL 8), aturan transaksi atomik penjualan & kuota, spesifikasi use case UML, dan kontrak Inertia/REST. | • [Rancangan ERD Kanonis](docs/analysis/RANCANGAN_ERD_KONEKSA.md)<br>• [Skema Database & Kontrak Rute](docs/analysis/DATABASE-SCHEMA.md)<br>• [Panduan System Analyst](docs/analysis/SYSTEM-ANALYST-GUIDELINES.md)<br>• [Kontrak Inertia & REST](docs/analysis/API-SPECIFICATION-GUIDE.md) |
+| **`docs/design-system/`** | **UI/UX & Styling Antarmuka**: Acuan wajib bagi pengerjaan frontend React 19 + TypeScript + Tailwind CSS v4, primitif Radix UI/shadcn, komponen domain Koneksa, serta token warna, tipografi, dan elevasi. | • [Baseline Desain Website](docs/design-system/BASELINE-DESIGN.md)<br>• [Token Desain Visual](docs/design-system/DESIGN-TOKENS.md)<br>• [Panduan Komponen Frontend](docs/design-system/FRONTEND-UI-EXAMPLES.md)<br>• [Strategi Styling Tailwind v4](docs/design-system/STYLED-COMPONENTS.md) |
 | **`docs/guidelines/`** | **Standar Koding & Kualitas (SOP)**: SOP langkah demi langkah membuat file/folder fitur baru, aturan Clean Code & isolasi modul anti-regresi, panduan unit testing wajib (AAA pattern), dan konvensi commit Git. | • [SOP Pembuatan Fitur & Folder](docs/guidelines/FEATURE-DEVELOPMENT-GUIDE.md)<br>• [Panduan Clean Code](docs/guidelines/CLEAN-CODE.md)<br>• [Panduan Unit Testing](docs/guidelines/AGENT-UNIT-TESTING.md)<br>• [Standar Git Workflow](docs/guidelines/GIT-WORKFLOW.md) |
-| **`docs/tech-stack/`** | **Tata Kelola Dependensi**: Inventaris dependensi aktif dan status integrasi (Laravel, Inertia, Vue, Tailwind) dan prosedur pengajuan RFC jika anggota tim ingin menambah library/package baru. | • [Inventaris Tech Stack](docs/tech-stack/CURRENT-STACK.md)<br>• [Prosedur RFC Stack Baru](docs/tech-stack/STACK-ADDITION-GUIDELINES.md) |
+| **`docs/tech-stack/`** | **Tata Kelola Dependensi**: Inventaris dependensi aktif (Laravel 13, Inertia v2, React 19, TypeScript, Tailwind CSS v4, Vite 8) dan prosedur pengajuan RFC jika anggota tim ingin menambah library/package baru. | • [Inventaris Tech Stack](docs/tech-stack/CURRENT-STACK.md)<br>• [Prosedur RFC Stack Baru](docs/tech-stack/STACK-ADDITION-GUIDELINES.md) |
 | **`AGENTS.md`** | **Pedoman AI Coding Assistant**: Aturan wajib jika anggota tim menggunakan asisten AI (Antigravity, Cursor, Copilot, Claude) saat coding agar kode yang di-generate mematuhi arsitektur tim. | • [Instruksi Operasional AI Agent](AGENTS.md) |
 
 ---
@@ -215,7 +221,7 @@ Untuk mempermudah koordinasi seluruh anggota tim pengembang (Dev 1 s/d Dev 7) da
 | **Nabil Fikry Khaidar** | `102022430014` | Dev 1 | F01–F03 (Autentikasi, Profil Akun, Admin Pengguna), F31–F32 (Superadmin & Audit Trail) |
 | **Muhammad Izaz Naufal** | `102022400306` | Dev 2 | F04–F06 (Profil UMKM, Katalog Produk, Manajemen Stok), F23 (Kebutuhan Kolaborasi) |
 | **Muhammad Amin Hazami** | `102022400110` | Dev 3 | F07–F09 (Transaksi Penjualan, Dashboard UMKM, Laporan Penjualan), F22 (Publikasi Performa) |
-| **Dewinda Salsabila Putri Haidir** | `102022430028` | Dev 4 | F10–F12 (Direktori UMKM, Peluang Usaha, Proposal), F24 (Kesepakatan Kemitraan) |
+| **Dewinda Salsabila Putri Haidir** | `102022430028` | Dev 4 | F10-F12 (Direktori UMKM, Peluang Usaha, Proposal), F24 (Kesepakatan Kemitraan), F33 (Landing Page Publik) |
 | **Syifa Ummayah** | `102022400161` | Dev 5 | F13–F15 (Program Pemerintah, Pendaftaran, Seleksi), F26–F27 (Undangan VIP & Manajemen Peserta) |
 | **Rayula Samina** | `102022400102` | Dev 6 | F16–F18 (Profil Mitra, Monitoring Kemitraan, Solusi Digital), F25 (Progres), F30 (Hasil Kolaborasi) |
 | **Sepdaffa Raja Dwi Putra Basman** | `102022400191` | Dev 7 | F19–F21 (Dashboard Pemda, Rekap & Ekspor, Verifikasi UMKM), F28–F29 (Mediasi & Monitoring Kemitraan) |

@@ -8,7 +8,7 @@ Setiap developer & AI coding agent wajib mematuhi **alur kerja 3-tahap**:
 
 | Kebutuhan | Acuan |
 |---|---|
-| Lingkup 32 fitur / 64 FR | [PRD](PRD/PRD-KONEKSA-PLATFORM.md) |
+| Lingkup 33 fitur / 66 FR | [PRD](PRD/PRD-KONEKSA-PLATFORM.md) |
 | Spesifikasi fitur baru | [Template PRD](PRD/PRD-TEMPLATE.md) |
 | Rancangan data dan invariant kanonis | [ERD](analysis/RANCANGAN_ERD_KONEKSA.md) |
 | Pengarah skema dan pemeriksaan implementasi | [Skema](analysis/DATABASE-SCHEMA.md) |

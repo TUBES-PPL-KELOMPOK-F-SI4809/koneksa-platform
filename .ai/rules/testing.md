@@ -11,7 +11,7 @@ Acuan: [AGENTS.md](../../AGENTS.md) bagian 4 dan
 - Jalankan affected tests saat iterasi dan seluruh php artisan test sebelum menyerahkan
   perubahan perilaku backend/skema. Styling/dokumentasi mengikuti matriks verifikasi utama.
 - package.json saat ini tidak memiliki script test atau runner component test.
-  Jangan mengklaim npm test/Vitest tersedia. Untuk alur Vue, uji server dan browser;
+  Jangan mengklaim npm test/Vitest tersedia. Untuk alur React/TSX, jalankan `npx tsc --noEmit`, `npm run build`, test kontrak server terkait, dan verifikasi browser;
   penambahan runner memerlukan otorisasi dependensi.
 - Browser CLI: bash .agents/skills/playwright/scripts/playwright_cli.sh --help
   dari root repo. Memerlukan npx, akses paket, dan browser yang tersedia.
