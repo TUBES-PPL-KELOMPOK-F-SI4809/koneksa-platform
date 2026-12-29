@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -15,7 +17,14 @@ class AuditLogController extends Controller
      */
     public function index(Request $request): Response
     {
-        $filters = $request->only(['module', 'action', 'actor_role', 'search', 'date_from', 'date_to']);
+        $filters = $request->validate([
+            'module' => ['nullable', 'string', Rule::in(AuditLog::MODULES)],
+            'action' => ['nullable', 'string', 'max:100'],
+            'actor_role' => ['nullable', 'string', Rule::in(User::ROLES)],
+            'search' => ['nullable', 'string', 'max:100'],
+            'date_from' => ['nullable', 'string', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'string', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+        ]);
 
         $logs = AuditLog::with('actor:id,name,email,role')
             ->filter($filters)

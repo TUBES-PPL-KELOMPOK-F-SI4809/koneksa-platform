@@ -72,7 +72,7 @@ function SessionListItem({
         <p className="truncate text-sm font-semibold text-ink">
           {summarizeAgent(session.userAgent)}
         </p>
-        <p className="text-xs text-ink-muted">Masuk {formatDateTime(session.createdAt)}</p>
+        <p className="text-xs text-ink-muted">Aktivitas terakhir {formatDateTime(session.updatedAt)}</p>
       </div>
       {session.current ? (
         <StatusBadge tone="success">Perangkat ini</StatusBadge>
@@ -103,7 +103,7 @@ export function ActiveSessionsCard({
         <div>
           <CardTitle>Sesi aktif</CardTitle>
           <CardDescription>
-            Login di perangkat baru membuat sesi terpisah tanpa mengakhiri sesi lain.
+            Login di perangkat baru otomatis mengakhiri sesi di perangkat lain.
           </CardDescription>
         </div>
         {hasMultipleSessions ? (

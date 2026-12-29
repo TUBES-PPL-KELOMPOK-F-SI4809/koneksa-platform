@@ -30,11 +30,6 @@ export function useMaybeMe(): MeData | null {
   return usePage<SharedProps>().props.auth.me;
 }
 
-/** Kompatibilitas dengan struktur referensi; data sudah tersedia dari shared props. */
-export function MeProvider({ children }: { initial?: MeData; children: ReactNode }) {
-  return <>{children}</>;
-}
-
 export function useMyOrg() {
   const org = useMe().org;
   if (!org) throw new Error("Organisasi belum dibuat");

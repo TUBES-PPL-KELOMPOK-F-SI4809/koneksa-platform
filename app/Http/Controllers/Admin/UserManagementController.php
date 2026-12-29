@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,16 +30,21 @@ class UserManagementController extends Controller
     {
         Gate::authorize('viewAny', User::class);
 
-        $filters = $request->only(['role', 'account_status', 'search']);
+        $filters = $request->validate([
+            'role' => ['nullable', 'string', Rule::in(User::ROLES)],
+            'account_status' => ['nullable', 'string', Rule::in(User::ACCOUNT_STATUSES)],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
 
         $users = User::query()
             ->when($filters['role'] ?? null, fn ($q, $role) => $q->where('role', $role))
             ->when($filters['account_status'] ?? null, fn ($q, $status) => $q->where('account_status', $status))
             ->when($filters['search'] ?? null, function ($q, $search) {
-                $q->where(function ($sub) use ($search) {
-                    $sub->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%")
-                        ->orWhere('phone', 'like', "%{$search}%");
+                $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+                $q->where(function ($sub) use ($escaped) {
+                    $sub->where('name', 'like', "%{$escaped}%")
+                        ->orWhere('email', 'like', "%{$escaped}%")
+                        ->orWhere('phone', 'like', "%{$escaped}%");
                 });
             })
             ->orderByDesc('id')
@@ -120,24 +126,26 @@ class UserManagementController extends Controller
         $oldStatus = $user->account_status;
         $newStatus = $request->validated('account_status');
 
-        $user->update([
-            'account_status' => $newStatus,
-        ]);
+        if ($oldStatus !== $newStatus) {
+            $user->update([
+                'account_status' => $newStatus,
+            ]);
 
-        if ($newStatus === User::STATUS_DISABLED) {
-            $user->revokeSessions();
+            if ($newStatus === User::STATUS_DISABLED) {
+                $user->revokeSessions();
+            }
+
+            $this->auditLogService->log(
+                AuditLog::MODULE_SUPERADMIN,
+                'user.status_toggled',
+                "Superadmin mengubah status akun pengguna {$user->name} dari {$oldStatus} ke {$newStatus}",
+                $user,
+                [
+                    'old_status' => $oldStatus,
+                    'new_status' => $newStatus,
+                ]
+            );
         }
-
-        $this->auditLogService->log(
-            AuditLog::MODULE_SUPERADMIN,
-            'user.status_toggled',
-            "Superadmin mengubah status akun pengguna {$user->name} dari {$oldStatus} ke {$newStatus}",
-            $user,
-            [
-                'old_status' => $oldStatus,
-                'new_status' => $newStatus,
-            ]
-        );
 
         if ($request->wantsJson()) {
             return response()->json([

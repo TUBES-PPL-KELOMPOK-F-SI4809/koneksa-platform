@@ -13,9 +13,6 @@ function subscribe(cb: () => void) {
 const getSnapshot = () => document.documentElement.classList.contains("dark");
 const getServerSnapshot = () => false;
 
-/** Script kecil di <head> agar tema tersimpan diterapkan sebelum paint (tanpa kedip). */
-export const themeInitScript = `try{var t=localStorage.getItem("${KEY}");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`;
-
 export function ThemeToggle() {
   const dark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   function toggle() {

@@ -18,6 +18,13 @@ class StorePemdaUserRequest extends FormRequest
         return $this->user()?->can('createPemda', User::class) ?? false;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->email)) {
+            $this->merge(['email' => mb_strtolower(trim($this->email))]);
+        }
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -26,7 +33,7 @@ class StorePemdaUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'min:3', 'max:255'],
             'email' => [
                 'required',
                 'string',
@@ -38,7 +45,7 @@ class StorePemdaUserRequest extends FormRequest
             'phone' => [
                 'nullable',
                 'string',
-                'max:20',
+                'max:21',
                 'regex:/^(\+?[0-9]{8,20})$/',
             ],
             'password' => ['required', 'confirmed', Password::defaults()],
