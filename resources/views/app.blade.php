@@ -8,6 +8,7 @@
         <meta name="description" content="KONEKSA mencatat siklus kemitraan UMKM dan Mitra Industri: kebutuhan, proposal, kesepakatan dua pihak, progres, hingga hasil yang dipantau Pemerintah Daerah.">
 
         <title inertia>{{ config('app.name', 'KONEKSA') }}</title>
+        <link rel="icon" type="image/svg+xml" href="/logo.svg">
 
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800|jetbrains-mono:400,500,600|bricolage-grotesque:500,600,700,800|figtree:400,500,600,700&display=swap" rel="stylesheet" />

@@ -45,7 +45,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           </ul>
         </div>
         <div className="border-t border-hairline px-4 py-5 text-center text-xs text-ink-subtle">
-          © 2026 Nafisasa - All rights reserved
+          © 2026 Koneksa - All rights reserved
         </div>
       </footer>
     </div>
