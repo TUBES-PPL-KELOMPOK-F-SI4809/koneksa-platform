@@ -48,6 +48,7 @@ export function ProfileView() {
               emailVerified={me.emailVerified}
               descriptionOk={org.description.length >= 20}
               verifiedAt={org.verifiedAt}
+              identityLocked={Boolean(org.identityLocked)}
             />
           </div>
         </div>

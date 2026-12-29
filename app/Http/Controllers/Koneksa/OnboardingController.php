@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Koneksa;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Koneksa\OrgProfileRequest;
 use App\Models\BusinessCategory;
+use App\Models\PartnerProfile;
+use App\Models\User;
 use App\Services\Koneksa\OrgService;
 use App\Support\Org;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +26,10 @@ class OnboardingController extends Controller
         }
 
         return Inertia::render('Onboarding', [
-            'categories' => BusinessCategory::query()->orderBy('name')->pluck('name'),
+            'categories' => $request->user()->role === User::ROLE_UMKM
+                ? BusinessCategory::query()->orderBy('name')->pluck('name')
+                : PartnerProfile::ENTITY_CATEGORIES,
+            'currentYear' => now()->year,
         ]);
     }
 

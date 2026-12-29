@@ -41,8 +41,11 @@ Untuk pemetaan perubahan rute, payload, dan migrasi Jira secara rinci, baca [pen
 
 ## Profil Usaha (`FR-04.1`, `KSA-15`)
 
-- `GET /business-profile` (`business-profile.edit`) menampilkan profil milik akun UMKM yang sedang login, daftar kategori, dan `identityLocked`. Nilai ini mengikuti pemeriksaan backend yang sudah ada: identitas terkunci jika profil tersebut pernah memiliki pengajuan verifikasi berstatus `approved`.
-- `PUT /business-profile` (`business-profile.update`) membuat atau memperbarui satu profil milik akun melalui `BusinessProfileService`, dengan validasi server dan penguncian dalam transaksi. Data identitas mencakup nama, kategori, deskripsi, alamat, kecamatan, kelurahan, serta telepon usaha.
+- `GET /app/profil` menampilkan profil milik akun login, kategori dari `business_categories` untuk UMKM (sektor organisasi untuk Mitra), dan tahun berjalan dari server. Form onboarding memakai referensi yang sama. Nilai kategori tersimpan tetap ditampilkan, termasuk saat identitas terkunci.
+- `POST /app/profil` dan `POST /onboarding` memakai `OrgProfileRequest` dan `OrgService` untuk menyimpan satu profil milik akun dalam transaksi. Kategori UMKM wajib mengacu pada nama yang sudah ada di `business_categories`; penyimpanan profil tidak membuat kategori referensi baru.
+- Verifikasi aktif/badge mengikuti `businesses.verified_at`, termasuk pada `Business::isVerified()`. `Business::isIdentityLocked()` tetap benar jika verifikasi aktif atau pernah ada pengajuan `approved`; pencabutan verifikasi tidak menghapus riwayat persetujuan atau membuka identitas yang pernah disetujui melalui pengajuan. Banner menjelaskan penguncian historis, sedangkan kartu publikasi membedakan verifikasi aktif dari identitas yang pernah disetujui tanpa verifikasi aktif tercatat.
+- Tahun berdiri opsional berupa integer 1950 sampai tahun berjalan (batas server dan form sama). Telepon opsional mengikuti format proyek: 8–20 digit angka, boleh diawali `+`. Huruf, tanda `+` di tengah, dan nomor di luar panjang tersebut ditolak server.
+- Logo opsional berupa URL HTTPS valid dengan domain lengkap tanpa kredensial, atau path gambar unggahan `/storage/` (JPEG, PNG, WebP) tanpa traversal. URL CDN bertanda tangan tanpa ekstensi tetap didukung; server tidak mengambil URL eksternal. Preview menampilkan pesan kegagalan untuk URL invalid atau gambar yang tidak dapat dimuat; validitas sintaks URL tidak menjamin ketersediaan gambar.
 - UI mengunci nama, kategori, dan alamat sesuai `identityLocked`; pemeriksaan server tetap berlaku. Kebutuhan dan publikasi mengikuti kontrak FR-04.2 di bawah.
 
 ## Kebutuhan dan Publikasi Profil (`FR-04.2`, `KSA-16`)

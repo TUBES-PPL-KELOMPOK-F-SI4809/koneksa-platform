@@ -38,9 +38,7 @@ class OrgService
         if (! $business->exists) {
             return;
         }
-        $verified = $business->verified_at !== null
-            || $business->verificationRequests()->where('status', 'approved')->exists();
-        if (! $verified) {
+        if (! $business->isIdentityLocked()) {
             return;
         }
         $current = ['name' => $business->name, 'category' => $business->business_category_id, 'address' => $business->address];
@@ -81,7 +79,7 @@ class OrgService
 
     private function saveBusinessProfile(Business $business, OrgProfilePayload $payload): Business
     {
-        $category = BusinessCategory::query()->firstOrCreate(['name' => $payload->category]);
+        $category = BusinessCategory::query()->where('name', $payload->category)->firstOrFail();
         $attributes = [
             ...$payload->businessAttributes,
             'business_category_id' => $category->id,

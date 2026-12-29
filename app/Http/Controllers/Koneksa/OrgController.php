@@ -76,7 +76,10 @@ class OrgController extends Controller
             : [];
 
         return Inertia::render('App/Profile', [
-            'categories' => BusinessCategory::query()->orderBy('name')->pluck('name'),
+            'categories' => $org instanceof Business
+                ? BusinessCategory::query()->orderBy('name')->pluck('name')
+                : PartnerProfile::ENTITY_CATEGORIES,
+            'currentYear' => now()->year,
             ...$this->queries([
                 'organization.mine' => [[], Org::owned($org)],
                 'product.list' => [['status' => 'active'], $products],

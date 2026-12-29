@@ -1,5 +1,6 @@
 import type { RouterOutputs } from "@/lib/types-router";
 import { useState } from "react";
+import { usePage } from "@inertiajs/react";
 import { useRouter } from "@/lib/navigation";
 import { useMutation, useQueryClient } from "@/lib/query";
 import { Lock, Save } from "lucide-react";
@@ -12,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import {
-  CATEGORIES,
   COLLAB_TYPES,
   COLLAB_TYPE_LABEL,
   PARTNER_KINDS,
@@ -41,6 +41,7 @@ export function OrgProfileForm({
   const trpc = useTRPC();
   const qc = useQueryClient();
   const router = useRouter();
+  const { categories, currentYear } = usePage<{ categories: string[]; currentYear: number }>().props;
   const [v, setV] = useState({
     name: initial?.name ?? "",
     category: initial?.category ?? (type === "mitra" ? "Lainnya" : ""),
@@ -59,6 +60,8 @@ export function OrgProfileForm({
     initial?.performance ?? { showStats: true, showSales: true, showProducts: true }
   );
   const locked = Boolean(initial?.identityLocked);
+  // Sertakan sektor lama agar nilai tersimpan tetap terlihat, termasuk saat terkunci.
+  const categoryOptions = [...new Set([...categories, ...(initial?.category ? [initial.category] : [])])];
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set =
     (k: keyof typeof v) =>
@@ -89,7 +92,7 @@ export function OrgProfileForm({
     setErrors({});
     save.mutate({
       name: v.name,
-      category: v.category as (typeof CATEGORIES)[number],
+      category: v.category,
       city: v.city,
       address: v.address || null,
       description: v.description,
@@ -117,8 +120,8 @@ export function OrgProfileForm({
       {locked ? (
         <p className="flex items-start gap-2 rounded-lg bg-lightprimary p-3 text-sm text-ink md:col-span-2">
           <Lock className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-          Usaha sudah terverifikasi Pemda. Nama, kategori, dan alamat terkunci; ajukan verifikasi ulang untuk
-          mengubahnya.
+          Nama, kategori, dan alamat yang telah disetujui Pemda tetap terkunci. Hubungi Pemda untuk
+          peninjauan perubahan identitas.
         </p>
       ) : null}
       <Field
@@ -162,7 +165,7 @@ export function OrgProfileForm({
           disabled={locked}
           placeholder="Pilih kategori"
           aria-invalid={!!errors.category}
-          options={CATEGORIES.map((c) => ({ value: c, label: c }))}
+          options={categoryOptions.map((c) => ({ value: c, label: c }))}
         />
       </Field>
       <Field id="org-city" label="Kota / kabupaten" required error={errors.city}>
@@ -188,15 +191,22 @@ export function OrgProfileForm({
               onChange={set("productionCapacity")}
             />
           </Field>
-          <Field id="org-year" label="Tahun berdiri" error={errors.foundedYear}>
+          <Field
+            id="org-year"
+            label="Tahun berdiri"
+            hint={`1950–${currentYear}. Tidak boleh di masa depan.`}
+            error={errors.foundedYear}
+          >
             <Input
               id="org-year"
               type="number"
               inputMode="numeric"
               min={1950}
-              max={2100}
+              max={currentYear}
               value={v.foundedYear}
               onChange={set("foundedYear")}
+              aria-invalid={!!errors.foundedYear}
+              aria-describedby={errors.foundedYear ? "org-year-error" : undefined}
             />
           </Field>
         </>
@@ -265,7 +275,7 @@ export function OrgProfileForm({
       <Field
         id="org-phone"
         label="Telepon kontak"
-        hint="Tidak ditampilkan di direktori publik."
+        hint="8–20 digit angka, boleh diawali +. Tidak ditampilkan di direktori publik."
         error={errors.contactPhone}
       >
         <Input
@@ -274,6 +284,9 @@ export function OrgProfileForm({
           inputMode="tel"
           value={v.contactPhone}
           onChange={set("contactPhone")}
+          maxLength={21}
+          aria-invalid={!!errors.contactPhone}
+          aria-describedby={errors.contactPhone ? "org-phone-error" : undefined}
         />
       </Field>
       <Field

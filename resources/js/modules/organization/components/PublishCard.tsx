@@ -19,6 +19,7 @@ export function PublishCard({
   emailVerified,
   descriptionOk,
   verifiedAt,
+  identityLocked,
 }: {
   type: "umkm" | "mitra";
   status: "draft" | "published";
@@ -26,6 +27,7 @@ export function PublishCard({
   emailVerified: boolean;
   descriptionOk: boolean;
   verifiedAt: Date | string | null;
+  identityLocked: boolean;
 }) {
   const trpc = useTRPC();
   const qc = useQueryClient();
@@ -127,10 +129,12 @@ export function PublishCard({
             </p>
           ) : (
             <p className="text-ink-muted">
-              Belum terverifikasi.{" "}
-              {published
+              {identityLocked
+                ? "Verifikasi aktif belum tercatat. Identitas tetap terkunci karena pernah disetujui Pemda; hubungi Pemda untuk peninjauan."
+                : "Belum terverifikasi. "}
+              {!identityLocked && (published
                 ? "Pemda akan meninjau profil Anda; badge terverifikasi muncul setelah disetujui."
-                : "Publikasikan profil agar dapat ditinjau dan diverifikasi Pemda."}
+                : "Publikasikan profil agar dapat ditinjau dan diverifikasi Pemda.")}
             </p>
           )}
         </div>

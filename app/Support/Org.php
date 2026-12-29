@@ -140,8 +140,7 @@ final class Org
             'address' => $org->address,
             'contactPhone' => $org->contact_phone,
             'performance' => $org instanceof Business ? self::performanceConfig($org) : null,
-            'identityLocked' => $org instanceof Business && ($org->verified_at !== null
-                || $org->verificationRequests()->where('status', 'approved')->exists()),
+            'identityLocked' => $org instanceof Business && $org->isIdentityLocked(),
             'status' => self::isPublished($org) ? 'published' : 'draft',
             'createdAt' => $org->created_at?->toIso8601String(),
             'updatedAt' => $org->updated_at?->toIso8601String(),

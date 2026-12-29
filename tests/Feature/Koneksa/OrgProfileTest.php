@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Koneksa;
 
+use App\Models\BusinessCategory;
 use App\Models\CooperationType;
 use App\Models\PartnerProfile;
 use App\Models\User;
@@ -21,6 +22,8 @@ class OrgProfileTest extends TestCase
 
     private function umkmPayload(array $over = []): array
     {
+        BusinessCategory::query()->firstOrCreate(['name' => 'Makanan & Minuman']);
+
         return [
             'name' => 'Keripik Maju Jaya',
             'category' => 'Makanan & Minuman',
@@ -125,6 +128,8 @@ class OrgProfileTest extends TestCase
 
     public function test_unverified_umkm_updates_identity_but_preserves_existing_district(): void
     {
+        BusinessCategory::create(['name' => 'Fashion']);
+
         $business = $this->umkmOrg([
             'district' => 'Coblong',
             'contact_phone' => '081234567890',
