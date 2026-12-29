@@ -38,7 +38,8 @@ class Directory
     public function search(array $filters, int $pageSize = 12): array
     {
         $query = $this->visibleUmkm()->with('category');
-        if ($q = trim((string) ($filters['q'] ?? ''))) {
+        $q = trim((string) ($filters['q'] ?? ''));
+        if ($q !== '') {
             $q = mb_substr($q, 0, 100);
             $query->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('description', 'like', "%{$q}%"));
         }

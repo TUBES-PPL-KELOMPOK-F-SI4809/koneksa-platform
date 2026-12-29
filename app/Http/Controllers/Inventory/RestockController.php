@@ -22,6 +22,7 @@ class RestockController extends Controller
             fn (Builder $business) => $business->where('user_id', $request->user()->id));
 
         return Inertia::render('Inventory/Index', [
+            'lowStockCount' => ProductVariant::whereHas('product', $ownedProduct)->lowStock()->count(),
             'variants' => ProductVariant::with('product:id,name,unit')
                 ->whereHas('product', $ownedProduct)
                 ->availableForSale()

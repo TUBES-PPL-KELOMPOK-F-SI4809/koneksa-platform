@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation } from "@/lib/query";
 import { ImageOff, ImageUp, Link2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -13,6 +13,16 @@ import {
   ImageCompressError,
 } from "./lib/image-compress";
 import { useTRPC } from "@/lib/trpc/client";
+
+function canPreview(value: string): boolean {
+  if (/^\/storage\/(?:[a-z0-9_-]+\/)*[a-z0-9_.-]+\.(?:jpe?g|png|webp)$/i.test(value)) return true;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname.includes(".") && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
 
 function previewLabel(value: string, failed: boolean): string {
   if (failed) return "Pratinjau gambar tidak tersedia";
@@ -39,12 +49,12 @@ export function ImageInput({
     value.startsWith("/storage/") ? "file" : "url"
   );
   const [busy, setBusy] = useState(false);
-  const [previewFailed, setPreviewFailed] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const upload = useMutation(trpc.media.upload.mutationOptions());
-
-  useEffect(() => {
-    setPreviewFailed(false);
-  }, [value]);
+  const validUrl = canPreview(value);
+  const loadFailed = failedUrl === value;
+  const previewError = Boolean(value) && (!validUrl || loadFailed);
+  const previewErrorId = previewError ? `${id}-preview-error` : undefined;
 
   async function onFile(file: File | undefined) {
     if (!file) return;
@@ -82,7 +92,8 @@ export function ImageInput({
           value={value.startsWith("/storage/") ? "" : value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="https://…"
-          aria-invalid={invalid || undefined}
+          aria-invalid={invalid || previewError || undefined}
+          aria-describedby={invalid ? `${id}-error` : previewErrorId}
         />
       ) : (
         <div className="flex flex-wrap items-center gap-3">
@@ -107,24 +118,26 @@ export function ImageInput({
       )}
       {value ? (
         <div className="flex items-center gap-3 rounded-lg border border-hairline bg-muted/50 p-2">
-          {previewFailed ? (
+          {validUrl && !loadFailed ? (
+            /* eslint-disable-next-line @next/next/no-img-element -- pratinjau gambar pengguna */
+            <img
+              key={value}
+              src={value}
+              alt="Pratinjau"
+              className="size-16 rounded-md object-cover"
+              onError={() => setFailedUrl(value)}
+              onLoad={() => setFailedUrl(null)}
+            />
+          ) : (
             <span
               aria-hidden="true"
               className="flex size-16 shrink-0 items-center justify-center rounded-md bg-muted text-ink-subtle"
             >
               <ImageOff className="size-5" />
             </span>
-          ) : (
-            /* eslint-disable-next-line @next/next/no-img-element -- pratinjau gambar pengguna */
-            <img
-              src={value}
-              alt="Pratinjau"
-              onError={() => setPreviewFailed(true)}
-              className="size-16 rounded-md object-cover"
-            />
           )}
           <span className="min-w-0 flex-1 truncate text-xs text-ink-muted">
-            {previewLabel(value, previewFailed)}
+            {previewLabel(value, previewError)}
           </span>
           <Button
             type="button"
@@ -136,6 +149,11 @@ export function ImageInput({
             <Trash2 />
           </Button>
         </div>
+      ) : null}
+      {previewError && !invalid ? (
+        <p id={`${id}-preview-error`} role="alert" className="text-xs font-medium text-error">
+          Gambar tidak dapat dimuat. Periksa tautannya atau unggah JPEG, PNG, atau WebP.
+        </p>
       ) : null}
     </div>
   );

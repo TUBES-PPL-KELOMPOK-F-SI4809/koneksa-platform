@@ -112,7 +112,14 @@ class Business extends Model
      */
     public function isVerified(): bool
     {
-        return $this->verificationRequests()->where('status', 'approved')->exists();
+        return $this->verified_at !== null;
+    }
+
+    /** Identitas yang pernah disetujui tetap terkunci meskipun verifikasi aktif dicabut. */
+    public function isIdentityLocked(): bool
+    {
+        return $this->isVerified()
+            || $this->verificationRequests()->where('status', 'approved')->exists();
     }
 
     /**

@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { OrgProfileForm } from "./OrgProfileForm";
 import { PageHeader } from "@/components/koneksa/PageHeader";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +9,7 @@ import { PublishCard } from "./components/PublishCard";
 import { useHydratedQuery } from "@/lib/hydration";
 
 export function ProfileView() {
+  const profileForm = useRef<{ saveWithPublication: (published: boolean) => Promise<unknown> }>(null);
   const trpc = useTRPC();
   const me = useMe();
   const isUmkm = useMyOrg().type === "umkm";
@@ -36,18 +38,19 @@ export function ProfileView() {
               </div>
             </CardHeader>
             <CardContent>
-              {/* key: form diinisialisasi ulang bila profil di-cache berganti versi */}
-              <OrgProfileForm key={String(org.updatedAt)} type={org.type} initial={org} />
+              <OrgProfileForm ref={profileForm} key={org.id} type={org.type} initial={org} />
             </CardContent>
           </Card>
           <div className="order-1 xl:order-2">
             <PublishCard
+              onPublish={(published) => profileForm.current!.saveWithPublication(published)}
               type={org.type}
               status={org.status}
               slug={org.slug}
               emailVerified={me.emailVerified}
               descriptionOk={org.description.length >= 20}
               verifiedAt={org.verifiedAt}
+              identityLocked={Boolean(org.identityLocked)}
             />
           </div>
         </div>

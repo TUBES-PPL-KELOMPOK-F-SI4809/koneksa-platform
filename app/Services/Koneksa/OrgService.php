@@ -38,9 +38,7 @@ class OrgService
         if (! $business->exists) {
             return;
         }
-        $verified = $business->verified_at !== null
-            || $business->verificationRequests()->where('status', 'approved')->exists();
-        if (! $verified) {
+        if (! $business->isIdentityLocked()) {
             return;
         }
         $current = ['name' => $business->name, 'category' => $business->business_category_id, 'address' => $business->address];
@@ -81,7 +79,7 @@ class OrgService
 
     private function saveBusinessProfile(Business $business, OrgProfilePayload $payload): Business
     {
-        $category = BusinessCategory::query()->firstOrCreate(['name' => $payload->category]);
+        $category = BusinessCategory::query()->where('name', $payload->category)->firstOrFail();
         $attributes = [
             ...$payload->businessAttributes,
             'business_category_id' => $category->id,
@@ -157,6 +155,12 @@ class OrgService
     public function saveProduct(User $user, Business $business, array $input, ?Product $product = null): Product
     {
         return DB::transaction(function () use ($user, $business, $input, $product) {
+            if ($product !== null) {
+                $product = Product::query()->lockForUpdate()->findOrFail($product->id);
+                if ($product->archived_at !== null) {
+                    throw ValidationException::withMessages(['product' => 'Aktifkan kembali produk sebelum mengubahnya.']);
+                }
+            }
             $product ??= new Product(['business_id' => $business->id]);
             $product->fill([
                 'name' => $input['name'],
@@ -170,8 +174,35 @@ class OrgService
                 'lead_time_days' => $input['leadTimeDays'] ?? null,
             ])->save();
 
-            $variant = $product->variants()->orderBy('id')->first();
-            if ($variant) {
+            $variants = $product->variants()->orderBy('id')->lockForUpdate()->get();
+            if (isset($input['variants'])) {
+                $keys = array_column($input['variants'], 'variant_key');
+                if ($variants->contains(fn ($variant) => ! in_array($variant->variant_key, $keys, true))) {
+                    throw ValidationException::withMessages(['variants' => 'Varian tersimpan tidak boleh dihapus atau diganti namanya.']);
+                }
+                if ($variants->isNotEmpty() && $keys[0] !== $variants->first()->variant_key) {
+                    throw ValidationException::withMessages(['variants' => 'Urutan varian utama tidak dapat diubah.']);
+                }
+                foreach ($input['variants'] as $index => $attributes) {
+                    $variant = $variants->firstWhere('variant_key', $attributes['variant_key']);
+                    if ($variant?->archived_at !== null) {
+                        $variant->fill($attributes);
+                        if ($variant->isDirty()) {
+                            throw ValidationException::withMessages(["variants.{$index}.variant_key" => 'Varian arsip tidak dapat diubah.']);
+                        }
+
+                        continue;
+                    }
+                    if ($variant) {
+                        $variant->update($attributes);
+                    } else {
+                        $product->variants()->create([...$attributes, 'stock_quantity' => 0]);
+                    }
+                }
+            } elseif ($variant = $variants->first()) {
+                if ($variant->archived_at !== null) {
+                    throw ValidationException::withMessages(['product' => 'Varian arsip tidak dapat diubah.']);
+                }
                 $variant->update(['selling_price' => $input['priceIdr']]);
             } else {
                 $product->variants()->create([
@@ -192,7 +223,9 @@ class OrgService
     public function setProductArchived(User $user, Product $product, bool $archived): void
     {
         DB::transaction(function () use ($user, $product, $archived) {
-            $product->update(['archived_at' => $archived ? now() : null]);
+            $locked = Product::query()->lockForUpdate()->findOrFail($product->id);
+            $locked->update(['archived_at' => $archived ? ($locked->archived_at ?? now()) : null]);
+            $product->setRawAttributes($locked->getAttributes(), true);
             $business = $product->business;
             // Profil terpublikasi wajib punya produk aktif; arsip produk terakhir menyembunyikan profil.
             if ($archived && $business && Org::isPublished($business)
@@ -209,27 +242,31 @@ class OrgService
      */
     public function saveNeed(User $user, Business $business, array $input, ?BusinessNeed $need = null): BusinessNeed
     {
-        $need ??= new BusinessNeed(['business_id' => $business->id, 'status' => BusinessNeed::STATUS_OPEN]);
-        $need->fill([
-            'cooperation_type_id' => CooperationType::idForSlug($input['type']),
-            'title' => $input['title'],
-            'description' => $input['description'],
-            'volume' => $input['volume'] ?? null,
-            'region' => $input['region'] ?? null,
-            'budget' => $input['budget'] ?? null,
-            'deadline' => $input['deadline'] ?? null,
-        ])->save();
+        return DB::transaction(function () use ($user, $business, $input, $need) {
+            $need ??= new BusinessNeed(['business_id' => $business->id, 'status' => BusinessNeed::STATUS_OPEN]);
+            $need->fill([
+                'cooperation_type_id' => CooperationType::idForSlug($input['type']),
+                'title' => $input['title'],
+                'description' => $input['description'],
+                'volume' => $input['volume'] ?? null,
+                'region' => $input['region'] ?? null,
+                'budget' => $input['budget'] ?? null,
+                'deadline' => $input['deadline'] ?? null,
+            ])->save();
 
-        $this->audit->log('organization', $need->wasRecentlyCreated ? 'need.create' : 'need.update',
-            "Menyimpan kebutuhan {$need->title}", $need, [], $user);
+            $this->audit->log('organization', $need->wasRecentlyCreated ? 'need.create' : 'need.update',
+                "Menyimpan kebutuhan {$need->title}", $need, [], $user);
 
-        return $need;
+            return $need;
+        });
     }
 
     public function setNeedStatus(User $user, BusinessNeed $need, string $status): void
     {
-        $need->update(['status' => $status]);
-        $this->audit->log('organization', 'need.'.$status, "Kebutuhan {$need->title}: {$status}", $need, [], $user);
+        DB::transaction(function () use ($user, $need, $status) {
+            $need->update(['status' => $status]);
+            $this->audit->log('organization', 'need.'.$status, "Kebutuhan {$need->title}: {$status}", $need, [], $user);
+        });
     }
 
     /**
