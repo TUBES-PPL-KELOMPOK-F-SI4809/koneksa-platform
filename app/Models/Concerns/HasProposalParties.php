@@ -42,7 +42,7 @@ trait HasProposalParties
     /** Pihak pengirim proposal: pemilik organisasi yang membuat proposal. */
     public function senderParty(): string
     {
-        return $this->business && $this->business->user_id === $this->initiated_by ? 'umkm' : 'mitra';
+        return $this->partyOfUserId($this->initiated_by);
     }
 
     /** Pihak user dalam kemitraan ini ('umkm' | 'mitra'), null bila bukan peserta. */

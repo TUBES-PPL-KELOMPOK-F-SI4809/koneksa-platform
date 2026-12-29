@@ -24,24 +24,9 @@ trait HasPartnershipState
         return in_array($this->status, [static::STATUS_ACCEPTED, static::STATUS_ONGOING], true);
     }
 
-    public function canRecordCollaborationResult(): bool
-    {
-        return in_array($this->status, [static::STATUS_ONGOING, static::STATUS_COMPLETED], true);
-    }
-
     public function isPending(): bool
     {
         return $this->status === static::STATUS_PENDING;
-    }
-
-    public function isAccepted(): bool
-    {
-        return $this->status === static::STATUS_ACCEPTED;
-    }
-
-    public function isRejected(): bool
-    {
-        return $this->status === static::STATUS_REJECTED;
     }
 
     /** Proposal yang sudah diterima diperlakukan sebagai kemitraan. */
