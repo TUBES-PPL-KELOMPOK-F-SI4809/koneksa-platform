@@ -21,7 +21,7 @@ class NotificationController extends Controller
 
     public function markRead(Request $request): JsonResponse
     {
-        $data = $request->validate(['ids' => ['nullable', 'array', 'max:100'], 'ids.*' => ['string']]);
+        $data = $request->validate(['ids' => ['nullable', 'array', 'max:100'], 'ids.*' => ['string', 'uuid']]);
         $query = $request->user()->unreadNotifications();
         if (! empty($data['ids'])) {
             $query->whereIn('id', $data['ids']);

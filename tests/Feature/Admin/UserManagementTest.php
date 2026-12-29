@@ -206,4 +206,38 @@ class UserManagementTest extends TestCase
             'auditable_id' => $mitra->id,
         ]);
     }
+
+    public function test_user_management_validates_filters_normalizes_pemda_email_and_skips_noop_audit(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $umkm = User::factory()->umkm()->create(['account_status' => User::STATUS_ENABLED]);
+
+        // Array filter query tidak boleh menyebabkan 500
+        $this->actingAs($admin)
+            ->getJson('/admin/users?search[]=abc')
+            ->assertStatus(422);
+
+        // Email huruf kapital dan nomor internasional 21 karakter (+ + 20 digit) diterima
+        $this->actingAs($admin)
+            ->post(route('admin.users.pemda.store'), [
+                'name' => 'Dinas Koperasi Jabar',
+                'email' => 'Dinkop.Jabar@Pemda.GO.ID',
+                'phone' => '+62812345678901234567',
+                'password' => 'PemdaAman123!',
+                'password_confirmation' => 'PemdaAman123!',
+            ])
+            ->assertRedirect(route('admin.users.index'));
+
+        $this->assertDatabaseHas('users', ['email' => 'dinkop.jabar@pemda.go.id']);
+
+        // No-op status update tidak membuat audit log baru
+        $this->actingAs($admin)
+            ->patchJson(route('admin.users.status', $umkm), ['account_status' => User::STATUS_ENABLED])
+            ->assertOk();
+
+        $this->assertDatabaseMissing('audit_logs', [
+            'action' => 'user.status_toggled',
+            'auditable_id' => $umkm->id,
+        ]);
+    }
 }

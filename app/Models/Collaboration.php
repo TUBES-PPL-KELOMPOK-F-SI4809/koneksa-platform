@@ -48,21 +48,6 @@ class Collaboration extends Model
         return $this->belongsTo(CooperationType::class);
     }
 
-    public function creator(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'created_by');
-    }
-
-    public function business(): ?Business
-    {
-        return $this->proposal?->business;
-    }
-
-    public function partnerProfile(): ?PartnerProfile
-    {
-        return $this->proposal?->partnerProfile;
-    }
-
     public function isParticipant(User $user): bool
     {
         return $this->proposal ? $this->proposal->isParticipant($user) : false;

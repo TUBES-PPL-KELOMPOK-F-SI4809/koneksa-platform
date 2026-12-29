@@ -18,6 +18,13 @@ class ProfileUpdateRequest extends FormRequest
         return $this->user() !== null;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->email)) {
+            $this->merge(['email' => mb_strtolower(trim($this->email))]);
+        }
+    }
+
     /**
      * Aturan validasi profil dasar akun.
      * Hanya field dasar (name, email, phone) yang boleh diperbarui.
@@ -28,7 +35,7 @@ class ProfileUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'min:3', 'max:255'],
             'email' => [
                 'sometimes',
                 'required',
@@ -41,7 +48,7 @@ class ProfileUpdateRequest extends FormRequest
             'phone' => [
                 'nullable',
                 'string',
-                'max:30',
+                'max:21',
                 'regex:/^(\+?[0-9]{8,20})$/',
             ],
         ];

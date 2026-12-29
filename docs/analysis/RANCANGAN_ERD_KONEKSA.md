@@ -1,8 +1,8 @@
 # Rancangan ERD KONEKSA
 
-Ruang lingkup: **FR-01–FR-32 (32 Kelompok Fitur / 64 Functional Requirements)** sesuai Proposal PPL terbaru (revisi 13 November 2026) dan backlog Jira (`KSA`), menggunakan Laravel 13 dan MySQL 8.
+Ruang lingkup: **FR-01-FR-33 (33 Kelompok Fitur / 66 Functional Requirements)** sesuai implementasi aktual di `origin/main` dan backlog Jira (`KSA`), menggunakan Laravel 13 dan MySQL 8 (Sail 8.4 / CI 8.0).
 
-Dokumen ini adalah acuan rancangan data kanonis proyek KONEKSA. Sebagian besar struktur dasar (**18 tabel baseline FR-01–FR-21**) sudah diwujudkan dalam `database/migrations/`. Perluasan untuk **FR-22–FR-32** dirancang menggunakan prinsip *minimum additive schema* (migrasi baru tanpa mengubah migrasi lama). Selalu periksa migrasi, kode, dan test untuk memastikan status implementasi aktual.
+Dokumen ini adalah acuan rancangan data kanonis proyek KONEKSA yang telah disinkronkan dengan seluruh **30 berkas migrasi** di `database/migrations/` (**25 tabel domain** + 7 tabel infrastruktur Laravel = **32 tabel total**). Perubahan skema ke depan tetap memakai prinsip *minimum additive schema* (migrasi baru tanpa mengubah migrasi lama).
 
 ---
 
@@ -41,13 +41,17 @@ Dokumen ini adalah acuan rancangan data kanonis proyek KONEKSA. Sebagian besar s
 ### 1.2 Pilihan Desain Best Practice (Reuse & Anti-Overengineering)
 - **Tanpa Tabel RBAC Kompleks**: Tidak menggunakan tabel `roles`, `permissions`, atau `model_has_roles`. Empat role tetap (`umkm`, `mitra`, `pemda`, `admin`) ditegakkan melalui kolom `users.role`, middleware `CheckRole`, dan Laravel Policies/Gates.
 - **Soft Delete pada `users`**: Penghapusan akun menggunakan *soft delete* (`deleted_at`) agar FK historis (`RESTRICT`) pada transaksi, pergerakan stok, proposal, verifikasi, dan audit log tidak rusak.
-- **Strategi Migrasi Aditif untuk FR-22–FR-32**:
-  - **Sudah ada di `database/migrations/` (18 tabel)**: `users`, `password_reset_tokens`, `sessions`, `business_categories`, `cooperation_types`, `businesses`, `partner_profiles`, `partner_cooperation_types`, `products`, `product_variants`, `sales`, `sale_items`, `stock_movements`, `digital_offerings`, `collaboration_proposals`, `programs`, `program_applications`, `verification_requests`.
-  - **Migrasi Baru yang Direkomendasikan (3 tabel baru + kolom aditif)**:
-    1. Tabel `audit_logs` (`FR-31`, `FR-32` — Sprint 1 `KSA-152`).
-    2. Tabel `collaboration_updates` + kolom kesepakatan/hasil pada `collaboration_proposals` (`FR-24`, `FR-25`, `FR-30`).
-    3. Tabel `mediation_requests` (`FR-28`).
-    4. Kolom aditif visibilitas performa pada `businesses` (`FR-22`) serta dukungan partisipasi Mitra & undangan VIP pada `programs` dan `program_applications` (`FR-14`, `FR-26`, `FR-27`).
+- **Strategi Migrasi Aditif (Seluruh 25 Tabel Domain Sudah Dimigrasikan di `database/migrations/`)**:
+  - **Infrastruktur Laravel (7 tabel)**: `password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`.
+  - **Baseline Domain (15 tabel)**: `users`, `business_categories`, `cooperation_types`, `businesses`, `partner_profiles`, `partner_cooperation_types`, `products`, `product_variants`, `sales`, `sale_items`, `stock_movements`, `digital_offerings`, `collaboration_proposals`, `programs`, `program_applications`, `verification_requests` (16 tabel termasuk `users`).
+  - **Perluasan Aditif FR-22-FR-33 & Alur Referensi (9 tabel domain baru + kolom aditif)**:
+    1. `audit_logs` (`FR-31`, `FR-32`).
+    2. `collaborations` (tabel ringkasan kesepakatan awal; dipertahankan untuk kompatibilitas & sinkronisasi `PartnershipStatusService`).
+    3. `collaboration_updates` (`FR-25`), `collaboration_results` (`FR-30`), dan `mediation_requests` (`FR-28`).
+    4. `business_needs` (`FR-23` kebutuhan kerja sama terstruktur UMKM).
+    5. `agreement_versions` dan `partnership_approvals` (`FR-24`, `FR-17.2` kesepakatan berversi & persetujuan dua pihak).
+    6. `notifications` (notifikasi in-app lintas modul).
+    7. Kolom aditif: `businesses` (`public_performance_config`, `slug`, `city`, `production_capacity`, `founded_year`, `verified_at`), `partner_profiles` (`slug`, `city`, `partner_kind`, `support_offered`, `published_at`, `verified_at`), `cooperation_types` (`slug`), `products` (`min_order_qty`, `wholesale_price`, `net_content`, `shelf_life`, `lead_time_days`), `programs` (`category`, `target_participant`), `program_applications` (`partner_profile_id`, `entry_type`, `invited_by`), `collaboration_proposals` (rincian tawaran, `business_need_id`, `responded_by`, `withdrawn_at`, `current_agreement_version`, `completion_round`, `cancelled_at`, `last_activity_at`, serta kolom transisi bilateral), dan `collaboration_results` (`declared_value`).
 
 ---
 
@@ -59,7 +63,7 @@ Dokumen ini adalah acuan rancangan data kanonis proyek KONEKSA. Sebagian besar s
 
 ---
 
-## 3. Diagram Keseluruhan (ERD Kanonis FR-01–FR-32)
+## 3. Diagram Keseluruhan (ERD Kanonis Aktual - 25 Tabel Domain)
 
 ```mermaid
 erDiagram
@@ -67,7 +71,10 @@ erDiagram
     USERS ||--o| PARTNER_PROFILES : owns
     USERS o|--o{ SESSIONS : authenticates
     USERS o|--o{ AUDIT_LOGS : performs
+    USERS o|--o{ NOTIFICATIONS : receives
     BUSINESS_CATEGORIES ||--o{ BUSINESSES : classifies
+    BUSINESSES ||--o{ BUSINESS_NEEDS : publishes
+    COOPERATION_TYPES ||--o{ BUSINESS_NEEDS : classifies
     BUSINESSES ||--o{ PRODUCTS : owns
     PRODUCTS ||--|{ PRODUCT_VARIANTS : has
     PRODUCT_VARIANTS ||--o{ STOCK_MOVEMENTS : records
@@ -83,9 +90,17 @@ erDiagram
     PARTNER_PROFILES ||--o{ COLLABORATION_PROPOSALS : participates
     COOPERATION_TYPES ||--o{ COLLABORATION_PROPOSALS : classifies
     DIGITAL_OFFERINGS o|--o{ COLLABORATION_PROPOSALS : referenced_by
+    BUSINESS_NEEDS o|--o{ COLLABORATION_PROPOSALS : referenced_by
     USERS ||--o{ COLLABORATION_PROPOSALS : initiates
+    COLLABORATION_PROPOSALS ||--o| COLLABORATIONS : syncs_legacy
+    COLLABORATION_PROPOSALS ||--o{ AGREEMENT_VERSIONS : versions
+    USERS ||--o{ AGREEMENT_VERSIONS : authors
+    COLLABORATION_PROPOSALS ||--o{ PARTNERSHIP_APPROVALS : approves
+    USERS ||--o{ PARTNERSHIP_APPROVALS : signs
     COLLABORATION_PROPOSALS ||--o{ COLLABORATION_UPDATES : tracks
     USERS ||--o{ COLLABORATION_UPDATES : posts
+    COLLABORATION_PROPOSALS ||--o| COLLABORATION_RESULTS : summarizes
+    USERS o|--o{ COLLABORATION_RESULTS : records
     COLLABORATION_PROPOSALS ||--o{ MEDIATION_REQUESTS : escalates
     USERS ||--o{ MEDIATION_REQUESTS : requests
     USERS o|--o{ MEDIATION_REQUESTS : handles
@@ -146,30 +161,54 @@ erDiagram
         bigint user_id FK,UK
         bigint business_category_id FK
         string name
+        string slug UK
         text description
         text address
+        string city
         string district
         string subdistrict
         string contact_phone
+        string production_capacity
+        smallint founded_year
         string logo_path
         text business_needs
         json public_performance_config
         datetime published_at
+        datetime verified_at
+    }
+    BUSINESS_NEEDS {
+        bigint id PK
+        bigint business_id FK
+        bigint cooperation_type_id FK
+        string title
+        text description
+        string volume
+        string region
+        string budget
+        date deadline
+        string status "open|closed"
     }
     PARTNER_PROFILES {
         bigint id PK
         bigint user_id FK,UK
         string organization_name
+        string slug UK
         string industry
+        string partner_kind
         text description
+        text support_offered
         text address
+        string city
         string contact_phone
         string website_url
         string logo_path
+        datetime published_at
+        datetime verified_at
     }
     COOPERATION_TYPES {
         bigint id PK
         string name UK
+        string slug UK
     }
     PARTNER_COOPERATION_TYPES {
         bigint partner_profile_id PK,FK
@@ -182,6 +221,11 @@ erDiagram
         text description
         string image_path
         string unit
+        int min_order_qty
+        decimal wholesale_price
+        string net_content
+        string shelf_life
+        smallint lead_time_days
         datetime archived_at
     }
     PRODUCT_VARIANTS {
@@ -241,19 +285,66 @@ erDiagram
         bigint initiated_by FK
         bigint cooperation_type_id FK
         bigint digital_offering_id FK
+        bigint business_need_id FK
         string title
         text description
+        string region
+        string volume
+        string pricing_terms
+        smallint duration_months
+        date target_start
         string attachment_path
-        string status
+        string status "pending|accepted|rejected|withdrawn|ongoing|completed|terminated"
         text response_note
+        bigint responded_by FK
         datetime responded_at
+        datetime withdrawn_at
         text agreement_summary
         text target_goals
         date period_start
         date period_end
+        int current_agreement_version
+        int completion_round
         text result_summary
         datetime started_at
         datetime completed_at
+        datetime terminated_at
+        datetime cancelled_at
+        datetime last_activity_at
+    }
+    COLLABORATIONS {
+        bigint id PK
+        bigint collaboration_proposal_id FK,UK
+        bigint cooperation_type_id FK
+        bigint created_by FK
+        text agreement_summary
+        date period_start
+        date period_end
+        text target_kpi
+        text target_goals
+        string status "accepted|ongoing|completed|cancelled"
+    }
+    AGREEMENT_VERSIONS {
+        bigint id PK
+        bigint collaboration_proposal_id FK
+        int version
+        text summary
+        text scope
+        date start_date
+        date end_date
+        text targets
+        string created_by_party "umkm|mitra"
+        bigint created_by FK
+        datetime created_at
+    }
+    PARTNERSHIP_APPROVALS {
+        bigint id PK
+        bigint collaboration_proposal_id FK
+        string subject "agreement|completion"
+        int version
+        string party "umkm|mitra"
+        bigint user_id FK
+        datetime created_at
     }
     COLLABORATION_UPDATES {
         bigint id PK
@@ -265,12 +356,26 @@ erDiagram
         string attachment_path
         datetime created_at
     }
+    COLLABORATION_RESULTS {
+        bigint id PK
+        bigint collaboration_proposal_id FK,UK
+        bigint recorded_by FK
+        bigint updated_by FK
+        text result_summary
+        text activity_realization
+        bigint declared_value
+        text target_achievement
+        string achievement_status "achieved|partial|not_achieved"
+        int achievement_percentage
+        text evaluation_note
+        datetime recorded_at
+    }
     MEDIATION_REQUESTS {
         bigint id PK
         bigint collaboration_proposal_id FK
         bigint requested_by FK
         text issue_description
-        string status
+        string status "pending|in_progress|resolved|closed"
         bigint handled_by FK
         text follow_up_note
         datetime resolved_at
@@ -279,8 +384,9 @@ erDiagram
         bigint id PK
         bigint created_by FK
         string title
+        string category
         text description
-        string target_participant
+        string target_participant "umkm|mitra|both"
         text requirements
         string location
         int quota
@@ -288,18 +394,18 @@ erDiagram
         datetime registration_closes_at
         datetime starts_at
         datetime ends_at
-        string status
+        string status "draft|published|closed"
     }
     PROGRAM_APPLICATIONS {
         bigint id PK
         bigint program_id FK
         bigint business_id FK
         bigint partner_profile_id FK
-        string entry_type
+        string entry_type "application|vip_invitation"
         bigint invited_by FK
         text application_note
         string attachment_path
-        string status
+        string status "pending|accepted|rejected|confirmed"
         bigint reviewed_by FK
         text review_note
         datetime reviewed_at
@@ -309,10 +415,18 @@ erDiagram
         bigint business_id FK
         json submitted_data
         string attachment_path
-        string status
+        string status "pending|approved|rejected"
         bigint reviewed_by FK
         text review_note
         datetime reviewed_at
+    }
+    NOTIFICATIONS {
+        uuid id PK
+        string type
+        string notifiable_type
+        bigint notifiable_id
+        text data
+        datetime read_at
     }
 ```
 
@@ -386,12 +500,14 @@ erDiagram
 - `stock_movements`: `type` bernilai `'opening'`, `'restock'`, `'sale'`, `'sale_reversal'`, atau `'adjustment'`. `quantity_delta` bertanda (`+` masuk, `-` keluar, tidak boleh `0`). Saldo `product_variants.stock_quantity` wajib diperbarui secara atomik di dalam `DB::transaction` dengan `lockForUpdate()` bersama pembuatan baris `stock_movements`.
 - `sales`: `status` bernilai `'recorded'` atau `'cancelled'`. `invoice_number` unik. `total_amount` dihitung ulang di sisi server dari `SUM(quantity * unit_price)` pada `sale_items`.
 
-### 5.3 Proposal, Kesepakatan, Progres, Hasil & Mediasi Kemitraan (`FR-12`, `FR-17`, `FR-18`, `FR-24`, `FR-25`, `FR-28`–`FR-30`)
-- Status `collaboration_proposals`: `'pending'` → `'rejected'` atau `'accepted'` → `'ongoing'` → `'completed'`.
-- `initiated_by` wajib merupakan `user_id` pemilik `business_id` (jika diinisiasi UMKM) atau pemilik `partner_profile_id` (jika diinisiasi Mitra). Hanya pihak penerima (lawan dari `initiated_by`) yang berhak memutuskan `'accepted'` / `'rejected'` (`BR-05`).
-- **Kesepakatan & Hasil Kemitraan (`FR-24`, `FR-30`)***: Setelah proposal `'accepted'`/`'ongoing'`, kedua pihak dapat mencatat ringkasan kesepakatan (`agreement_summary`, `target_goals`, `period_start`, `period_end`) dan pada tahap akhir mencatat realisasi/hasil kolaborasi (`result_summary`) pada `collaboration_proposals`.
-- **Progres Kemitraan (`FR-25` — Tabel Baru `collaboration_updates`)***: Menyimpan riwayat aktivitas dan progres kemitraan secara kronologis (`collaboration_proposal_id`, `created_by`, `activity_title`, `progress_note`, `progress_percentage`, `attachment_path`). Dapat dibaca oleh kedua pihak yang bermitra serta oleh `'pemda'` sesuai kewenangan monitoring (`FR-25.2`, `FR-29`, `BR-13`).
-- **Fasilitasi & Mediasi (`FR-28` — Tabel Baru `mediation_requests`)***: Hanya pihak yang terlibat dalam kemitraan (`business` atau `partner_profile` pada proposal terkait) yang dapat mengajukan permintaan mediasi (`BR-14`). Petugas `'pemda'` meninjau, mencatat `follow_up_note`, dan memperbarui `status` (`'pending'`, `'in_progress'`, `'resolved'`, `'closed'`).
+### 5.3 Proposal, Kesepakatan Berversi, Progres, Hasil & Mediasi Kemitraan (`FR-12`, `FR-17`, `FR-18`, `FR-24`, `FR-25`, `FR-28`-`FR-30`)
+- Nilai kolom `collaboration_proposals.status` di database: `'pending'`, `'rejected'`, `'withdrawn'` (ditarik pengirim sebelum direspons), `'accepted'`, `'ongoing'`, `'completed'`, `'terminated'`.
+- State machine kemitraan aktif (`PartnershipFlow`, diturunkan dari `status` + `current_agreement_version` + `partnership_approvals` + `completion_round`): `drafting` -> `awaiting_approval` -> `ongoing` -> `completion_requested` -> `completed` (atau `cancelled` sebelum berjalan).
+- `initiated_by` wajib merupakan `user_id` pemilik `business_id` atau `partner_profile_id`. Hanya pihak penerima yang berhak memutuskan `'accepted'` / `'rejected'` (`BR-05`), sedangkan pengirim hanya dapat menarik proposal saat `'pending'`.
+- **Kesepakatan Berversi & Persetujuan Dua Pihak (`FR-24`, `FR-17.2`)**: Setiap pengajuan/revisi kesepakatan membuat baris baru pada `agreement_versions` (`UNIQUE(collaboration_proposal_id, version)`). Persetujuan kedua pihak dicatat di `partnership_approvals` (`subject = 'agreement' | 'completion'`, `UNIQUE(collaboration_proposal_id, subject, version, party)`). Kemitraan otomatis menjadi `'ongoing'` setelah `umkm` dan `mitra` menyetujui versi kesepakatan yang sama. Tabel `collaborations` tetap dipertahankan sebagai tabel sinkronisasi legacy (`PartnershipStatusService`).
+- **Progres Kemitraan (`FR-25` - `collaboration_updates`)**: Menyimpan riwayat aktivitas dan progres kemitraan secara kronologis (`collaboration_proposal_id`, `created_by`, `activity_title`, `progress_note`, `progress_percentage`, `attachment_path`). Dapat dibaca oleh kedua pihak yang bermitra serta `'pemda'` (`FR-25.2`, `FR-29`, `BR-13`).
+- **Hasil Kolaborasi (`FR-30` - `collaboration_results`)**: Menyimpan satu laporan hasil per kemitraan (`result_summary`, `activity_realization`, `declared_value`, `target_achievement`, `achievement_status` `'achieved'|'partial'|'not_achieved'`, `achievement_percentage`, `evaluation_note`, `recorded_at`), direkap Pemda di `/pemda/partnership-results`.
+- **Fasilitasi & Mediasi (`FR-28` - `mediation_requests`)**: Hanya pihak yang terlibat dalam kemitraan yang dapat mengajukan permintaan mediasi (`BR-14`). Petugas `'pemda'` meninjau, mencatat `follow_up_note`, dan memperbarui `status` (`'pending'`, `'in_progress'`, `'resolved'`, `'closed'`).
 
 ### 5.4 Program Pemerintah, Seleksi Peserta & Undangan VIP (`FR-13`–`FR-15`, `FR-26`–`FR-27`)
 - `programs.status` bernilai `'draft'`, `'published'`, atau `'closed'`. `created_by` merujuk ke user `'pemda'`; seluruh petugas `'pemda'` dapat mengelola program.
@@ -408,55 +524,57 @@ erDiagram
 
 ---
 
-## 6. Pemetaan Lengkap 32 Fitur (FR-01–FR-32) ke Tabel Database
+## 6. Pemetaan Lengkap 33 Fitur (FR-01-FR-33) ke Tabel Database
 
-| Kelompok FR | Fitur Utama | Tabel Utama | Status Migrasi Saat Ini |
+| Kelompok FR | Fitur Utama | Tabel Utama | Status Migrasi Aktual |
 |---|---|---|---|
-| **FR-01 – FR-03** | Autentikasi, Profil Akun, Manajemen Pengguna & Pemda | `users`, `sessions`, `password_reset_tokens`, `audit_logs` | `users`, `sessions`, `password_reset_tokens` **Sudah Ada**; `audit_logs` **Migrasi Baru** |
-| **FR-04** | Profil UMKM & Kebutuhan Usaha | `businesses`, `business_categories` | **Sudah Ada** |
-| **FR-05** | Katalog & Arsip Produk | `products`, `product_variants` | **Sudah Ada** |
-| **FR-06** | Manajemen Persediaan & Restock | `product_variants`, `stock_movements` | **Sudah Ada** |
-| **FR-07** | Transaksi Penjualan Atomik | `sales`, `sale_items`, `stock_movements` | **Sudah Ada** |
-| **FR-08 – FR-09** | Dashboard UMKM & Laporan Penjualan CSV | Query agregasi `sales`, `sale_items`, `product_variants` | **Sudah Ada** (Tanpa tabel baru) |
-| **FR-10 – FR-11** | Direktori Publik UMKM & Detail Peluang Usaha | `businesses`, `business_categories`, `verification_requests` | **Sudah Ada** |
-| **FR-12** | Pengajuan & Keputusan Proposal Kolaborasi | `collaboration_proposals`, `cooperation_types` | **Sudah Ada** |
-| **FR-13 – FR-15** | Program Pemerintah, Pendaftaran & Seleksi Peserta | `programs`, `program_applications` | **Sudah Ada** (+ kolom aditif partisipasi Mitra) |
-| **FR-16** | Profil Organisasi Mitra Industri | `partner_profiles`, `cooperation_types`, `partner_cooperation_types` | **Sudah Ada** |
-| **FR-17** | Pengelolaan Status Kemitraan (`ongoing`/`completed`) | `collaboration_proposals`, `audit_logs` | `collaboration_proposals` **Sudah Ada** |
-| **FR-18** | Katalog Solusi Digital Mitra & Minat Kolaborasi | `digital_offerings`, `collaboration_proposals` | **Sudah Ada** |
-| **FR-19 – FR-20** | Dashboard Monitoring Pemda & Ekspor Rekap CSV | Query agregasi `businesses`, `verification_requests`, `programs`, `program_applications`, `collaboration_proposals` | **Sudah Ada** (Tanpa tabel baru) |
-| **FR-21** | Verifikasi Administratif UMKM | `verification_requests`, `audit_logs` | `verification_requests` **Sudah Ada** |
-| **FR-22 – FR-23** | Publikasi Performa Bisnis & Filter Kebutuhan Kolaborasi | `businesses` (+ kolom `public_performance_config`), `sales` (agregasi terfilter izin) | **Migrasi Kolom Aditif** pada `businesses` |
-| **FR-24** | Pencatatan Ringkasan Kesepakatan & Target Kemitraan | `collaboration_proposals` (+ kolom kesepakatan & periode) | **Migrasi Kolom Aditif** pada `collaboration_proposals` |
-| **FR-25** | Catatan Perkembangan & Riwayat Progres Kemitraan | `collaboration_updates`, `collaboration_proposals` | **Migrasi Tabel Baru** (`collaboration_updates`) |
-| **FR-26 – FR-27** | Undangan Khusus (VIP) & Manajemen Terpadu Peserta | `programs`, `program_applications` (+ kolom `entry_type`, `invited_by`, `partner_profile_id`) | **Migrasi Kolom Aditif** pada `programs` & `program_applications` |
-| **FR-28** | Permintaan & Tindak Lanjut Mediasi Kemitraan | `mediation_requests`, `collaboration_proposals` | **Migrasi Tabel Baru** (`mediation_requests`) |
-| **FR-29 – FR-30** | Monitoring Kemitraan Pemda & Laporan Hasil Kolaborasi | `collaboration_proposals` (+ kolom `result_summary`), `collaboration_updates` | **Migrasi Kolom Aditif** pada `collaboration_proposals` |
-| **FR-31 – FR-32** | Administrasi Superadmin Lintas Role & Audit Trail | `audit_logs`, `users` (+ entitas target lintas modul) | **Migrasi Tabel Baru** (`audit_logs`) |
+| **FR-01 - FR-03** | Autentikasi, Profil Akun, Sesi, Manajemen Pengguna & Pemda | `users`, `sessions`, `password_reset_tokens`, `audit_logs` | Sudah Dimigrasikan |
+| **FR-04** | Profil UMKM, Identity Lock & Publikasi | `businesses`, `business_categories` | Sudah Dimigrasikan |
+| **FR-05** | Katalog, Detail Dagang & Arsip Produk | `products`, `product_variants` | Sudah Dimigrasikan |
+| **FR-06** | Manajemen Persediaan, Restock & Peringatan Stok Rendah | `product_variants`, `stock_movements` | Sudah Dimigrasikan |
+| **FR-07** | Transaksi Penjualan Atomik & Riwayat | `sales`, `sale_items`, `stock_movements` | Sudah Dimigrasikan |
+| **FR-08 - FR-09** | Dashboard UMKM & Laporan Penjualan CSV | Query agregasi `sales`, `sale_items`, `product_variants` | Sudah Dimigrasikan |
+| **FR-10 - FR-11** | Direktori Publik UMKM, Filter & Profil Publik | `businesses`, `business_categories`, `business_needs`, `products`, `verification_requests` | Sudah Dimigrasikan |
+| **FR-12** | Pengajuan, Penarikan & Keputusan Proposal Kolaborasi | `collaboration_proposals`, `cooperation_types`, `notifications`, `audit_logs` | Sudah Dimigrasikan |
+| **FR-13 - FR-15** | Program Pemerintah, Pendaftaran & Seleksi Peserta | `programs`, `program_applications`, `audit_logs` | Sudah Dimigrasikan |
+| **FR-16** | Profil Organisasi Mitra Industri & Jenis Dukungan | `partner_profiles`, `cooperation_types`, `partner_cooperation_types` | Sudah Dimigrasikan |
+| **FR-17** | Pengelolaan Status Kemitraan Berpersetujuan Dua Pihak | `collaboration_proposals`, `partnership_approvals`, `collaborations`, `audit_logs` | Sudah Dimigrasikan |
+| **FR-18** | Katalog Solusi Digital Mitra & Minat Kolaborasi | `digital_offerings`, `collaboration_proposals`, `notifications` | Sudah Dimigrasikan |
+| **FR-19 - FR-20** | Monitoring Ekosistem Pemda & Ekspor Rekap CSV | `businesses`, `partner_profiles`, `verification_requests`, `programs`, `program_applications`, `collaboration_proposals`, `mediation_requests` | Sudah Dimigrasikan |
+| **FR-21** | Verifikasi Administratif UMKM | `verification_requests`, `businesses`, `audit_logs` | Sudah Dimigrasikan |
+| **FR-22** | Publikasi Performa Bisnis UMKM | `businesses` (`public_performance_config`), `sales`, `products` | Sudah Dimigrasikan |
+| **FR-23** | Kebutuhan Kolaborasi Terstruktur & Filter Peluang | `business_needs`, `businesses`, `cooperation_types` | Sudah Dimigrasikan |
+| **FR-24** | Kesepakatan Kemitraan Berversi & Persetujuan Dua Pihak | `agreement_versions`, `partnership_approvals`, `collaboration_proposals` | Sudah Dimigrasikan |
+| **FR-25** | Catatan Perkembangan & Riwayat Progres Kemitraan | `collaboration_updates`, `collaboration_proposals` | Sudah Dimigrasikan |
+| **FR-26 - FR-27** | Undangan Khusus (VIP) & Manajemen Terpadu Peserta | `programs`, `program_applications` (`entry_type`, `invited_by`, `partner_profile_id`) | Sudah Dimigrasikan |
+| **FR-28** | Permintaan & Tindak Lanjut Mediasi Kemitraan | `mediation_requests`, `collaboration_proposals` | Sudah Dimigrasikan |
+| **FR-29 - FR-30** | Monitoring Kemitraan Pemda & Evaluasi Hasil Kolaborasi | `collaboration_proposals`, `collaboration_updates`, `collaboration_results`, `notifications` | Sudah Dimigrasikan |
+| **FR-31 - FR-32** | Administrasi Superadmin Lintas Role & Audit Trail | `audit_logs`, `users`, `businesses`, `business_categories` | Sudah Dimigrasikan |
+| **FR-33** | Landing Page Publik & Navigasi Akses | Query ringkas `businesses`, `partner_profiles`, `programs`, `collaboration_proposals` | Sudah Dimigrasikan |
 
 ---
 
-## 7. Urutan Migrasi dan Indeks
+## 7. Daftar Migrasi Aktual di `database/migrations/` (30 Berkas - Jangan Diedit)
 
-### 7.1 Migrasi Baseline yang Sudah Tersedia di `database/migrations/` (Jangan Diedit)
 1. `0001_01_01_000000_create_users_table.php` (`users`, `password_reset_tokens`, `sessions`)
 2. `0001_01_01_000001_create_cache_table.php` & `0001_01_01_000002_create_jobs_table.php`
-3. `2026_11_03_033605_add_role_to_users_table.php` (`role`: `umkm`, `mitra`, `pemda`, `admin`)
-4. `2026_11_06_071511_add_profile_and_status_fields_to_users_table.php` (`phone`, `avatar_path`, `account_status`, `must_change_password`, `current_session_id`, `deleted_at`)
-5. `2026_11_06_071516_create_business_categories_table.php` & `2026_11_06_071521_create_cooperation_types_table.php`
-6. `2026_11_06_071527_create_businesses_table.php`, `2026_11_06_071532_create_partner_profiles_table.php`, `2026_11_06_071544_create_partner_cooperation_types_table.php`
-7. `2026_11_06_071550_create_products_table.php` & `2026_11_06_071556_create_product_variants_table.php`
-8. `2026_11_06_071602_create_sales_table.php`, `2026_11_06_071607_create_sale_items_table.php`, `2026_11_06_071612_create_stock_movements_table.php`
-9. `2026_11_06_071619_create_digital_offerings_table.php` & `2026_11_06_071625_create_collaboration_proposals_table.php`
-10. `2026_11_06_071630_create_programs_table.php`, `2026_11_06_071635_create_program_applications_table.php`, `2026_11_06_071646_create_verification_requests_table.php`
-
-### 7.2 Urutan Migrasi Baru untuk Perluasan FR-22–FR-32 (Dibuat Sesuai Tiket Fitur)
-11. `create_audit_logs_table` (`KSA-152` / `KSA-153` — Sprint 1 Fondasi Audit & Superadmin)
-12. `add_public_performance_config_to_businesses_table` (`KSA-80` / `FR-22`)
-13. `add_agreement_and_result_fields_to_collaboration_proposals_table` (`KSA-96`, `KSA-108` / `FR-24`, `FR-30`)
-14. `create_collaboration_updates_table` (`KSA-100` / `FR-25`)
-15. `add_vip_and_partner_support_to_programs_and_applications_tables` (`KSA-116`, `KSA-124`, `KSA-128` / `FR-14`, `FR-26`, `FR-27`)
-16. `create_mediation_requests_table` (`KSA-104` / `FR-28`)
+3. `2026_11_03_033605_add_role_to_users_table.php` & `2026_11_06_071511_add_profile_and_status_fields_to_users_table.php`
+4. `2026_11_06_071516_create_business_categories_table.php` & `2026_11_06_071521_create_cooperation_types_table.php`
+5. `2026_11_06_071527_create_businesses_table.php`, `2026_11_06_071532_create_partner_profiles_table.php`, `2026_11_06_071544_create_partner_cooperation_types_table.php`
+6. `2026_11_06_071550_create_products_table.php`, `2026_11_06_071556_create_product_variants_table.php`
+7. `2026_11_06_071602_create_sales_table.php`, `2026_11_06_071607_create_sale_items_table.php`, `2026_11_06_071612_create_stock_movements_table.php`
+8. `2026_11_06_071619_create_digital_offerings_table.php`, `2026_11_06_071625_create_collaboration_proposals_table.php`
+9. `2026_11_06_071630_create_programs_table.php`, `2026_11_06_071635_create_program_applications_table.php`, `2026_11_06_071646_create_verification_requests_table.php`
+10. `2026_11_18_000001_create_audit_logs_table.php` (`audit_logs`)
+11. `2026_11_25_000001_add_public_performance_config_to_businesses_table.php`
+12. `2026_11_25_000001_create_collaborations_table.php` (`collaborations`)
+13. `2026_11_27_173649_add_category_and_target_participant_to_programs_table.php` & `2026_11_27_183611_add_partner_support_to_program_applications_table.php`
+14. `2026_12_01_000001_add_bilateral_status_fields_to_collaboration_proposals_table.php` & `2026_12_01_000002_create_collaboration_updates_table.php` (`collaboration_updates`)
+15. `2026_12_04_172540_create_mediation_requests_table.php` (`mediation_requests`)
+16. `2026_12_09_065625_create_collaboration_results_table.php` (`collaboration_results`)
+17. `2026_12_15_231026_align_schema_with_reference_flows.php` (`business_needs`, `agreement_versions`, `partnership_approvals`, serta kolom aditif `slug`, `city`, detail produk/proposal, `declared_value`)
+18. `2026_12_15_231027_create_notifications_table.php` (`notifications`)
+19. `2026_12_16_000000_backfill_cooperation_type_slugs.php` & `2026_12_25_000000_backfill_business_and_partner_slugs.php`
 
 ---
 

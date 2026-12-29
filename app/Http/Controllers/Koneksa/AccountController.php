@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Koneksa;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -46,15 +48,43 @@ class AccountController extends Controller
     public function revoke(Request $request, string $session): RedirectResponse
     {
         abort_if($session === $request->session()->getId(), 422, 'Gunakan tombol Keluar untuk sesi ini.');
-        DB::table(config('session.table', 'sessions'))->where('user_id', $request->user()->id)->where('id', $session)->delete();
+
+        if (config('session.driver') === 'database') {
+            $deleted = DB::table(config('session.table', 'sessions'))
+                ->where('user_id', $request->user()->id)
+                ->where('id', $session)
+                ->delete();
+
+            if ($deleted > 0) {
+                app(AuditLogService::class)->log(
+                    AuditLog::MODULE_AUTH,
+                    'auth.session_revoked',
+                    "Pengguna {$request->user()->name} mencabut sesi perangkat lain",
+                    $request->user()
+                );
+            }
+        }
 
         return back();
     }
 
     public function revokeOthers(Request $request): RedirectResponse
     {
-        DB::table(config('session.table', 'sessions'))->where('user_id', $request->user()->id)
-            ->where('id', '!=', $request->session()->getId())->delete();
+        if (config('session.driver') === 'database') {
+            $deleted = DB::table(config('session.table', 'sessions'))
+                ->where('user_id', $request->user()->id)
+                ->where('id', '!=', $request->session()->getId())
+                ->delete();
+
+            if ($deleted > 0) {
+                app(AuditLogService::class)->log(
+                    AuditLog::MODULE_AUTH,
+                    'auth.sessions_revoked_others',
+                    "Pengguna {$request->user()->name} mencabut seluruh sesi di perangkat lain",
+                    $request->user()
+                );
+            }
+        }
 
         return back();
     }

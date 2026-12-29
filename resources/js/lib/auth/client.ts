@@ -61,7 +61,7 @@ export const authClient = {
     }),
   sendVerificationEmail: (_input?: { email?: string; callbackURL?: string }) =>
     call<{ status: string }>("post", "/email/verification-notification"),
-  changePassword: (input: { currentPassword: string; newPassword: string; revokeOtherSessions?: boolean }) =>
+  changePassword: (input: { currentPassword: string; newPassword: string }) =>
     call<null>("put", "/password", {
       current_password: input.currentPassword,
       password: input.newPassword,

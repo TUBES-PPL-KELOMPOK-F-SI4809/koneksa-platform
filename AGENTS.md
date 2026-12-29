@@ -29,10 +29,10 @@ Setiap agent AI di semua perangkat developer **wajib mengikuti alur 3-tahap seca
    - Untuk fitur/perilaku: wajib membaca bagian FR terkait di [PRD](docs/PRD/PRD-KONEKSA-PLATFORM.md) dan rancangan data di [ERD kanonis](docs/analysis/RANCANGAN_ERD_KONEKSA.md) serta [DATABASE-SCHEMA.md](docs/analysis/DATABASE-SCHEMA.md).
    - Untuk struktur atau batas modul: baca [Clean Code](docs/guidelines/CLEAN-CODE.md) dan [Pengembangan Fitur](docs/guidelines/FEATURE-DEVELOPMENT-GUIDE.md).
    - Jangan pernah berasumsi atau mengarang kontrak endpoint/skema tanpa memverifikasi dokumen acuan di atas.
-3. **Tahap 3 — Wajib Periksa Contoh UI jika Mengimplementasikan Frontend**:
-   - Setiap tugas UI/Frontend (Vue 3 / Inertia / Tailwind v3), agent **wajib membaca [FRONTEND-UI-EXAMPLES.md](docs/design-system/FRONTEND-UI-EXAMPLES.md)** yang memetakan berkas produksi acuan (`AppShell.vue`, `StatCard.vue`, `StatusBadge.vue`, layout peran) dengan desain aktual: kartu lembut, palet sky-blue/violet, mode gelap, dan token CSS variable.
+3. **Tahap 3 - Wajib Periksa Contoh UI jika Mengimplementasikan Frontend**:
+   - Setiap tugas UI/Frontend (React 19 / TypeScript / Inertia v2 / Tailwind CSS v4), agent **wajib membaca [FRONTEND-UI-EXAMPLES.md](docs/design-system/FRONTEND-UI-EXAMPLES.md)** yang memetakan berkas produksi acuan (`ShellLayout.tsx`, `modules/shell/AppShell.tsx`, `components/ui/*`, `components/koneksa/*`) dengan desain aktual: kartu lembut, palet sky-blue/violet, permukaan publik hangat (`.public-surface`), mode gelap, dan token CSS variable di `resources/css/app.css`.
    - Hal ini wajib dipatuhi agar UI yang dibangun oleh developer/device mana pun memiliki acuan visual, arsitektur komponen, dan pengalaman pengguna (*progressive disclosure*) yang seragam dan konsisten.
-4. **Tahap 4 — Konfirmasi Dependensi & Pilih Skill yang Dibutuhkan**:
+4. **Tahap 4 - Konfirmasi Dependensi & Pilih Skill yang Dibutuhkan**:
    - Konfirmasi dependensi melalui composer.json/package.json dan lockfile sebelum memakai API baru.
    - Pilih dan gunakan skill yang sesuai dengan domain tugas (lihat tabel berikut).
 
@@ -40,18 +40,18 @@ Setiap agent AI di semua perangkat developer **wajib mengikuti alur 3-tahap seca
 |---|---|---|
 | Pragmatisme / Minimal Diff | `ponytail` | **Utamakan di semua tugas coding**: solusi paling ringkas, anti-overengineering, minimalkan diff |
 | PHP / Laravel | .agents/skills/laravel-best-practices/SKILL.md | Best practice controller, form request, policy, dan service |
-| Vue 3 / Inertia v2 | .agents/skills/inertia-vue-development/SKILL.md | Form helper (`useForm`), routing `<Link>`, deferred props, dan navigasi |
-| Memilih/Menambah Komponen UI | .agents/skills/shadcn-ui/SKILL.md (adaptasi Vue) | Rujuk komponen aktual di `resources/js/Components/` |
-| Utility CSS / Layout | .agents/skills/tailwindcss-development/SKILL.md | Token Tailwind v3 (`canvas`, `hairline`, `primary`, `secondary`) |
-| Desain / Review UI | .agents/skills/ui-ux-pro-max/SKILL.md | Baseline visual bento & aksesibilitas pengguna awam |
+| React 19 / TypeScript / Inertia v2 | [FRONTEND-UI-EXAMPLES.md](docs/design-system/FRONTEND-UI-EXAMPLES.md) | Form helper (`useForm`), `router` dari `@inertiajs/react`, shim `lib/trpc` & `lib/laravel` |
+| Memilih/Menambah Komponen UI | .agents/skills/shadcn-ui/SKILL.md | Rujuk primitif Radix UI/shadcn di `resources/js/components/ui/` & `resources/js/components/koneksa/` |
+| Utility CSS / Layout | .agents/skills/tailwindcss-development/SKILL.md | Token Tailwind v4 (`@theme inline` di `resources/css/app.css`: `canvas`, `card`, `hairline`, `primary`, `secondary`) |
+| Desain / Review UI | .agents/skills/ui-ux-pro-max/SKILL.md | Baseline visual & aksesibilitas pengguna awam |
 | Test Desain & Review | .agents/skills/testing-best-practices/SKILL.md | Pola Feature test, boundary testing, dan isolasi dependensi |
 | Browser / E2E | .agents/skills/playwright/SKILL.md | Otomasi pengujian alur browser |
 | Deploy Laravel Cloud | .agents/skills/deploying-to-cloud/SKILL.md | Konfigurasi staging & cloud deploy |
 
 .agents/skills adalah sumber skill proyek. Enam skill framework juga tersedia
 di .antigravity/skills untuk kompatibilitas; perubahan pada salinan harus disinkronkan.
-Skill Stitch/taste-design/react/remotion hanya untuk tugas desain/konversi yang sesuai,
-bukan prasyarat implementasi Vue biasa. Token dan baseline proyek mengungguli preferensi skill.
+Skill Stitch/taste-design/remotion hanya untuk tugas desain/konversi yang sesuai,
+bukan prasyarat implementasi React/TSX biasa. Token dan baseline proyek mengungguli preferensi skill.
 Jika skill/tool tidak tersedia, laporkan keterbatasan dan gunakan kode lokal/dokumentasi resmi
 yang relevan sebagai fallback; jangan menganggap tool terpasang hanya karena disebut di skill.
 
@@ -66,7 +66,7 @@ yang relevan sebagai fallback; jangan menganggap tool terpasang hanya karena dis
   samping yang memang perlu dipisahkan; interface jika ada kebutuhan beberapa implementasi.
   Hindari generic repository di atas Eloquent dan rantai layer tanpa nilai tambah.
 - Gunakan generator Artisan untuk boilerplate Laravel, dengan --no-interaction.
-  Buat factory/seeder/policy hanya bila dibutuhkan. Markdown/Vue boleh dibuat langsung.
+  Buat factory/seeder/policy hanya bila dibutuhkan. Markdown/React (`.tsx`) boleh dibuat langsung.
 - Jangan edit migrasi lama. Perubahan skema memakai migrasi baru; kolom tambahan pada tabel
   aktif harus nullable atau punya default yang sah. Jaga riwayat dan kompatibilitas data.
 - Jangan menambah/menghapus/mengganti dependensi tanpa otorisasi pengguna.
@@ -81,7 +81,7 @@ yang relevan sebagai fallback; jangan menganggap tool terpasang hanya karena dis
 | Perubahan | Verifikasi wajib |
 |---|---|
 | Perilaku backend, validasi, otorisasi, skema | Tambah/perbarui regression test; affected tests sebelum/sesudah; seluruh php artisan test pada pemeriksaan akhir |
-| Perilaku Vue/form/navigasi | Test kontrak server yang relevan, build, dan verifikasi browser alur yang berubah; component test jika runner tersedia |
+| Perilaku React/TSX/form/navigasi | Test kontrak server yang relevan, `npx tsc --noEmit`, `npm run build`, dan verifikasi browser alur yang berubah; component test jika runner tersedia |
 | Styling/layout/copy UI saja | Build dan inspeksi browser responsif/keyboard sesuai dampak; tidak wajib test logika baru |
 | Dokumentasi/instruksi saja | Periksa diff, tautan/path/perintah dan konsistensi sumber; tidak wajib suite aplikasi |
 | PHP diubah | vendor/bin/pint --dirty --format agent; pastikan diff tetap dalam lingkup |

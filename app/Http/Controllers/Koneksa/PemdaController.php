@@ -104,13 +104,15 @@ class PemdaController extends Controller
         abort_unless(in_array($user->role, [User::ROLE_UMKM, User::ROLE_MITRA], true), 404, 'Akun pelaku usaha tidak ditemukan');
         $data = $request->validate(['status' => ['required', Rule::in([User::STATUS_ENABLED, User::STATUS_DISABLED])]]);
 
-        $user->update(['account_status' => $data['status']]);
-        if ($data['status'] === User::STATUS_DISABLED) {
-            $user->revokeSessions();
+        if ($user->account_status !== $data['status']) {
+            $user->update(['account_status' => $data['status']]);
+            if ($data['status'] === User::STATUS_DISABLED) {
+                $user->revokeSessions();
+            }
+            $audit->log('auth', $data['status'] === User::STATUS_DISABLED ? 'account.disable' : 'account.enable',
+                ($data['status'] === User::STATUS_DISABLED ? 'Menonaktifkan' : 'Mengaktifkan')." akun {$user->name}",
+                $user, [], $request->user());
         }
-        $audit->log('auth', $data['status'] === User::STATUS_DISABLED ? 'account.disable' : 'account.enable',
-            ($data['status'] === User::STATUS_DISABLED ? 'Menonaktifkan' : 'Mengaktifkan')." akun {$user->name}",
-            $user, [], $request->user());
 
         return back()->with('result', ['userId' => (string) $user->id, 'accountStatus' => $data['status']]);
     }

@@ -9,9 +9,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { signIn } from "@/lib/auth/client";
 
-/** Hanya izinkan redirect internal untuk mencegah open redirect. */
+/** Hanya izinkan redirect internal yang cocok dengan role untuk mencegah open redirect & 403 lintas role. */
 function safeNext(next: string | null) {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+}
+
+function isNextAllowedForRole(path: string, role?: string): boolean {
+  const isStaff = role === "pemda" || role === "admin";
+  if (path.startsWith("/admin")) return role === "admin";
+  if (path.startsWith("/pemda")) return isStaff;
+  if (path.startsWith("/app") || path.startsWith("/onboarding")) return !isStaff;
+  if (/^\/umkm\/(dashboard|inventory|sales|offerings|verification)(\/|$)/.test(path)) return role === "umkm";
+  if (path.startsWith("/mitra")) return role === "mitra";
+  return true;
 }
 
 export function LoginForm() {
@@ -33,22 +43,28 @@ export function LoginForm() {
       setError("Isi email dan password terlebih dahulu.");
       return;
     }
+    if (!/^\S+@\S+\.\S+$/.test(emailValue)) {
+      setError("Format email tidak valid.");
+      return;
+    }
     setBusy(true);
     setError(null);
-    const res = await signIn.email({ email: emailValue, password: passwordValue });
+    const res = await signIn.email({ email: emailValue.toLowerCase(), password: passwordValue });
     if (res.error) {
       setBusy(false);
       const msg =
         res.error.status === 429
           ? "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi."
-          : "Email atau password salah.";
+          : res.error.message || "Email atau password salah.";
       setError(msg);
       toast.error(msg);
       return;
     }
     const role = res.data?.user.role;
+    const defaultHome = role === "pemda" || role === "admin" ? "/pemda" : "/app";
+    const safeRoleNext = next && isNextAllowedForRole(next, role) ? next : null;
     toast.success("Berhasil masuk. Selamat datang kembali!");
-    router.replace(res.data?.next ?? next ?? (role === "pemda" || role === "admin" ? "/pemda" : "/app"));
+    router.replace(res.data?.next ?? safeRoleNext ?? defaultHome);
   }
 
   return (

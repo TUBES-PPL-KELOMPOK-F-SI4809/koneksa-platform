@@ -247,4 +247,24 @@ class AuditLogTest extends TestCase
         $this->assertCount(1, $searchLogs);
         $this->assertSame('auth.login', $searchLogs[0]['action']);
     }
+
+    public function test_audit_log_rejects_invalid_date_and_array_filter_params(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->getJson('/admin/audit-logs?date_from=bukan-tanggal')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('date_from');
+
+        $this->actingAs($admin)
+            ->getJson('/admin/audit-logs?date_from=2026-12-20&date_to=2026-12-10')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('date_to');
+
+        $this->actingAs($admin)
+            ->getJson('/admin/audit-logs?search[]=abc')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('search');
+    }
 }

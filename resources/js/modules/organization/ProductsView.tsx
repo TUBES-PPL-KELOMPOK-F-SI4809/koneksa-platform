@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/koneksa/ConfirmDialog";
 import { EmptyState } from "@/components/koneksa/EmptyState";
 import { Field } from "@/components/koneksa/Field";
 import { ImageInput } from "@/modules/media/ImageInput";
+import { StockBadge } from "@/components/koneksa/StockBadge";
 import { ProductFacts } from "./TradeDetails";
 import { PageHeader } from "@/components/koneksa/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,8 @@ import { useHydratedQuery } from "@/lib/hydration";
 
 type Product = RouterOutputs["product"]["list"][number];
 
-const toInt = (s: string) => (s.trim() === "" ? null : Number(s.replace(/\D/g, "")));
+// Kirim input asli ke validator server; jangan mengubah tanda, huruf, atau nilai kosong.
+const optionalNumber = (s: string) => s.trim() === "" ? null : s;
 
 function ProductDialog({
   product,
@@ -53,6 +55,12 @@ function ProductDialog({
     shelfLife: product?.shelfLife ?? "",
     leadTimeDays: product?.leadTimeDays != null ? String(product.leadTimeDays) : "",
   });
+  const [variants, setVariants] = useState(() => product?.variants?.map((x) => ({
+    variant_key: x.variant_key, selling_price: x.selling_price,
+    low_stock_threshold: String(x.low_stock_threshold), sku: x.sku ?? "", size: x.size ?? "", color: x.color ?? "",
+  })) ?? [{ variant_key: "default", selling_price: "", low_stock_threshold: "0", sku: "", size: "", color: "" }]);
+  const changeVariant = (index: number, field: keyof typeof variants[number], value: string) =>
+    setVariants((rows) => rows.map((row, i) => i === index ? { ...row, [field]: value } : row));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const opts = {
     onSuccess: () => {
@@ -74,15 +82,16 @@ function ProductDialog({
     setErrors({});
     const data = {
       name: v.name,
-      priceIdr: Number(v.priceIdr.replace(/\D/g, "")),
+      priceIdr: v.priceIdr,
+      variants: variants.map((row, i) => ({ ...row, selling_price: i === 0 ? v.priceIdr : row.selling_price })),
       unit: v.unit || "pcs",
       description: v.description,
       imageUrl: v.imageUrl || null,
-      minOrderQty: toInt(v.minOrderQty),
-      wholesalePriceIdr: toInt(v.wholesalePriceIdr),
+      minOrderQty: optionalNumber(v.minOrderQty),
+      wholesalePriceIdr: optionalNumber(v.wholesalePriceIdr),
       netContent: v.netContent || null,
       shelfLife: v.shelfLife || null,
-      leadTimeDays: toInt(v.leadTimeDays),
+      leadTimeDays: optionalNumber(v.leadTimeDays),
     };
     if (product) update.mutate({ id: product.id, data });
     else create.mutate(data);
@@ -94,7 +103,7 @@ function ProductDialog({
         <DialogHeader>
           <DialogTitle>{product ? "Ubah produk" : "Tambah produk"}</DialogTitle>
           <DialogDescription>
-            Produk aktif tampil di profil publik Anda. Stok dan kasir tidak dicatat di KONEKSA Core.
+            Produk aktif tampil di profil publik Anda. Saldo stok ditambah melalui Persediaan.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
@@ -108,10 +117,10 @@ function ProductDialog({
             />
           </Field>
           <div className="grid grid-cols-[1fr_120px] gap-3">
-            <Field id="pr-price" label="Harga (Rp)" required error={errors.priceIdr}>
+            <Field id="pr-price" label="Harga (Rp)" required hint="Tanpa pemisah ribuan, contoh: 18000. Gunakan titik untuk maksimal dua angka desimal." error={errors.priceIdr}>
               <Input
                 id="pr-price"
-                inputMode="numeric"
+                inputMode="decimal"
                 value={v.priceIdr}
                 onChange={(e) => setV({ ...v, priceIdr: e.target.value })}
                 placeholder="18000"
@@ -192,6 +201,31 @@ function ProductDialog({
                 placeholder="Contoh: 3"
               />
             </Field>
+          </fieldset>
+          <fieldset className="grid gap-4 rounded-xl border border-hairline p-4">
+            <legend className="px-1 text-sm font-semibold">Varian dan peringatan stok</legend>
+            <p className="text-xs text-ink-muted">Ambang memberi peringatan saat stok sama dengan atau di bawah nilai ini. Varian baru mulai dari stok nol; varian tersimpan tidak dapat dihapus atau diganti namanya.</p>
+            {errors.variants ? <p role="alert" className="text-sm text-error">{errors.variants}</p> : null}
+            {variants.map((row, i) => (
+              <div key={i} className="grid gap-3 rounded-lg border border-hairline p-3 sm:grid-cols-2">
+                <Field id={`variant-${i}-key`} label="Nama varian" required error={errors[`variants.${i}.variant_key`]}>
+                  <Input id={`variant-${i}-key`} value={row.variant_key} disabled={i < (product?.variants?.length ?? 0)} onChange={(e) => changeVariant(i, "variant_key", e.target.value)} />
+                </Field>
+                <Field id={`variant-${i}-threshold`} label="Ambang stok rendah" required error={errors[`variants.${i}.low_stock_threshold`]}>
+                  <Input id={`variant-${i}-threshold`} inputMode="numeric" value={row.low_stock_threshold} onChange={(e) => changeVariant(i, "low_stock_threshold", e.target.value)} />
+                </Field>
+                {i > 0 ? <Field id={`variant-${i}-price`} label="Harga varian (Rp)" required error={errors[`variants.${i}.selling_price`]}>
+                  <Input id={`variant-${i}-price`} inputMode="decimal" value={row.selling_price} onChange={(e) => changeVariant(i, "selling_price", e.target.value)} />
+                </Field> : null}
+                {(["sku", "size", "color"] as const).map((field) => (
+                  <Field key={field} id={`variant-${i}-${field}`} label={{ sku: "SKU", size: "Ukuran", color: "Warna" }[field]} error={errors[`variants.${i}.${field}`]}>
+                    <Input id={`variant-${i}-${field}`} value={row[field]} onChange={(e) => changeVariant(i, field, e.target.value)} />
+                  </Field>
+                ))}
+                {i >= (product?.variants?.length ?? 1) ? <Button type="button" variant="outline" onClick={() => setVariants((rows) => rows.filter((_, j) => j !== i))}>Hapus varian baru</Button> : null}
+              </div>
+            ))}
+            <Button type="button" variant="outline" disabled={variants.length >= 50} onClick={() => setVariants((rows) => [...rows, { variant_key: "", selling_price: "", low_stock_threshold: "0", sku: "", size: "", color: "" }])}>Tambah varian</Button>
           </fieldset>
           <Field id="pr-desc" label="Deskripsi" error={errors.description}>
             <Textarea
@@ -316,15 +350,25 @@ export function ProductsView() {
                   <p className="mt-2 line-clamp-2 text-sm text-ink-muted">{p.description}</p>
                 ) : null}
                 <ProductFacts p={p} />
+                {!p.archivedAt && (p.variants ?? []).some((v) => v.stock_status === "out" || v.stock_status === "low") ? (
+                  <div className="mt-3"><StockBadge status={(p.variants ?? []).some((v) => v.stock_status === "out") ? "out" : "low"} /></div>
+                ) : null}
+                <details className="mt-3 text-sm">
+                  <summary className="cursor-pointer font-medium">Rincian stok varian</summary>
+                  <ul className="mt-2 space-y-2">{(p.variants ?? []).map((v) => <li key={v.id} className="flex flex-wrap items-center gap-2">
+                    <span>{v.variant_key}: {v.stock_quantity} {p.unit} · ambang {v.low_stock_threshold}</span>
+                    {v.stock_status !== "archived" ? <StockBadge status={v.stock_status} /> : <span>Diarsipkan</span>}
+                  </li>)}</ul>
+                </details>
                 {p.minOrderQty == null && p.wholesalePriceIdr == null && !p.archivedAt ? (
                   <p className="mt-2 text-xs text-ink-subtle">
                     Lengkapi minimal order dan harga grosir agar Mitra lebih mudah menilai.
                   </p>
                 ) : null}
                 <div className="mt-auto flex gap-2 pt-4">
-                  <Button variant="soft" size="sm" onClick={() => openDialog(p)}>
+                  {!p.archivedAt ? <Button variant="soft" size="sm" onClick={() => openDialog(p)}>
                     <Pencil /> Ubah
-                  </Button>
+                  </Button> : null}
                   {p.archivedAt ? (
                     <Button
                       variant="outline"

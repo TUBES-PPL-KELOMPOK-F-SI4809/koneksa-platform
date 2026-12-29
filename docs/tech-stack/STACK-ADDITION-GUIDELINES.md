@@ -7,7 +7,7 @@ Tidak perlu meminta ulang bila sudah diotorisasi secara eksplisit.
 ## Evaluasi sebelum instalasi
 
 1. Periksa kode/helper, dependensi terpasang dan kemampuan native framework.
-2. Jelaskan kebutuhan nyata, alternatif, kompatibilitas Laravel/Vue/PHP/Node,
+2. Jelaskan kebutuhan nyata, alternatif, kompatibilitas Laravel/React/TypeScript/PHP/Node,
    lisensi, pemeliharaan, keamanan dan dampak bundle yang relevan.
 3. Catat keputusan pada tugas/PR. Perubahan stack signifikan memakai RFC ringkas
    pada tugas/PR atau dokumen tech-stack yang diminta; jangan membuat dokumen tambahan
@@ -29,5 +29,5 @@ Gunakan format secukupnya pada tugas/PR:
 - Pengujian dan hasil aktual; laporkan audit yang tidak dapat dijalankan.
 
 Target runtime dan versi aktif mengikuti manifests/lockfiles serta CI, bukan angka
-pada template. Jangan memakai @latest tanpa memeriksa kompatibilitas konfigurasi.
-Jangan menganggap paket React cocok dengan Vue karena sama-sama memakai Tailwind.
+pada template. Jangan memakai @latest tanpa memeriksa kompatibilitas konfigurasi
+(terutama kompatibilitas React 19, Inertia v2, Tailwind CSS v4, dan Vite 8).

@@ -166,15 +166,25 @@ class Presenter
     /**
      * @return array<string, mixed>
      */
-    public static function product(Product $product): array
+    public static function product(Product $product, bool $includeInventory = false): array
     {
-        $variant = $product->relationLoaded('variants') ? $product->variants->first() : $product->variants()->first();
+        $variants = ($product->relationLoaded('variants') ? $product->variants : $product->variants()->get())->sortBy('id')->values();
+        $variant = $variants->first();
 
         return [
             'id' => (string) $product->id,
             'orgId' => 'u'.$product->business_id,
             'name' => $product->name,
-            'priceIdr' => (int) round((float) ($variant?->selling_price ?? 0)),
+            'priceIdr' => (float) ($variant?->selling_price ?? 0),
+            ...($includeInventory ? ['variants' => $variants->map(fn ($v) => [
+                'id' => (string) $v->id,
+                'variant_key' => $v->variant_key,
+                'selling_price' => $v->selling_price,
+                'low_stock_threshold' => $v->low_stock_threshold,
+                'stock_quantity' => $v->stock_quantity,
+                'stock_status' => $product->archived_at ? 'archived' : $v->stock_status,
+                'sku' => $v->sku, 'size' => $v->size, 'color' => $v->color,
+            ])->all()] : []),
             'unit' => $product->unit ?? 'pcs',
             'description' => (string) ($product->description ?? ''),
             'imageUrl' => Org::imageUrl($product->image_path),

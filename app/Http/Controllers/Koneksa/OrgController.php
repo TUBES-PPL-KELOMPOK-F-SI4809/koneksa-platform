@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Koneksa;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Koneksa\DirectoryRequest;
 use App\Http\Requests\Koneksa\NeedRequest;
 use App\Http\Requests\Koneksa\OrgProfileRequest;
 use App\Http\Requests\Koneksa\ProductRequest;
@@ -19,6 +20,7 @@ use App\Services\Koneksa\Presenter;
 use App\Support\Org;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -72,11 +74,14 @@ class OrgController extends Controller
     {
         $org = $this->org($request);
         $products = $org instanceof Business
-            ? $org->products()->whereNull('archived_at')->with('variants')->orderBy('name')->get()->map(fn ($p) => Presenter::product($p))
+            ? $org->products()->whereNull('archived_at')->with('variants')->orderBy('name')->get()->map(fn ($p) => Presenter::product($p, true))
             : [];
 
         return Inertia::render('App/Profile', [
-            'categories' => BusinessCategory::query()->orderBy('name')->pluck('name'),
+            'categories' => $org instanceof Business
+                ? BusinessCategory::query()->orderBy('name')->pluck('name')
+                : PartnerProfile::ENTITY_CATEGORIES,
+            'currentYear' => now()->year,
             ...$this->queries([
                 'organization.mine' => [[], Org::owned($org)],
                 'product.list' => [['status' => 'active'], $products],
@@ -86,7 +91,13 @@ class OrgController extends Controller
 
     public function saveProfile(OrgProfileRequest $request): RedirectResponse
     {
-        $this->orgs->upsertProfile($request->user(), $request->validated());
+        DB::transaction(function () use ($request) {
+            $org = $this->orgs->upsertProfile($request->user(), $request->validated());
+            if ($request->has('published')) {
+                abort_unless($request->user()->hasVerifiedEmail(), 422, 'Verifikasi email Anda sebelum mempublikasikan profil.');
+                $this->orgs->setPublished($request->user(), $org, $request->boolean('published'));
+            }
+        });
 
         return back();
     }
@@ -106,7 +117,7 @@ class OrgController extends Controller
         $status = $request->query('status') === 'archived' ? 'archived' : 'active';
         $list = $business->products()->with('variants')
             ->when($status === 'archived', fn ($q) => $q->whereNotNull('archived_at'), fn ($q) => $q->whereNull('archived_at'))
-            ->orderBy('name')->get()->map(fn ($p) => Presenter::product($p));
+            ->orderBy('name')->get()->map(fn ($p) => Presenter::product($p, true));
 
         return Inertia::render('App/Products', $this->queries(['product.list' => [['status' => $status], $list]]));
     }
@@ -187,13 +198,13 @@ class OrgController extends Controller
     }
 
     /** Mitra mencari UMKM berdasarkan kebutuhan (FR-23.2). */
-    public function findUmkm(Request $request): Response
+    public function findUmkm(DirectoryRequest $request): Response
     {
         $this->assertMitra($request);
 
         return Inertia::render('App/FindUmkm', [
             'facets' => $this->directory->facets(),
-            'result' => $this->directory->search($request->only(['q', 'category', 'city', 'verified', 'needType', 'page'])),
+            'result' => $this->directory->search($request->validated()),
         ]);
     }
 
