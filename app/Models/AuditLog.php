@@ -85,35 +85,38 @@ class AuditLog extends Model
      */
     public function scopeFilter(Builder $query, array $filters): void
     {
-        $query->when($filters['module'] ?? null, function (Builder $query, string $module) {
-            $query->where('module', $module);
-        });
+        $escapeLike = static fn (string $value): string => str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
 
-        $query->when($filters['action'] ?? null, function (Builder $query, string $action) {
-            $query->where('action', 'like', "%{$action}%");
-        });
+        if (is_string($filters['module'] ?? null) && $filters['module'] !== '') {
+            $query->where('module', $filters['module']);
+        }
 
-        $query->when($filters['actor_role'] ?? null, function (Builder $query, string $role) {
-            $query->where('actor_role', $role);
-        });
+        if (is_string($filters['action'] ?? null) && $filters['action'] !== '') {
+            $query->where('action', 'like', '%'.$escapeLike($filters['action']).'%');
+        }
 
-        $query->when($filters['date_from'] ?? null, function (Builder $query, string $dateFrom) {
-            $query->where('created_at', '>=', "{$dateFrom} 00:00:00");
-        });
+        if (is_string($filters['actor_role'] ?? null) && $filters['actor_role'] !== '') {
+            $query->where('actor_role', $filters['actor_role']);
+        }
 
-        $query->when($filters['date_to'] ?? null, function (Builder $query, string $dateTo) {
-            $query->where('created_at', '<=', "{$dateTo} 23:59:59");
-        });
+        if (is_string($filters['date_from'] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $filters['date_from'])) {
+            $query->where('created_at', '>=', "{$filters['date_from']} 00:00:00");
+        }
 
-        $query->when($filters['search'] ?? null, function (Builder $query, string $search) {
-            $query->where(function (Builder $q) use ($search) {
-                $q->where('description', 'like', "%{$search}%")
-                    ->orWhere('ip_address', 'like', "%{$search}%")
-                    ->orWhereHas('actor', function (Builder $actorQuery) use ($search) {
-                        $actorQuery->where('name', 'like', "%{$search}%")
-                            ->orWhere('email', 'like', "%{$search}%");
+        if (is_string($filters['date_to'] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $filters['date_to'])) {
+            $query->where('created_at', '<=', "{$filters['date_to']} 23:59:59");
+        }
+
+        if (is_string($filters['search'] ?? null) && $filters['search'] !== '') {
+            $escaped = $escapeLike($filters['search']);
+            $query->where(function (Builder $q) use ($escaped) {
+                $q->where('description', 'like', "%{$escaped}%")
+                    ->orWhere('ip_address', 'like', "%{$escaped}%")
+                    ->orWhereHas('actor', function (Builder $actorQuery) use ($escaped) {
+                        $actorQuery->where('name', 'like', "%{$escaped}%")
+                            ->orWhere('email', 'like', "%{$escaped}%");
                     });
             });
-        });
+        }
     }
 }

@@ -95,4 +95,21 @@ class AuthenticationTest extends TestCase
 
         $response->assertSessionHasErrors('email');
     }
+
+    public function test_login_ignores_cross_role_intended_url_and_logout_clears_session_id(): void
+    {
+        $umkm = User::factory()->umkm()->create();
+
+        $this->withSession(['url.intended' => url('/admin/users')])
+            ->post('/login', [
+                'email' => $umkm->email,
+                'password' => 'password',
+            ])
+            ->assertRedirect('/app');
+
+        $this->assertNotNull($umkm->refresh()->current_session_id);
+
+        $this->actingAs($umkm)->post('/logout')->assertRedirect('/');
+        $this->assertNull($umkm->refresh()->current_session_id);
+    }
 }

@@ -134,4 +134,19 @@ class RegistrationTest extends TestCase
         $this->actingAs($user)->get('/app')->assertRedirect('/onboarding');
         $this->actingAs($user)->get('/onboarding')->assertOk();
     }
+
+    public function test_registration_normalizes_uppercase_email_and_claims_session(): void
+    {
+        $this->post('/register', [
+            'name' => 'Pelaku UMKM Kapital',
+            'role' => 'umkm',
+            'email' => 'UMKM.Kapital@Koneksa.ID',
+            'password' => 'PasswordAman123!',
+            'password_confirmation' => 'PasswordAman123!',
+        ])->assertRedirect('/onboarding');
+
+        $user = User::where('email', 'umkm.kapital@koneksa.id')->first();
+        $this->assertNotNull($user);
+        $this->assertNotNull($user->current_session_id);
+    }
 }

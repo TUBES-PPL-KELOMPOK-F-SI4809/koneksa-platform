@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { router, useForm, usePage } from "@inertiajs/react";
+import { router, useForm } from "@inertiajs/react";
 import { MoreHorizontal, Search, ShieldCheck, Trash2, UserCheck, UserPlus, Users, UserX } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/koneksa/ConfirmDialog";
@@ -19,6 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import ShellLayout from "@/layouts/ShellLayout";
 import type { Tone } from "@/lib/domain";
 import { visit, type Paginated } from "@/lib/laravel";
+import { useMe } from "@/lib/me";
 
 type Role = "admin" | "pemda" | "mitra" | "umkm";
 type U = {
@@ -99,7 +100,7 @@ function CreatePemdaDialog({ open, onOpenChange }: { open: boolean; onOpenChange
 
 /** KSA-38/39/40: manajemen status akun pengguna dan penyediaan akun Pemda. */
 export default function AdminUsers({ users, filters, summary }: Props) {
-  const me = usePage<{ auth: { user: { id: number } | null } }>().props.auth.user;
+  const me = useMe();
   const [f, setF] = useState({ search: filters.search ?? "", role: filters.role ?? "", account_status: filters.account_status ?? "" });
   const [creating, setCreating] = useState(false);
   const go = (v: typeof f) =>
@@ -203,7 +204,7 @@ export default function AdminUsers({ users, filters, summary }: Props) {
                       </TableCell>
                       <TableCell>{u.phone ?? "-"}</TableCell>
                       <TableCell>
-                        {u.id !== me?.id ? (
+                        {String(u.id) !== me.id ? (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button size="icon" variant="ghost" aria-label={`Aksi untuk ${u.name}`}>

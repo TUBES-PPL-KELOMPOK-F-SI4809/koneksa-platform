@@ -20,14 +20,14 @@ const ROLES = [
   },
 ] as const;
 
-function resolveRegisterError(emailError: string | undefined, status: number): string {
+function resolveRegisterError(emailError: string | undefined, status: number, fallback: string): string {
   if (emailError && /taken|digunakan|terdaftar|exist/i.test(emailError)) {
     return "Email sudah terdaftar. Silakan masuk.";
   }
   if (status === 429) {
     return "Terlalu banyak percobaan. Coba lagi sebentar.";
   }
-  return "Pendaftaran gagal. Periksa data Anda.";
+  return fallback || "Pendaftaran gagal. Periksa data Anda.";
 }
 
 export function RegisterForm({ defaultRole }: { defaultRole: "umkm" | "mitra" }) {
@@ -60,9 +60,11 @@ export function RegisterForm({ defaultRole }: { defaultRole: "umkm" | "mitra" })
     });
     setBusy(false);
     if (res.error) {
-      const msg = resolveRegisterError(res.error.errors.email, res.error.status);
+      const msg = resolveRegisterError(res.error.errors.email, res.error.status, res.error.message);
       toast.error(msg);
-      if (/terdaftar/.test(msg)) setErrors({ email: msg });
+      const nextErrors = { ...res.error.errors };
+      if (/terdaftar/.test(msg)) nextErrors.email = msg;
+      setErrors(nextErrors);
       return;
     }
     toast.success("Akun dibuat. Lengkapi profil Anda untuk mulai.");

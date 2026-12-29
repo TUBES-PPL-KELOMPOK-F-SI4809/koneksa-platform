@@ -18,6 +18,13 @@ class RegisterRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->email)) {
+            $this->merge(['email' => mb_strtolower(trim($this->email))]);
+        }
+    }
+
     /**
      * Aturan validasi registrasi publik.
      * Hanya role UMKM dan Mitra Industri yang diizinkan mendaftar secara publik (BR-01, FR-01.1).
@@ -27,7 +34,7 @@ class RegisterRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'min:3', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'role' => ['required', 'string', Rule::in(User::PUBLIC_ROLES)],
             'password' => ['required', 'confirmed', Password::defaults()],

@@ -326,8 +326,6 @@ export type MonitoringSummaryData = {
   stalled: Partnership[];
 };
 
-export type MitraItem = PublicOrg;
-
 /** Props halaman Inertia beserta shared props. */
 export function usePageProps<T>() {
   return usePage<SharedProps & T>().props;

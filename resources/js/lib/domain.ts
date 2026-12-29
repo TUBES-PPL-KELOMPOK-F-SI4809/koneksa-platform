@@ -11,7 +11,6 @@ export const CATEGORIES = [
   "Teknologi",
   "Lainnya",
 ] as const;
-export type Category = (typeof CATEGORIES)[number];
 
 /** Jenis kerja sama: dipakai untuk kebutuhan UMKM, dukungan Mitra, proposal, dan kemitraan. */
 export const COLLAB_TYPES = [
@@ -117,9 +116,6 @@ export const ACCOUNT_STAGE_LABEL: Record<AccountStage, string> = {
   published: "Terpublikasi",
   verified: "Terverifikasi",
 };
-
-/** Jeda minimal antar pengingat Pemda untuk kemitraan yang sama. */
-export const REMINDER_COOLDOWN_HOURS = 24;
 
 export type Tone = "primary" | "secondary" | "success" | "warning" | "error" | "info" | "neutral";
 

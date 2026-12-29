@@ -76,4 +76,3 @@ export type Api = {
 
 /** Alias kompatibel untuk tipe `RouterOutputs` tRPC yang dipakai komponen referensi. */
 export type RouterOutputs = { [N in keyof Api]: { [P in keyof Api[N]]: Api[N][P] extends Q<any, infer O> ? O : never } };
-export type RouterInputs = { [N in keyof Api]: { [P in keyof Api[N]]: Api[N][P] extends Q<infer I, any> ? I : never } };

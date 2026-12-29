@@ -138,8 +138,19 @@ class DocsComplianceTest extends TestCase
     public function test_csv_cells_that_look_like_formulas_are_neutralised(): void
     {
         $this->assertSame(
-            ["'=HYPERLINK(\"x\")", "'+1+1", "'@SUM(A1)", "'-cmd", '-', '-5000', 'Kopi', 12, null],
-            SafeCsv::row(['=HYPERLINK("x")', '+1+1', '@SUM(A1)', '-cmd', '-', '-5000', 'Kopi', 12, null])
+            ["'=HYPERLINK(\"x\")", "'+1+1", "'+123", "'@SUM(A1)", "'-cmd", "' =SUM(A1)", "'\n=cmd", '-', '-5000', 'Kopi', 12, null],
+            SafeCsv::row(['=HYPERLINK("x")', '+1+1', '+123', '@SUM(A1)', '-cmd', ' =SUM(A1)', "\n=cmd", '-', '-5000', 'Kopi', 12, null])
         );
+    }
+
+    public function test_uploads_and_notifications_enforce_role_and_password_change_gates(): void
+    {
+        $pemdaMustChange = User::factory()->pemda()->mustChangePassword()->create();
+        $pemdaActive = User::factory()->pemda()->create();
+        $png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+        $this->actingAs($pemdaMustChange)->getJson('/notifikasi')->assertForbidden();
+        $this->actingAs($pemdaActive)->postJson('/uploads', ['data' => $png])->assertForbidden();
+        $this->actingAs($pemdaActive)->postJson('/notifikasi/baca', ['ids' => ['bukan-uuid']])->assertStatus(422);
     }
 }

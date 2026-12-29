@@ -46,6 +46,11 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
+            $user->claimSession($request->session()->getId());
+        }
+
         app(AuditLogService::class)->log(
             AuditLog::MODULE_AUTH,
             'user.registered',
